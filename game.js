@@ -88,8 +88,18 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.10.0';
+const GAME_VERSION = '0.11.0';
 const PATCH_NOTES = [
+  { v: '0.11.0', date: 'Nov 30, 2026', notes: [
+    'Tap a building for an info sheet with a little animation of what it does, its description and its stats.',
+    'New buildings in the Build menu are rows, just like upgrades.',
+    'No more repairing: every building is rebuilt for free each morning.',
+    'Instead, damage costs you: hits on the Town Hall or a storage spill part of what it holds (about half if a full one is destroyed), and damaged mines and pumps earn less that night.',
+    'The end-of-night summary shows what the raid cost you.',
+    'Smarter raiders: they weigh how long a wall takes them to break against walking around it, so Giants go round when there is a way.',
+    'When a wall falls, raiders already hitting other walls notice the opening and use it.',
+    'Fixed: raiders could treat a wall as a shortcut when picking their next step.',
+  ] },
   { v: '0.10.0', date: 'Nov 20, 2026', notes: [
     'One Build menu for repairs, upgrades and new buildings (replaces Shop and Upgrade).',
     'Every menu now slides up from the bottom. Swipe it down, or tap outside, to close it. The building panel closes with a swipe down too.',
@@ -226,7 +236,7 @@ function startNewVillage() {
   selectedId = null; placing = null; spellArmed = null; hover = null;
   for (const k in spellCd) spellCd[k] = 0;
   canvas.classList.remove('aiming');
-  $('sel').hidden = true;
+  stopInfoAnim();
   newGame();
   rebuildBlocked();
   centerOn(15, 15);
@@ -261,7 +271,7 @@ function levelCap(type) {
   return Math.min(TYPES[type].max, thLevel() + 1);
 }
 function builders() {
-  // a destroyed Builder's Hut gives no builder until it is repaired
+  // a destroyed Builder's Hut gives no builder for the rest of the night
   const total = S.buildings.filter((b) => b.type === 'builder' && b.lvl >= 1 && !b.destroyed).length;
   const busy = S.buildings.filter((b) => b.cons).length;
   return { total, busy, free: Math.max(0, total - busy) };
@@ -316,7 +326,8 @@ function load() {
     s.phase = 'build';   // saves are only made while building (older saves called it 'night')
     s.spells = Object.assign({ lightning: 0, heal: 0, freeze: 0 }, s.spells || {});
     s.wallStash = Array.isArray(s.wallStash) ? s.wallStash : [];
-    s.inventory = Array.isArray(s.inventory) ? s.inventory : [];   // buildings picked up and not placed yet   // walls picked up but not placed yet
+    s.inventory = Array.isArray(s.inventory) ? s.inventory : [];
+    for (const b of s.buildings) { b.destroyed = false; b.hp = TYPES[b.type] ? TYPES[b.type].hp[Math.max(0, b.lvl - 1)] : b.hp; }   // older saves could hold damage   // buildings picked up and not placed yet   // walls picked up but not placed yet
     S = s;
     return true;
   } catch (e) { return false; }
@@ -356,10 +367,16 @@ function distToRect(px, py, b) {
   const dy = Math.max(b.y - py, 0, py - (b.y + s));
   return Math.hypot(dx, dy);
 }
-const WALL_COST = 9;       // raiders walk around walls unless that is much longer; then they break through
-const BUILDING_COST = 40;  // other buildings in the way are broken only when there is no other route
-function getField(b, range) {
-  const key = b.id + ':' + range;
+// How many tiles of walking a wall is "worth" to a raider: the time it needs to smash it, turned into walking
+// distance. Slow hitters (Giants) happily walk a long way round; Wall Breakers just blow walls up.
+function wallCost(d, w) {
+  const dps = d.bomb ? 1e6 : d.dmg / d.rate;
+  return clamp((Math.max(1, w.hp) / dps) * d.speed, 2, 80);
+}
+const BUILDING_COST = 90;  // other buildings in the way are broken only when there is no other route
+function getField(b, range, d) {
+  d = d || UNITS.barbarian;
+  const key = b.id + ':' + range + ':' + (d.name || '');
   const hit = fieldCache.get(key);
   if (hit) return hit;
   const dist = new Float32Array(N * N).fill(Infinity);
@@ -394,7 +411,7 @@ function getField(b, range) {
     if (!id) return 1;
     const o = byId(id);
     if (!o) return 1;
-    return o.type === 'wall' ? WALL_COST : o === b ? Infinity : BUILDING_COST;
+    return o.type === 'wall' ? wallCost(d, o) : o === b ? Infinity : BUILDING_COST;
   };
   while (heap.length) {
     const [d, i] = pop();
@@ -414,7 +431,7 @@ function getField(b, range) {
       if (nd < dist[n]) { dist[n] = nd; push(n, nd); }
     }
   }
-  const f = { dist };
+  const f = { dist, cost };
   fieldCache.set(key, f);
   return f;
 }
@@ -461,7 +478,7 @@ function startRaid() {
   units = []; shots = []; fx = []; texts = []; spawnQueue = []; flags = [];
   raidTime = 0;
   spellArmed = null; for (const k in spellCd) spellCd[k] = 0;
-  raidStats = { stolenGold: 0, stolenElixir: 0, kills: 0, total: 0, startCount: S.buildings.filter((b) => b.type !== 'wall').length };
+  raidStats = { stolenGold: 0, stolenElixir: 0, lostGold: 0, lostElixir: 0, kills: 0, total: 0, startCount: S.buildings.filter((b) => b.type !== 'wall').length };
   rebuildBlocked();
   const list = waveFor(S.day);
   raidStats.total = list.length;
@@ -512,7 +529,7 @@ function nightIncome() {
   for (const b of S.buildings) {
     if (!def(b).prod) continue;
     if (!active(b)) { r.idle++; continue; }
-    const amount = def(b).prod[b.lvl - 1];
+    const amount = Math.round(def(b).prod[b.lvl - 1] * clamp(b.hp / maxHp(b), 0, 1));   // damaged mines earn less
     if (def(b).res === 'gold') { r.mines++; r.mineGold += amount; } else { r.pumps++; r.pumpElixir += amount; }
   }
   return r;
@@ -534,6 +551,8 @@ function showNightSummary() {
     }
   }
   if (done.length) rebuildBlocked();
+  // what the raid cost: spilled from damaged storages plus what goblins stole
+  const lostG = raidStats.lostGold + raidStats.stolenGold, lostE = raidStats.lostElixir + raidStats.stolenElixir;
   const row = (ico, label, val) => `<div class="sum-row"><span data-ico="${ico}" data-px="18"></span><span class="sum-label">${label}</span><b>${val}</b></div>`;
   const merged = new Map();   // "Wall built x3" instead of three rows
   for (const { b, isNew } of done) {
@@ -545,6 +564,7 @@ function showNightSummary() {
     <div class="summary">
       ${row('gold', resName('gold'), '+' + fmt(S.gold - before.g))}
       ${row('elixir', resName('elixir'), '+' + fmt(S.elixir - before.e))}
+      ${lostG + lostE ? `<div class="sum-row bad"><span data-ico="sword" data-px="18"></span><span class="sum-label">Lost in the raid</span><b>${[lostG && '-' + fmt(lostG) + ' ' + resName('gold').toLowerCase(), lostE && '-' + fmt(lostE) + ' ' + resName('elixir').toLowerCase()].filter(Boolean).join(' · ')}</b></div>` : ''}
       ${doneRows}
     </div>`, [[`Start day ${S.day + 1}`, 'go', () => { closeModal(); startBuild(); }]], '', { dismiss: () => { closeModal(); startBuild(); } });
 }
@@ -552,9 +572,9 @@ function startBuild() {
   S.day++;
   S.phase = 'build';
   units = []; shots = []; texts = []; spawnQueue = []; flags = [];
-  for (const b of S.buildings) {
-    b.hp = Math.min(b.hp, maxHp(b));
-    b.cd = 0; b.flash = 0; b.target = null;
+  for (const b of S.buildings) {   // every morning the village is whole again (no repairs needed)
+    b.destroyed = false; b.hp = maxHp(b);
+    b.cd = 0; b.flash = 0; b.target = null; b.spillAcc = null;
   }
   rebuildBlocked();
   save();
@@ -582,11 +602,28 @@ function step(dt) {
   if (!spawnQueue.length && !units.length && raidTime > 3) endRaid(true);
 }
 
+// Damage to the Town Hall or a storage spills part of what it holds: about half if a full one is destroyed.
+const SPILL = 0.5;
+function spill(b, dmg) {
+  const res = b.type === 'townhall' ? ['gold', 'elixir'] : def(b).cat === 'resource' && def(b).store ? [def(b).res] : [];
+  for (const r of res) {
+    b.spillAcc = b.spillAcc || {};
+    b.spillAcc[r] = (b.spillAcc[r] || 0) + storedIn(b, r) * SPILL * Math.min(dmg, Math.max(0, b.hp + dmg)) / maxHp(b);
+    const n = Math.floor(b.spillAcc[r]);
+    if (n < 1) continue;
+    b.spillAcc[r] -= n;
+    const lost = Math.min(S[r], n);
+    S[r] -= lost;
+    if (r === 'gold') raidStats.lostGold += lost; else raidStats.lostElixir += lost;
+    if (lost >= 5 || b.hp <= 0) { const c = center(b); floatText(c.x + rnd(-0.6, 0.6), c.y, '-' + lost, resCol(r)); }
+  }
+}
 function hurtBuilding(b, dmg, attacker) {
   if (b.destroyed) return;
   b.hp -= dmg;
   b.flash = 0.12;
   if (attacker && attacker.type === 'goblin') steal(b, dmg);
+  if (S.phase === 'raid') spill(b, dmg);
   if (b.hp <= 0) {
     b.hp = 0; b.destroyed = true;
     const s = def(b).size, c = center(b);
@@ -638,7 +675,7 @@ function updateUnit(u, dt) {
   const d = u.d;
   // breaking through a wall that stands in the way
   if (u.wall) {
-    if (u.wall.destroyed) { u.wall = null; u.next = null; }
+    if (u.wall.destroyed || u.wallVer !== fieldVersion) { u.wall = null; u.next = null; }
     else { attack(u, u.wall); return; }
   }
   const range = d.range;
@@ -650,18 +687,22 @@ function updateUnit(u, dt) {
     if (Math.hypot(u.x - (u.cx0 ?? u.x + 9), u.y - (u.cy0 ?? 0)) < 0.3) { unstick(u); if (u.wall) return; }
     u.chkT = 0; u.cx0 = u.x; u.cy0 = u.y;
   }
+  if (u.pathVer !== fieldVersion) { u.next = null; u.pathVer = fieldVersion; }   // the map changed: re-plan
   if (!u.next || Math.hypot(u.next.x - u.x, u.next.y - u.y) < 0.12) {
-    const f = getField(u.target, range);
+    const f = getField(u.target, range, d);
     const cx = Math.floor(u.x), cy = Math.floor(u.y);
-    let best = null, bd = inField(cx, cy) ? f.dist[cellIndex(cx, cy)] : Infinity;
+    // the best next step is the neighbour with the lowest "cost to step onto it + cost from there",
+    // so a wall that is cheap to path *from* but expensive to break is not mistaken for a shortcut
+    let best = null, bd = Infinity;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       if (!ox && !oy) continue;
       const nx = cx + ox, ny = cy + oy;
       if (!inField(nx, ny)) continue;
       if (ox && oy && (blocked[cellIndex(cx + ox, cy)] || blocked[cellIndex(cx, cy + oy)])) continue;   // no squeezing past corners
-      const v = f.dist[cellIndex(nx, ny)];
+      const i = cellIndex(nx, ny), v = f.dist[i] + (ox && oy ? 1.414 : 1) * f.cost(i);
       if (v < bd - 0.01) { bd = v; best = { x: nx, y: ny }; }
     }
+    if (bd === Infinity) best = null;
     if (!best) {
       // nowhere better to step: break the nearest building touching us, if any; otherwise step to the cell centre
       let nb = null, nd = Infinity;
@@ -670,11 +711,11 @@ function updateUnit(u, dt) {
         const o = id && byId(id);
         if (o && !o.destroyed) { const dd = distToRect(u.x, u.y, o); if (dd < nd) { nd = dd; nb = o; } }
       }
-      if (nb) { u.wall = nb; return; }
+      if (nb) { u.wall = nb; u.wallVer = fieldVersion; return; }
       u.next = { x: cx + 0.5, y: cy + 0.5 };
     } else {
       const occ = blocked[cellIndex(best.x, best.y)];
-      if (occ) { const o = byId(occ); if (o && !o.destroyed) { u.wall = o; return; } }   // a wall (or building) is in the way: break it
+      if (occ) { const o = byId(occ); if (o && !o.destroyed) { u.wall = o; u.wallVer = fieldVersion; return; } }   // a wall (or building) is in the way: break it
       u.next = { x: best.x + 0.5 + u.ox, y: best.y + 0.5 + u.oy };
     }
   }
@@ -695,7 +736,7 @@ function unstick(u) {
     const x = Math.floor(u.x + ((c.x - u.x) * k) / d), y = Math.floor(u.y + ((c.y - u.y) * k) / d);
     const id = inField(x, y) && blocked[cellIndex(x, y)];
     const o = id && byId(id);
-    if (o && !o.destroyed && o !== u.target) { u.wall = o; u.next = null; return; }
+    if (o && !o.destroyed && o !== u.target) { u.wall = o; u.wallVer = fieldVersion; u.next = null; return; }
   }
   u.next = { x: c.x, y: c.y };
 }
@@ -1616,7 +1657,7 @@ function refreshUI() {
   $('speedBtn').textContent = 'x' + speed;
   $('placeBar').hidden = !placing;
   updatePlaceTip();
-  updateRepairAll();
+  updateBuildBtn();
   updateWave();
   updateSpells();
 }
@@ -1671,140 +1712,69 @@ function updateWave() {
   $('waveText').textContent = left;
 }
 
-// ----- repairs -----
-// Damage now stays after a raid. Repairs cost gold: 40% of what the building is worth, scaled by the damage.
-function worth(b) {
-  const t = def(b);
-  let v = 0;
-  for (let l = 1; l <= Math.max(1, b.lvl); l++) { const c = t.cost[l - 1]; v += c ? c[0] + c[1] : (b.type === 'townhall' ? 1000 : 0); }
-  return Math.max(v, 50);
-}
-function missingHp(b) { return b.destroyed ? maxHp(b) : Math.max(0, maxHp(b) - b.hp); }
-function repairCost(b) {
-  const miss = missingHp(b);
-  if (miss <= 0) return 0;
-  return Math.max(1, Math.ceil((miss / maxHp(b)) * worth(b) * 0.4));
-}
-function damaged() { return S.buildings.filter((b) => missingHp(b) > 0); }
-function fixBuilding(b) {
-  const wasDown = b.destroyed;
-  b.destroyed = false; b.hp = maxHp(b); b.flash = 0;
-  if (wasDown) rebuildBlocked();
-  const c = center(b); floatText(c.x, c.y, '+', '#6fe03a');
-}
-function repair(b) {
-  const cost = repairCost(b);
-  if (!cost) return;
-  if (S.gold < cost) { toast(`Not enough ${resName('gold').toLowerCase()}`); sfx('nope'); return; }
-  S.gold -= cost;
-  fixBuilding(b);
-  toast(`${def(b).name} repaired`);
-  sfx('build'); if (S.phase === 'build') save(); refreshUI(); if (selectedId) renderSel(true);
-  if (!$('modal').hidden && $('buildList')) openBuild(true);
-}
-function repairAll() {
-  const list = damaged().sort((a, b) => (b.type === 'townhall') - (a.type === 'townhall') || repairCost(a) - repairCost(b));
-  if (!list.length) return;
-  let spent = 0, fixed = 0;
-  for (const b of list) {
-    const c = repairCost(b);
-    if (S.gold < c) continue;
-    S.gold -= c; spent += c; fixed++;
-    fixBuilding(b);
-  }
+// ----- the Build menu's upgrade rows -----
+// (There is no repairing: every building is whole again each morning. Damage costs you resources instead.)
+const thumbRow = (b, info, btn, extra) => `<div class="rep-row${extra || ''}" ${b.id ? `data-id="${b.id}"` : `data-type="${b.type}"`}><span class="rep-pic"></span><div class="rep-info">${info}</div>${btn}</div>`;
+function upgradesHTML() {
   const g1 = resName('gold').toLowerCase();
-  if (!fixed) { toast(`Not enough ${g1}`); sfx('nope'); return; }
-  toast(fixed === list.length ? `Repaired ${fixed} building${fixed > 1 ? 's' : ''} for ${fmt(spent)} ${g1}` : `Repaired ${fixed} of ${list.length}. Not enough ${g1} for the rest.`);
-  sfx('build'); if (S.phase === 'build') save(); refreshUI(); if (selectedId) renderSel(true);
-  if (!$('modal').hidden && $('buildList')) openBuild(true);
-}
-// The Build menu: repairs, upgrades and new buildings in one bottom sheet (at night: repairs only)
-function showRepairs() { openBuild(true); }
-function repairsAndUpgradesHTML() {
-  const dmg = damaged().sort((a, b) => (b.type === 'townhall') - (a.type === 'townhall') || missingHp(b) / maxHp(b) - missingHp(a) / maxHp(a));
-  const g1 = resName('gold').toLowerCase();
-  const thumbRow = (b, info, btn) => `<div class="rep-row" data-id="${b.id}"><span class="rep-pic"></span><div class="rep-info">${info}</div>${btn}</div>`;
-  const rows = [];
-  const walls = dmg.filter((b) => b.type === 'wall');
-  for (const b of dmg.filter((b) => b.type !== 'wall')) {
-    const f = b.destroyed ? 0 : b.hp / maxHp(b), c = repairCost(b);
-    rows.push(thumbRow(b, `<div class="rep-name">${def(b).name} <span class="lvl">Lv ${Math.max(1, b.lvl)}</span></div>
-      <div class="hpbar mini"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>`,
-      `<button class="btn mini go${S.gold < c ? ' is-disabled' : ''}" ${S.gold < c ? `data-why="Not enough ${g1}"` : `data-fix="${b.id}"`}>Repair <span class="cost" data-cost="gold">${fmt(c)}</span></button>`));
+  const ups = S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl])
+    .map((b) => ({ b, why: upgradeBlock(b) }))
+    .sort((a, b) => !!a.why - !!b.why || (b.b.type === 'townhall') - (a.b.type === 'townhall'));
+  const rows = ups.map(({ b, why }) => {
+    const p = def(b).cost[b.lvl];
+    return thumbRow(b, `<div class="rep-name">${def(b).name}</div><div class="rep-hp">Lv ${b.lvl} → ${b.lvl + 1} · ${daysLabel(p[2])}</div>`,
+      `<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-up="${b.id}"`}>${costHTML(p)}</button>`);
+  });
+  // walls: one row per level, upgrading as many as you can afford
+  const byLvl = new Map();
+  for (const w of S.buildings) if (w.type === 'wall' && w.lvl >= 1 && w.lvl < TYPES.wall.max) byLvl.set(w.lvl, (byLvl.get(w.lvl) || 0) + 1);
+  for (const [lvl, n] of [...byLvl].sort((a, b) => a[0] - b[0])) {
+    const price = TYPES.wall.cost[lvl], why = lvl + 1 > levelCap('wall') ? `Needs Town Hall ${lvl + 1}` : S.gold < price[0] ? `Not enough ${g1}` : '';
+    rows.push(`<div class="rep-row"><span class="rep-pic" data-ico="wall" data-px="30"></span><div class="rep-info"><div class="rep-name">Walls ×${n}</div><div class="rep-hp">Lv ${lvl} → ${lvl + 1} · each</div></div>
+      <button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-upwalls="${lvl}"`}>${costHTML(price)}</button></div>`);
   }
-  if (walls.length) {
-    const wc = walls.reduce((a, b) => a + repairCost(b), 0);
-    rows.push(`<div class="rep-row"><span class="rep-pic" data-ico="wall" data-px="30"></span><div class="rep-info"><div class="rep-name">Walls ×${walls.length}</div></div>
-      <button class="btn mini go" data-fixwalls="1">Repair <span class="cost" data-cost="gold">${fmt(wc)}</span></button></div>`);
-  }
-  const total = dmg.reduce((a, b) => a + repairCost(b), 0);
-  let html = rows.length ? `<div class="shop-section with-btn"><span>REPAIRS</span>${dmg.length > 1 ? `<button class="btn mini go" data-fixall="1">Repair all <span class="cost" data-cost="gold">${fmt(total)}</span></button>` : ''}</div><div class="rep-list">${rows.join('')}</div>` : '';
-  if (S.phase === 'build') {
-    const ups = S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl])
-      .map((b) => ({ b, why: upgradeBlock(b) }))
-      .sort((a, b) => !!a.why - !!b.why || (b.b.type === 'townhall') - (a.b.type === 'townhall'));
-    const urows = ups.map(({ b, why }) => {
-      const p = def(b).cost[b.lvl];
-      return thumbRow(b, `<div class="rep-name">${def(b).name}</div><div class="rep-hp">Lv ${b.lvl} → ${b.lvl + 1} · ${daysLabel(p[2])}</div>`,
-        `<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-up="${b.id}"`}>${costHTML(p)}</button>`);
-    });
-    const byLvl = new Map();
-    for (const w of S.buildings) if (w.type === 'wall' && w.lvl >= 1 && !w.destroyed && w.lvl < TYPES.wall.max) byLvl.set(w.lvl, (byLvl.get(w.lvl) || 0) + 1);
-    for (const [lvl, n] of [...byLvl].sort((a, b) => a[0] - b[0])) {
-      const price = TYPES.wall.cost[lvl], why = lvl + 1 > levelCap('wall') ? `Needs Town Hall ${lvl + 1}` : S.gold < price[0] ? `Not enough ${g1}` : '';
-      urows.push(`<div class="rep-row"><span class="rep-pic" data-ico="wall" data-px="30"></span><div class="rep-info"><div class="rep-name">Walls ×${n}</div><div class="rep-hp">Lv ${lvl} → ${lvl + 1} · each</div></div>
-        <button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-upwalls="${lvl}"`}>${costHTML(price)}</button></div>`);
-    }
-    if (urows.length) html += `<div class="shop-section">UPGRADES</div><div class="rep-list">${urows.join('')}</div>`;
-  }
-  return html;
+  return rows.length ? `<div class="shop-section">UPGRADES</div><div class="rep-list">${rows.join('')}</div>` : '';
 }
 function wireBuildRows(root) {
-  const g1 = resName('gold').toLowerCase();
-  root.querySelectorAll('.rep-row[data-id]').forEach((row) => row.querySelector('.rep-pic').appendChild(buildingThumb(byId(+row.dataset.id), 36)));
+  root.querySelectorAll('.rep-row[data-id] .rep-pic').forEach((pic) => pic.appendChild(buildingThumb(byId(+pic.parentNode.dataset.id), 36)));
+  root.querySelectorAll('.rep-row[data-type] .rep-pic').forEach((pic) => pic.appendChild(buildingThumb({ type: pic.parentNode.dataset.type, lvl: 1, x: 0, y: 0, angle: -0.5 }, 36)));
   root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
-  root.querySelectorAll('[data-fix]').forEach((bt) => { bt.onclick = () => repair(byId(+bt.dataset.fix)); });
-  root.querySelectorAll('[data-fixall]').forEach((bt) => { bt.onclick = () => repairAll(); });
   root.querySelectorAll('[data-up]').forEach((bt) => { bt.onclick = () => { upgrade(byId(+bt.dataset.up)); openBuild(true); }; });
   root.querySelectorAll('[data-upwalls]').forEach((bt) => { bt.onclick = () => { upgradeWalls(+bt.dataset.upwalls); openBuild(true); }; });
-  root.querySelectorAll('[data-fixwalls]').forEach((bt) => { bt.onclick = () => {
-    let fixed = 0;
-    for (const w of damaged().filter((b) => b.type === 'wall')) { const c = repairCost(w); if (S.gold < c) break; S.gold -= c; fixBuilding(w); fixed++; }
-    if (!fixed) { toast(`Not enough ${g1}`); sfx('nope'); return; }
-    sfx('build'); if (S.phase === 'build') save(); refreshUI(); openBuild(true);
-  }; });
+  root.querySelectorAll('[data-new]').forEach((bt) => { bt.onclick = () => { sfx('click'); beginPlace(bt.dataset.new); }; });
+  root.querySelectorAll('[data-stored]').forEach((bt) => { bt.onclick = () => { sfx('click'); closeModal(); beginPickup(false); }; });
 }
 // upgrade every wall of one level, as many as you can afford (walls upgrade instantly)
 function upgradeWalls(lvl) {
   const price = TYPES.wall.cost[lvl];
   let n = 0;
   for (const w of S.buildings) {
-    if (w.type !== 'wall' || w.lvl !== lvl || w.destroyed || S.gold < price[0]) continue;
+    if (w.type !== 'wall' || w.lvl !== lvl || S.gold < price[0]) continue;
     S.gold -= price[0]; w.lvl++; w.hp = maxHp(w); n++;
   }
   if (!n) { toast(`Not enough ${resName('gold').toLowerCase()}`); sfx('nope'); return; }
   toast(`${n} wall${n > 1 ? 's' : ''} upgraded to level ${lvl + 1}`); sfx('build'); save(); refreshUI();
 }
-// the Build button: always there by day (repairs, upgrades, new buildings); at night only when something needs repair.
-// Its badge counts damaged buildings (red) or, if nothing is damaged, upgrades you can start now (green).
-function updateRepairAll() {
+// the Build button: by day only. Its green badge counts upgrades you can start right now.
+function updateBuildBtn() {
   const btn = $('buildBtn'), badge = $('buildBadge');
-  const list = S.phase === 'build' || S.phase === 'raid' ? damaged() : [];
-  btn.hidden = !!placing || (S.phase === 'build' ? false : !list.length);
-  $('buildLabel').textContent = S.phase === 'build' ? 'Build' : 'Repair';
+  btn.hidden = !!placing || S.phase !== 'build';
   if (btn.hidden) return;
-  const ready = S.phase === 'build' ? S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl] && !upgradeBlock(b)).length : 0;
-  badge.hidden = !list.length && !ready;
-  badge.textContent = list.length || ready;
-  badge.classList.toggle('good', !list.length && ready > 0);
+  const ready = S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl] && !upgradeBlock(b)).length;
+  badge.hidden = !ready;
+  badge.textContent = ready;
+  badge.classList.add('good');
 }
 
-// ----- selection panel -----
-// The panel is only rebuilt when its layout changes. Live numbers (HP, repair price) update in place,
-// so buttons stay clickable during a raid.
+// ----- building info: tap a building for a sheet with a little animation of what it does, its description and stats -----
 let selKey = '';
-function select(id) { selectedId = id; renderSel(true); }
-function deselect() { selectedId = null; selKey = ''; $('sel').hidden = true; }
+function select(id) { selectedId = id; selKey = ''; renderSel(true); }
+function deselect() {
+  const wasOpen = !!$('infoSheet');
+  selectedId = null; selKey = '';
+  stopInfoAnim();
+  if (wasOpen) closeModal();
+}
 // a circular gauge: value in the middle, label underneath, optional next-level value
 const RING_C = 2 * Math.PI * 20;
 const short = (n) => (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : fmt(n));
@@ -1824,19 +1794,12 @@ function upgradeBlock(b) {
   const t = def(b), next = b.lvl + 1, p = t.cost[next - 1];
   if (next > levelCap(b.type)) return `Needs Town Hall ${b.type === 'wall' ? next : next - 1}`;
   if (S.phase !== 'build') return 'Upgrades start during the day';
-  if (b.destroyed) return 'Repair it first';
   if (!canAfford(p)) return `Not enough ${resName(S.gold < p[0] ? 'gold' : 'elixir').toLowerCase()}`;
   if (p[2] > 0 && builders().free <= 0) return 'All builders are busy';
   return '';
 }
-function renderSel(force) {
-  const b = byId(selectedId);
-  const el = $('sel');
-  if (!b) { deselect(); return; }
-  const isFactory = b.type === 'spellfactory';
-  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, missingHp(b) > 0, isFactory ? JSON.stringify(S.spells) : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
-  if (!force && key === selKey && !el.hidden) { updateSelLive(b); return; }
-  selKey = key;
+// the part of the info sheet that changes: gauges, brewing and buttons
+function infoDynHTML(b) {
   const t = def(b), lvl = b.lvl, building = S.phase === 'build';
   const L = Math.max(1, lvl), next = lvl + 1;
   const canUp = lvl >= 1 && !b.cons && next <= t.max && t.cost[next - 1];
@@ -1849,6 +1812,7 @@ function renderSel(force) {
     if (t.dmg) {
       rings.push(ringHTML('', t.dmg[L - 1] / t.dmg[t.max - 1], '#35f0ff', t.dmg[L - 1], 'Damage', nx(t.dmg)));
       rings.push(ringHTML('', t.range / 12, '#35f0ff', t.range, 'Range'));
+      rings.push(ringHTML('', clamp(1 / t.rate / 2, 0, 1), '#35f0ff', (1 / t.rate).toFixed(1), 'Shots/s'));
     }
     if (t.prod) rings.push(ringHTML('', t.prod[L - 1] / t.prod[t.max - 1], resCol(t.res), short(t.prod[L - 1]), 'Per night', nx(t.prod) && short(nx(t.prod))));
     if (t.store) rings.push(ringHTML('store-' + t.res, 0, resCol(t.res), '', 'Stored', nx(t.store) && short(nx(t.store))));
@@ -1856,9 +1820,8 @@ function renderSel(force) {
     if (b.type === 'builder') { const bl = builders(); rings.push(ringHTML('', bl.total ? bl.free / bl.total : 0, '#c8c8e8', `${bl.free}/${bl.total}`, 'Free')); }
     if (t.slots) rings.push(ringHTML('', spellSlots() ? spellsStored() / spellSlots() : 0, '#ff8a3d', `${spellsStored()}/${spellSlots()}`, 'Spells', nx(t.slots)));
   }
-  // Spell Factory: brew by day
   let brewHTML = '';
-  if (isFactory && lvl >= 1 && !b.cons) {
+  if (b.type === 'spellfactory' && lvl >= 1 && !b.cons) {
     brewHTML = `<div class="brew">${Object.entries(SPELLS).map(([type, sp]) => {
       const why = !building ? 'Spells are brewed during the day' : b.lvl < sp.lvl ? `Needs Spell Factory level ${sp.lvl}` : spellsStored() >= spellSlots() ? 'The Spell Factory is full' : S.elixir < sp.cost ? `Not enough ${resName('elixir').toLowerCase()}` : '';
       return `<div class="brew-row" title="${sp.desc}"><span data-ico="${sp.icon}" data-px="16"></span><span class="brew-name">${sp.name}</span><b>×${S.spells[type] || 0}</b>
@@ -1866,38 +1829,54 @@ function renderSel(force) {
     }).join('')}</div>`;
   }
   const actions = [];
-  if (missingHp(b) > 0 && !b.cons) {
-    const c = repairCost(b);
-    actions.push(`<button class="btn mini go${S.gold < c ? ' is-disabled' : ''}" id="repairBtn" ${S.gold < c ? `data-why="Not enough ${resName('gold').toLowerCase()}"` : ''}>Repair <span class="cost" data-cost="gold" id="repairCost">${fmt(c)}</span></button>`);
-  }
   if (canUp) {
     const p = t.cost[next - 1], why = upgradeBlock(b);
     actions.push(`<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : 'id="upBtn"'}>Upgrade ${costHTML(p)} · ${daysLabel(p[2])}</button>`);
   } else if (lvl >= 1 && !b.cons && t.max > 1) actions.push('<button class="btn mini is-disabled" data-why="This building is at its highest level">Max level</button>');
   if (building && b.type === 'wall' && !b.cons) actions.push('<button class="btn mini no" id="sellBtn">Remove</button>');
-  el.innerHTML = `
-    <div class="sel-head">
-      <div class="sel-name" title="${t.desc}">${t.name}</div>
-      <button class="btn no close-x" id="selClose" aria-label="Close">&#x2716;</button>
-    </div>
-    <div class="sel-body">
-      <div class="rings">${rings.join('')}</div>
-      ${brewHTML}
-      ${actions.length ? `<div class="sel-actions">${actions.join('')}</div>` : ''}
-    </div>`;
-  hydrateCosts(el);
-  el.hidden = false;
+  return `<div class="rings">${rings.join('')}</div>${brewHTML}${actions.length ? `<div class="sel-actions">${actions.join('')}</div>` : ''}`;
+}
+function renderSel(force) {
+  const b = byId(selectedId);
+  if (!b) { if (selectedId) deselect(); return; }
+  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, b.type === 'spellfactory' ? JSON.stringify(S.spells) : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
+  const sheet = $('infoSheet');
+  if (sheet && +sheet.dataset.id === b.id) {
+    if (!force && key === selKey) { updateSelLive(b); return; }
+    selKey = key;
+    const dyn = $('infoDyn');
+    dyn.innerHTML = infoDynHTML(b);
+    wireInfo(b, dyn);
+    return;
+  }
+  // open a fresh sheet for this building
+  selKey = key;
+  const t = def(b), m = $('modal');
+  m.innerHTML = `<div class="window popup info" id="infoSheet" data-id="${b.id}" role="dialog" aria-label="${t.name}">
+    <div class="window-head"><div class="window-title">${t.name.toUpperCase()}${b.lvl >= 1 ? ` <span class="lvl">Lv ${b.lvl}</span>` : ''}</div>
+      <button class="btn no close-x" id="infoClose" aria-label="Close">&#x2716;</button></div>
+    <div class="popup-body sheet-scroll">
+      <canvas class="info-anim" id="infoAnim" aria-hidden="true"></canvas>
+      <p class="info-desc">${t.desc}</p>
+      <div class="info-dyn" id="infoDyn">${infoDynHTML(b)}</div>
+    </div></div>`;
+  m.hidden = false;
+  makeSheet(m.querySelector('.window'), () => { deselect(); closeModal(); });
+  $('infoClose').onclick = () => dismissSheet(() => { deselect(); closeModal(); });
+  wireInfo(b, $('infoDyn'));
+  startInfoAnim($('infoAnim'), b);
+}
+function wireInfo(b, root) {
+  hydrateCosts(root);
   updateSelLive(b);
-  $('selClose').onclick = deselect;
-  swipeToClose(el, el.querySelector('.sel-head'), deselect);
-  el.querySelectorAll('[data-brew]').forEach((bt) => { bt.onclick = () => brew(bt.dataset.brew); });
-  el.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
-  const rp = $('repairBtn'); if (rp && !rp.dataset.why) rp.onclick = () => repair(b);
-  const up = $('upBtn'); if (up) up.onclick = () => upgrade(b);
-  const sl = $('sellBtn'); if (sl) sl.onclick = () => { S.buildings = S.buildings.filter((o) => o !== b); rebuildBlocked(); deselect(); save(); refreshUI(); sfx('click'); };
+  root.querySelectorAll('[data-brew]').forEach((bt) => { bt.onclick = () => brew(bt.dataset.brew); });
+  root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
+  const up = root.querySelector('#upBtn'); if (up) up.onclick = () => upgrade(b);
+  const sl = root.querySelector('#sellBtn'); if (sl) sl.onclick = () => { S.buildings = S.buildings.filter((o) => o !== b); rebuildBlocked(); deselect(); save(); refreshUI(); sfx('click'); };
 }
 function updateSelLive(b) {
-  const el = $('sel');
+  const el = $('infoDyn');
+  if (!el) return;
   const hpR = el.querySelector('[data-live="hp"]');
   if (hpR) { const hp = b.destroyed ? 0 : b.hp, f = hp / maxHp(b); setRing(hpR, f, short(Math.round(hp)), hpColor(f)); }
   for (const r of ['gold', 'elixir']) {
@@ -1906,8 +1885,6 @@ function updateSelLive(b) {
     const cap = b.type === 'townhall' ? TYPES.townhall.cap[thLevel() - 1] : def(b).store[b.lvl - 1];
     const v = storedIn(b, r); setRing(st, v / cap, short(Math.floor(v)));
   }
-  const rc = $('repairCost');
-  if (rc) { const c = rc.lastChild; if (c && c.nodeType === 3) c.textContent = fmt(repairCost(b)); }
 }
 function upgrade(b) {
   const t = def(b), next = b.lvl + 1, p = t.cost[next - 1];
@@ -1917,6 +1894,147 @@ function upgrade(b) {
   if (p[2] === 0) { b.lvl = next; b.hp = maxHp(b); toast(`${t.name} upgraded to level ${next}!`); }
   else { b.cons = { to: next, days: p[2], total: p[2] }; toast(`Upgrade started: ${daysLabel(p[2])}`); }
   sfx('build'); save(); refreshUI(); if (selectedId) renderSel(true);
+}
+
+// ----- the little looping scene at the top of the info sheet -----
+let infoAnimRAF = 0;
+function stopInfoAnim() { if (infoAnimRAF) cancelAnimationFrame(infoAnimRAF); infoAnimRAF = 0; }
+function startInfoAnim(cv, b) {
+  stopInfoAnim();
+  const SW = 200, SH = 80;   // scene size in world units
+  const cssW = cv.clientWidth || 360, k = cssW / SW, dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(SH * k * dpr);
+  cv.style.height = SH * k + 'px';
+  const ctx = cv.getContext('2d');
+  const st = { t: 0, last: performance.now(), raiders: [], shots: [], bits: [], pops: [], cd: 0.6, spawnCd: 0, angle: Math.PI, recoil: 0, prog: 0 };
+  const frame = (now) => {
+    if (!cv.isConnected) { stopInfoAnim(); return; }
+    const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now; st.t += dt;
+    const prev = g; g = ctx;
+    try { g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); infoScene(b, st, dt, now, SW, SH); } finally { g = prev; }
+    infoAnimRAF = requestAnimationFrame(frame);
+  };
+  infoAnimRAF = requestAnimationFrame(frame);
+}
+function infoScene(b, st, dt, now, SW, SH) {
+  const t = def(b), type = b.type;
+  rect(0, 0, SW, SH, '#07070f');
+  g.fillStyle = 'rgba(80,80,200,0.14)';
+  for (let x = 0; x <= SW; x += 10) g.fillRect(x, 0, 0.4, SH);
+  for (let y = 0; y <= SH; y += 10) g.fillRect(0, y, SW, 0.4);
+  const bx = type === 'wall' ? 92 : 42, by = SH / 2;
+  const z = Math.min(1, 56 / (t.size * T));
+  const drawB = (extra) => {
+    g.save(); g.translate(bx, by); g.scale(z, z);
+    drawBuilding(Object.assign({ type, lvl: Math.max(1, b.lvl), x: 0, y: 0, angle: st.angle, recoil: st.recoil, cons: null, id: b.id, hp: 1 }, extra || {}), 0, 0, { preview: true, join: { u: true, d: true } });
+    g.restore();
+  };
+  st.recoil = Math.max(0, st.recoil - dt);
+  const raider = (types, speed) => ({ type: pick(types), x: SW + 8, y: rnd(16, SH - 16), hp: 3, flash: 0, heading: Math.PI, frozen: 0, speed });
+  const drawRaiders = () => { for (const r of st.raiders) { r.d = UNITS[r.type]; drawUnitShape(r, r.x, r.y, now); } };
+  const tickBits = () => {
+    for (const p of st.bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    st.bits = st.bits.filter((p) => p.life > 0);
+    for (const p of st.bits) { g.globalAlpha = clamp(p.life * 2, 0, 1); rect(p.x - 0.8, p.y - 0.8, 1.6, 1.6, p.c); }
+    g.globalAlpha = 1;
+  };
+  const boom = (x, y, c) => { for (let i = 0; i < 10; i++) st.bits.push({ x, y, vx: rnd(-40, 40), vy: rnd(-40, 40), life: rnd(0.3, 0.6), c }); };
+
+  if (t.dmg) {   // defenses: raiders walk in from the right and get shot
+    st.spawnCd -= dt;
+    if (st.spawnCd <= 0 && st.raiders.length < 3) { st.raiders.push(raider(['barbarian', 'goblin', 'giant', 'archer'], rnd(16, 26))); st.spawnCd = rnd(0.8, 1.6); }
+    const minX = bx + 30;
+    for (const r of st.raiders) { r.flash = Math.max(0, r.flash - dt); if (r.x > minX) r.x -= r.speed * dt; }
+    const tgt = st.raiders.filter((r) => r.x < SW - 4 && (!t.minRange || r.x - bx > 40)).sort((a, c) => a.x - c.x)[0];
+    if (tgt) {
+      const goal = Math.atan2(tgt.y - by, tgt.x - bx);
+      let da = goal - st.angle; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      st.angle += clamp(da, -dt * 8, dt * 8);
+      st.cd -= dt;
+      if (st.cd <= 0) {
+        st.cd = clamp(t.rate * 0.7, 0.35, 1.6);
+        st.recoil = 0.15;
+        const ox = bx + Math.cos(st.angle) * 12, oy = by + Math.sin(st.angle) * 12;
+        st.shots.push({ kind: type, x: ox, y: oy, sx: ox, sy: oy, tx: tgt.x, ty: tgt.y, target: tgt, t: 0 });
+      }
+    }
+    for (const s of st.shots) {
+      if (type === 'mortar') {   // lobbed shell with a splash
+        s.t += dt / 0.9;
+        s.x = s.sx + (s.tx - s.sx) * s.t; s.y = s.sy + (s.ty - s.sy) * s.t - Math.sin(Math.min(1, s.t) * Math.PI) * 28;
+        if (s.t >= 1) {
+          s.dead = true;
+          st.pops.push({ x: s.tx, y: s.ty, life: 0.4, ring: true });
+          for (const r of st.raiders) if (Math.hypot(r.x - s.tx, r.y - s.ty) < 16) { r.hp -= 2; r.flash = 0.12; }
+        }
+      } else {
+        const sp = type === 'archer' ? 220 : type === 'airdef' ? 110 : 160;
+        const dx = s.target.x - s.x, dy = s.target.y - s.y, d = Math.hypot(dx, dy);
+        if (d < sp * dt || s.target.hp <= 0) { s.dead = true; s.target.hp -= type === 'airdef' ? 3 : 1; s.target.flash = 0.12; if (type === 'airdef') st.pops.push({ x: s.target.x, y: s.target.y, life: 0.3, ring: true }); }
+        else { s.x += (dx / d) * sp * dt; s.y += (dy / d) * sp * dt; if (type === 'airdef') st.bits.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.3, c: 'rgba(200,200,255,0.6)' }); }
+      }
+    }
+    st.shots = st.shots.filter((s) => !s.dead);
+    for (const r of st.raiders) if (r.hp <= 0 && !r.dead) { r.dead = true; boom(r.x, r.y, '#ff3b5c'); }
+    st.raiders = st.raiders.filter((r) => !r.dead);
+    drawB(); drawRaiders();
+    for (const s of st.shots) {
+      if (type === 'archer') { const a = Math.atan2(s.target.y - s.y, s.target.x - s.x); glow('#bff9ff', 4, () => line(s.x - Math.cos(a) * 6, s.y - Math.sin(a) * 6, s.x, s.y, '#bff9ff', 1)); }
+      else glow(type === 'airdef' ? '#ffd23f' : '#35f0ff', 8, () => circ(s.x, s.y, type === 'mortar' ? 2.6 : 1.8, type === 'airdef' ? '#fff3b0' : '#bff9ff'));
+    }
+  } else if (type === 'wall') {   // a wall line: raiders walk up, can't pass, and have to hit it
+    st.spawnCd -= dt;
+    if (st.spawnCd <= 0 && st.raiders.length < 3) { st.raiders.push(raider(['barbarian', 'giant', 'goblin'], rnd(18, 26))); st.spawnCd = rnd(1, 2); }
+    for (let i = -2; i <= 2; i++) { g.save(); g.translate(bx, by + i * T); drawBuilding({ type: 'wall', lvl: Math.max(1, b.lvl), x: 0, y: 0, id: 0, hp: 1, flash: st.recoil > 0 && i === 0 ? 1 : 0 }, 0, 0, { preview: true, join: { u: i > -2, d: i < 2 } }); g.restore(); }
+    for (const r of st.raiders) {
+      if (r.x > bx + 10) r.x -= r.speed * dt;
+      else { r.hitCd = (r.hitCd || 0) - dt; if (r.hitCd <= 0) { r.hitCd = 0.7; st.recoil = 0.1; for (let i = 0; i < 3; i++) st.bits.push({ x: bx + 4, y: r.y, vx: rnd(10, 40), vy: rnd(-30, 30), life: 0.25, c: '#fff4a0' }); r.hits = (r.hits || 0) + 1; if (r.hits > 4) r.dead = true; } }
+    }
+    for (const r of st.raiders) if (r.dead && !r.gone) { r.gone = true; boom(r.x, r.y, '#ff3b5c'); }
+    st.raiders = st.raiders.filter((r) => !r.gone);
+    drawRaiders();
+  } else if (t.prod) {   // mines and pumps: the resource pops out
+    drawB();
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 0.55; st.pops.push({ x: bx + rnd(-10, 10), y: by - 10, life: 1.2, res: t.res, vy: -22 }); }
+  } else if (t.store || type === 'townhall') {   // storages and the Town Hall: resources fly in and fill it up
+    drawB();
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 0.45; const res = t.store ? t.res : pick(['gold', 'elixir']); st.pops.push({ x: SW + 6, y: rnd(14, SH - 14), life: 3, res, fly: true }); }
+    for (const p of st.pops) if (p.fly) { const dx = bx + 8 - p.x, dy = by - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
+  } else if (type === 'builder') {   // a builder hammering away at a new building
+    drawB();
+    st.prog = (st.prog + dt * 0.25) % 1;
+    const px = 140, py = by;
+    g.save(); g.setLineDash([2, 3]); rrect(px - 20, py - 20, 40, 40, 3, null, '#ffd23f', 1); g.restore();
+    drawProgressRing(px, py, 11, st.prog, Math.ceil((1 - st.prog) * 3) + 'd');
+    const swing = Math.sin(st.t * 10) * 0.6;
+    g.save(); g.translate(px - 30, py - 10); g.rotate(-0.8 + swing);
+    glow('#e0e0ff', 6, () => { line(0, 0, 0, 12, '#e0e0ff', 1.6); rrect(-5, -4, 10, 4, 1, null, '#e0e0ff', 1.4); });
+    g.restore();
+    if (Math.sin(st.t * 10) > 0.95) for (let i = 0; i < 2; i++) st.bits.push({ x: px - 22, y: py - 12, vx: rnd(-20, 20), vy: rnd(-30, 0), life: 0.25, c: '#fff4a0' });
+  } else if (type === 'spellfactory') {   // bubbling potions and spells
+    drawB();
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 0.25; st.bits.push({ x: bx + rnd(-8, 8), y: by - 6, vx: rnd(-4, 4), vy: rnd(-26, -14), life: rnd(0.8, 1.4), c: pick(['#ff8a3d', '#b48cff', '#ffd23f']) }); }
+    const icons = Object.values(SPELLS);
+    icons.forEach((sp, i) => {
+      const a = st.t * 1.2 + (i * TAU) / icons.length, x = 130 + Math.cos(a) * 26, y = by + Math.sin(a) * 18;
+      glow(sp.color, 8, () => { disc(x, y, 5, null, sp.color, 1.2); disc(x, y, 1.6, sp.color); });
+    });
+  }
+  // rising resource icons and "+N" numbers
+  for (const p of st.pops) {
+    p.life -= dt;
+    if (p.ring) { g.globalAlpha = clamp(p.life * 2.5, 0, 1); glow('#35f0ff', 8, () => disc(p.x, p.y, 16 * (1 - p.life / 0.4) + 2, null, '#bff9ff', 1.2)); g.globalAlpha = 1; continue; }
+    if (p.vy) p.y += p.vy * dt;
+    g.globalAlpha = clamp(p.life, 0, 1);
+    glow(resCol(p.res), 6, () => resIcon(p.res, p.x, p.y, 4, resCol(p.res), 1.1));
+    if (!p.fly) worldText('+' + short(Math.round(t.prod[Math.max(1, b.lvl) - 1] / 10)), p.x + 9, p.y - 4, resCol(p.res), 6);
+    g.globalAlpha = 1;
+  }
+  st.pops = st.pops.filter((p) => p.life > 0);
+  tickBits();
 }
 
 // ----- placing / moving -----
@@ -2179,8 +2297,7 @@ $('placeOk').onclick = confirmPlace;
 $('placeNo').onclick = cancelPlace;
 
 // ----- shop -----
-// The shop is one scrolling list: a section per category with what you can build now,
-// then everything locked at the very bottom, sorted by the Town Hall level it needs.
+// ----- the Build menu: upgrades, then new buildings as rows (one section per category), then locked ones -----
 function shopEntry(type) {
   const isWall = type === 'wall', stored = isWall ? stashCount() : 0;
   const have = isWall ? wallTotal() : countOf(type), lim = limitOf(type);
@@ -2188,70 +2305,55 @@ function shopEntry(type) {
   const nextTh = LIMITS[type].findIndex((v) => v > have) + 1;   // 0 = never more
   return { type, stored, have, lim, maxed, nextTh, price: stored ? [0, 0, 0] : priceOf(type, 1) };
 }
-function shopCard(e) {
+function newRowHTML(e) {
   const t = TYPES[e.type];
-  const card = document.createElement('button');
-  card.className = 'card' + (e.maxed ? ' locked' : '');
-  card.innerHTML = `<div class="art"></div>
-    <div class="name">${t.name}</div>
-    <div class="meta">${e.maxed ? '' : costHTML(e.price)}<span class="count">${e.have}/${e.lim}</span></div>
-    <div class="meta"><span class="count">${e.maxed ? '' : e.stored ? e.stored + ' stored' : daysLabel(e.price[2])}</span></div>
-    ${e.maxed ? `<div class="lock ol">${e.nextTh > 0 ? 'TOWN HALL ' + e.nextTh : 'MAXED'}</div>` : ''}`;
-  card.querySelector('.art').appendChild(previewCanvas(e.type));
-  hydrateCosts(card);
-  card.onclick = () => {
-    if (e.maxed) { toast(e.nextTh > 0 ? `Upgrade the Town Hall to level ${e.nextTh}` : 'You have built all of these'); sfx('nope'); return; }
-    if (!canAfford(e.price)) { toast(`Not enough ${resName(S.gold < e.price[0] ? 'gold' : 'elixir').toLowerCase()}`); sfx('nope'); return; }
-    if (e.price[2] > 0 && builders().free <= 0) { toast('All builders are busy'); sfx('nope'); return; }
-    sfx('click');
-    beginPlace(e.type);
-  };
-  return card;
+  let why = '';
+  if (e.maxed) why = e.nextTh > 0 ? `Needs Town Hall ${e.nextTh}` : 'You have built all of these';
+  else if (!canAfford(e.price)) why = `Not enough ${resName(S.gold < e.price[0] ? 'gold' : 'elixir').toLowerCase()}`;
+  else if (e.price[2] > 0 && builders().free <= 0) why = 'All builders are busy';
+  const sub = e.maxed ? (e.nextTh > 0 ? `Town Hall ${e.nextTh}` : 'All built') : `${e.have}/${e.lim} · ${e.stored ? e.stored + ' stored' : daysLabel(e.price[2])}`;
+  const label = e.maxed ? (e.nextTh > 0 ? `TH ${e.nextTh}` : 'Max') : e.stored ? 'Free' : costHTML(e.price);
+  return thumbRow({ type: e.type }, `<div class="rep-name">${t.name}</div><div class="rep-hp">${sub}</div>`,
+    `<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-new="${e.type}"`}>${label}</button>`, e.maxed ? ' locked' : '');
 }
 function openShop() { openBuild(); }
 function openBuild(keepScroll) {
-  const night = S.phase !== 'build';
-  if (night && !damaged().length) { closeModal(); return; }
+  if (S.phase !== 'build') return;
   const m = $('modal');
   const old = $('buildList'), scrollTop = keepScroll && old ? old.scrollTop : 0;
   deselect();
+  let html = upgradesHTML();
+  // buildings picked up earlier and not placed yet
+  const inv = (S.inventory || []).length;
+  if (inv) {
+    html += `<div class="shop-section">STORED</div><div class="rep-list">${thumbRow({ type: S.inventory[0].type },
+      `<div class="rep-name">Stored buildings</div><div class="rep-hp">${inv} waiting to be placed</div>`, '<button class="btn mini go" data-stored="1">Place</button>')}</div>`;
+  }
+  const locked = [];
+  for (const [, label, types] of SHOP_TABS) {
+    const entries = types.map(shopEntry);
+    locked.push(...entries.filter((e) => e.maxed));
+    const open = entries.filter((e) => !e.maxed);
+    if (open.length) html += `<div class="shop-section">${label}</div><div class="rep-list">${open.map(newRowHTML).join('')}</div>`;
+  }
+  if (locked.length) {
+    locked.sort((a, b) => (a.nextTh || 99) - (b.nextTh || 99));
+    html += `<div class="shop-section">LOCKED</div><div class="rep-list">${locked.map(newRowHTML).join('')}</div>`;
+  }
   m.innerHTML = `<div class="window shop-window" role="dialog" aria-label="Build">
-    <div class="window-head"><div class="window-title">${night ? 'REPAIR' : 'BUILD'}</div><button class="btn no close-x" id="shopClose" aria-label="Close">&#x2716;</button></div>
-    <div class="shop-list sheet-scroll" id="buildList">${repairsAndUpgradesHTML()}</div></div>`;
+    <div class="window-head"><div class="window-title">BUILD</div><button class="btn no close-x" id="shopClose" aria-label="Close">&#x2716;</button></div>
+    <div class="shop-list sheet-scroll" id="buildList">${html}</div></div>`;
   m.hidden = false;
   $('shopClose').onclick = () => dismissSheet(closeModal);
   const list = $('buildList');
   hydrateCosts(list); wireBuildRows(list);
   makeSheet(m.querySelector('.window'), closeModal);
-  if (night) return;
-  const section = (title) => { const h = document.createElement('div'); h.className = 'shop-section'; h.textContent = title; list.appendChild(h); const c = document.createElement('div'); c.className = 'cards'; list.appendChild(c); return c; };
-  // buildings picked up earlier and not placed yet
-  if ((S.inventory || []).length) {
-    const c = section('STORED');
-    const card = document.createElement('button');
-    card.className = 'card';
-    card.innerHTML = `<div class="art"></div><div class="name">Stored buildings</div><div class="meta"><span class="cost">Free</span><span class="count">${S.inventory.length}</span></div><div class="meta"><span class="count">Place them again</span></div>`;
-    card.querySelector('.art').appendChild(previewCanvas(S.inventory[0].type));
-    card.onclick = () => { sfx('click'); beginPickup(false); };
-    c.appendChild(card);
-  }
-  const locked = [];
-  for (const [, label, types] of SHOP_TABS) {   // new buildings, one section per category
-    const entries = types.map(shopEntry);
-    locked.push(...entries.filter((e) => e.maxed));
-    const open = entries.filter((e) => !e.maxed);
-    if (!open.length) continue;
-    const c = section(label);
-    for (const e of open) c.appendChild(shopCard(e));
-  }
-  if (locked.length) {
-    locked.sort((a, b) => (a.nextTh || 99) - (b.nextTh || 99));
-    const c = section('LOCKED');
-    for (const e of locked) c.appendChild(shopCard(e));
-  }
   list.scrollTop = scrollTop;
 }
-function closeModal() { sheetDismiss = null; $('modal').hidden = true; $('modal').innerHTML = ''; }
+function closeModal() {
+  if ($('infoSheet')) { selectedId = null; selKey = ''; stopInfoAnim(); }   // closing the info sheet also clears the selection
+  sheetDismiss = null; $('modal').hidden = true; $('modal').innerHTML = '';
+}
 
 // ----- popups -----
 // opts.dismiss: what a swipe down / tap outside does (default: close). null = can't be swiped away.
@@ -2341,7 +2443,7 @@ function showTitle() {
     <div class="how">
       <div><span data-ico="sun" data-px="18"></span><span><b>Day:</b> build and upgrade. Everything but walls takes your builders at least a day.</span></div>
       <div><span data-ico="moon" data-px="18"></span><span><b>Night:</b> raiders attack. Your defenses fight on their own. From Town Hall 4, cast spells you brewed by day.</span></div>
-      <div><span data-ico="hammer" data-px="18"></span><span>Tap a building to see it, repair it or upgrade it. Damage stays until you repair it.</span></div>
+      <div><span data-ico="hammer" data-px="18"></span><span>Tap a building to see what it does and upgrade it. Damage costs you resources, but everything is rebuilt each morning.</span></div>
       <div><span data-ico="shield" data-px="18"></span><span>If your Town Hall falls, the game is over. How many nights can you last?</span></div>
     </div>
     ${best ? `<div class="loot"><div>BEST: ${best} NIGHTS</div></div>` : ''}`,
@@ -2366,7 +2468,6 @@ function showStats() {
       ${row(`<span data-ico="elixir" data-px="16"></span>${resName('elixir')}`, `${fmt(S.elixir)} / ${fmt(capOf('elixir'))}`)}
       ${row('Earned each night', `+${fmt(r.mineGold)} ${resName('gold').toLowerCase()} · +${fmt(r.pumpElixir)} ${resName('elixir').toLowerCase()}`)}
       ${spellSlots() ? row('Spells ready', spellsStored() + ' / ' + spellSlots()) : ''}
-      ${row('Damaged buildings', damaged().length)}
     </div>
     <button class="version-link" id="statsVersion">Clash v${GAME_VERSION} · patch notes</button>`, [['Close', 'go', closeModal]], 'stats');
   $('statsVersion').onclick = () => { sfx('click'); showPatchNotes(); };
@@ -2460,7 +2561,7 @@ function frame(now) {
     while (acc >= STEP && n++ < 12) { step(STEP); acc -= STEP; }
     render(now);
     uiTick += dt;
-    if (uiTick > 0.25) { uiTick = 0; if (S.phase === 'raid') { updateWave(); for (const r of ['gold', 'elixir']) { $(r + 'Amt').textContent = fmt(S[r]); $(r + 'Fill').style.width = clamp(S[r] / capOf(r) * 100, 0, 100) + '%'; } updateSpells(); updateRepairAll(); if (selectedId) renderSel(); } }
+    if (uiTick > 0.25) { uiTick = 0; if (S.phase === 'raid') { updateWave(); for (const r of ['gold', 'elixir']) { $(r + 'Amt').textContent = fmt(S[r]); $(r + 'Fill').style.width = clamp(S[r] / capOf(r) * 100, 0, 100) + '%'; } updateSpells(); updateBuildBtn(); if (selectedId) renderSel(); } }
   }
   requestAnimationFrame(frame);
 }
@@ -2474,4 +2575,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // hooks for automated tests
-window.ClashDebug = { get S() { return S; }, get units() { return units; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, repairCost, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };
+window.ClashDebug = { hurtBuilding, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };

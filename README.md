@@ -24,15 +24,19 @@ screen and works offline.
   you start the next day.
 - Every menu slides up from the bottom; swipe it down (or tap outside) to
   close it.
-- Tap any building to see its stats, repair it or upgrade it. Damage stays
-  until you repair it. **Build** (bottom right) opens one menu with repairs,
-  upgrades and new buildings; at night it shows repairs only.
+- Tap any building for an info sheet: a short animation of what it does, its
+  description and stats, and its upgrade button.
+- **Build** (bottom right) lists upgrades and new buildings as rows.
+- There is no repairing: everything is rebuilt each morning. Damage costs
+  resources instead: hits on the Town Hall or a storage spill part of what it
+  holds, and damaged mines and pumps earn less that night.
 - **Arrange** (bottom right): move buildings, pick up all walls, or pick up all
   buildings and place them back from an inventory bar. Anything left unplaced
   is stored and can be placed later from the Build menu.
 - You start with one builder; build more Builder's Huts to work on several
   projects at once.
-- Raiders walk around walls, or break through when the way round is too long.
+- Raiders weigh how long a wall takes them to break against walking around
+  it: Giants go round, Wall Breakers blow straight through.
 - **Spells (Town Hall 4):** build a Spell Factory, brew Lightning, Heal and
   Freeze by day, and cast them at night (tap a spell, then tap the map; keys
   1–3 also work).

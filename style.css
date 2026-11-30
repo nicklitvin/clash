@@ -349,3 +349,12 @@ body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0p
 .sel-head { touch-action: none; }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .window.sheet { animation: none; } }
+
+/* building info sheet: animated scene, description, gauges */
+.info .popup-body { justify-items: stretch; text-align: left; gap: 10px; }
+.info .window-title .lvl { font-size: 14px; margin-left: 6px; }
+.info-anim { width: 100%; display: block; border-radius: 10px; border: 1px solid rgba(53, 240, 255, .3); background: #07070f; }
+.info-desc { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--text); max-width: none !important; }
+.info-dyn { display: grid; gap: 10px; }
+.rep-row.locked { opacity: .55; }
+.info .window-head { justify-content: space-between; padding: 10px 12px 10px 18px; }
