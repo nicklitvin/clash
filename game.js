@@ -66,9 +66,9 @@ const TYPES = {
 };
 // how many of each a Town Hall level allows (index = TH level - 1)
 const LIMITS = {
-  cannon: [2, 2, 3, 4, 5], archer: [2, 2, 3, 4, 5], mortar: [0, 1, 1, 2, 3], airdef: [0, 0, 1, 1, 2],
-  wall: [25, 50, 75, 100, 125], goldmine: [2, 3, 4, 5, 6], elixir: [2, 3, 4, 5, 6],
-  goldstore: [1, 1, 2, 2, 3], elixstore: [1, 1, 2, 2, 3], builder: [3, 3, 4, 4, 5], townhall: [1, 1, 1, 1, 1],
+  cannon: [1, 2, 2, 3, 4], archer: [1, 1, 2, 3, 4], mortar: [0, 1, 1, 2, 3], airdef: [0, 0, 1, 1, 2],
+  wall: [10, 25, 50, 75, 100], goldmine: [1, 2, 3, 4, 5], elixir: [1, 2, 3, 4, 5],
+  goldstore: [0, 1, 1, 2, 3], elixstore: [0, 1, 1, 2, 3], builder: [2, 2, 3, 4, 5], townhall: [1, 1, 1, 1, 1],
   spellfactory: [0, 0, 0, 1, 1],
 };
 const BUILDER_COSTS = [0, 750, 1500, 3000, 6000]; // price of hut #1..#5 (you start with one)
@@ -78,18 +78,32 @@ const SHOP_TABS = [
   ['special', 'ADVANCED', ['spellfactory']],
 ];
 
+// raiders. first = the first night they can show up; goes = what they head for; desc = for the Raider guide
 const UNITS = {
-  barbarian: { name: 'Barbarian', hp: 45, dmg: 8, rate: 1, range: 0.6, speed: 1.6, space: 1, sprite: 'barb' },
-  archer: { name: 'Archer', hp: 22, dmg: 7, rate: 1, range: 3.4, speed: 1.8, space: 1, sprite: 'arch', ranged: true },
-  goblin: { name: 'Goblin', hp: 28, dmg: 11, rate: 1, range: 0.6, speed: 2.6, space: 1, sprite: 'gob', pref: 'resource' },
-  giant: { name: 'Giant', hp: 330, dmg: 14, rate: 1.6, range: 0.8, speed: 1.0, space: 5, sprite: 'giant', pref: 'defense' },
-  breaker: { name: 'Wall Breaker', hp: 22, dmg: 650, rate: 1, range: 0.5, speed: 2.4, space: 2, sprite: 'wb', bomb: true },
-  dragon: { name: 'Dragon', hp: 1000, dmg: 55, rate: 1.4, range: 2.4, speed: 1.15, space: 20, sprite: 'drag', ranged: true, fire: true, splash: 1.1 },
+  barbarian: { name: 'Barbarian', hp: 45, dmg: 8, rate: 1, range: 0.6, speed: 1.6, space: 1, sprite: 'barb', first: 1, goes: 'Nearest building',
+    desc: 'The basic raider. Walks to the closest building and hacks at it. Weak alone, dangerous in a crowd.' },
+  archer: { name: 'Archer', hp: 22, dmg: 7, rate: 1, range: 3.4, speed: 1.8, space: 1, sprite: 'arch', ranged: true, first: 2, goes: 'Nearest building',
+    desc: 'Fragile, but shoots from a few tiles away, so it can hit buildings standing just behind a wall.' },
+  goblin: { name: 'Goblin', hp: 28, dmg: 11, rate: 1, range: 0.6, speed: 2.6, space: 1, sprite: 'gob', pref: 'resource', first: 3, goes: 'Town Hall and storages',
+    desc: 'Fast and greedy. Runs for your Town Hall and storages, hits them twice as hard and steals what they hold.' },
+  giant: { name: 'Giant', hp: 330, dmg: 14, rate: 1.6, range: 0.8, speed: 1.0, space: 5, sprite: 'giant', pref: 'defense', first: 5, goes: 'Defenses',
+    desc: 'Slow and very tough. Ignores everything but your defenses, and walks around walls whenever there is a way.' },
+  breaker: { name: 'Wall Breaker', hp: 22, dmg: 650, rate: 1, range: 0.5, speed: 2.4, space: 2, sprite: 'wb', bomb: true, first: 5, goes: 'Buildings, through walls',
+    desc: 'A running bomb. Heads for your buildings and blows up the first wall in its way, opening a gap for the others.' },
+  dragon: { name: 'Dragon', hp: 1000, dmg: 55, rate: 1.4, range: 2.4, speed: 1.15, space: 20, sprite: 'drag', ranged: true, fire: true, splash: 1.1, first: 8, goes: 'Nearest building',
+    desc: 'A boss that leads every third night from night 8. Huge health, and its fire splashes onto nearby buildings.' },
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.11.0';
+const GAME_VERSION = '0.12.0';
 const PATCH_NOTES = [
+  { v: '0.12.0', date: 'Dec 3, 2026', notes: [
+    'Upgrades no longer switch a building off: it keeps working at its current level until the upgrade finishes. A small ring in its corner shows the progress.',
+    'Rebalanced the early game: fewer buildings at Town Hall 1 (one Cannon, one Archer Tower, one mine, one pump, 10 walls, no storages yet). More unlock with each Town Hall level.',
+    'Raids grow a little more gently over the first nights.',
+    'New Raider guide: what every raider does, when it first shows up, what it goes for and its stats. Open it from the Day/Night box, or tap the raider counter during a fight.',
+    'Swipe up on Build or Arrange to pull up its menu.',
+  ] },
   { v: '0.11.0', date: 'Nov 30, 2026', notes: [
     'Tap a building for an info sheet with a little animation of what it does, its description and its stats.',
     'New buildings in the Build menu are rows, just like upgrades.',
@@ -262,7 +276,8 @@ function add(type, x, y, lvl, cons) {
 const def = (b) => TYPES[b.type];
 function maxHp(b) { const t = def(b); return t.hp[Math.max(0, b.lvl - 1)]; }
 const thLevel = () => (S.buildings.find((b) => b.type === 'townhall') || { lvl: 1 }).lvl;
-const active = (b) => b.lvl >= 1 && !b.cons && !b.destroyed;
+// a building works once it is built; while it is being upgraded it keeps working at its current level
+const active = (b) => b.lvl >= 1 && !b.destroyed;
 const countOf = (type) => S.buildings.filter((b) => b.type === type).length + (S.inventory || []).filter((b) => b.type === type).length;
 const limitOf = (type) => LIMITS[type][thLevel() - 1];
 function levelCap(type) {
@@ -438,7 +453,7 @@ function getField(b, range, d) {
 
 // ---------- waves ----------
 function waveFor(day) {
-  let budget = Math.round(2 + day * 1.5 + day * day * 0.2);
+  let budget = Math.round(2 + day * 1.2 + day * day * 0.16);
   const hasWalls = S.buildings.some((b) => b.type === 'wall');
   const pool = [['barbarian', 6]];
   if (day >= 2) pool.push(['archer', 5]);
@@ -1074,9 +1089,8 @@ function drawBuilding(b, cx, cy, opts) {
     if (sel) rrect(cx - half, cy - half, half * 2, half * 2, 3, 'rgba(255,255,255,0.08)');
     g.restore(); return;
   }
-  if (b.cons && !opts.preview) {   // being built or upgraded: dimmed icon with a progress ring in the middle
-    if (b.lvl < 1) { g.setLineDash([2, 3]); rrect(cx - half, cy - half, half * 2, half * 2, 3, sel ? 'rgba(255,255,255,0.08)' : null, col, 1); g.setLineDash([]); }
-    else glow(col, sel ? 18 : 6, () => rrect(cx - half, cy - half, half * 2, half * 2, 3, sel ? hexA(col, 0.16) : 'rgba(255,255,255,0.025)', col, sel ? 2 : 1.2));
+  if (b.cons && b.lvl < 1 && !opts.preview) {   // being built: dimmed icon with a progress ring in the middle
+    g.setLineDash([2, 3]); rrect(cx - half, cy - half, half * 2, half * 2, 3, sel ? 'rgba(255,255,255,0.08)' : null, col, 1); g.setLineDash([]);
     g.globalAlpha = 0.28; buildingIcon(b, cx, cy, half, col, 1.1); g.globalAlpha = 1;
     drawProgressRing(cx, cy, Math.min(11, half * 0.62), consProgress(b), b.cons.days + 'd');
     g.restore(); return;
@@ -1092,6 +1106,8 @@ function drawBuilding(b, cx, cy, opts) {
     rect(cx - bw / 2, by, bw, 1.6, 'rgba(255,255,255,0.12)');
     glow(hpColor(f), 6, () => rect(cx - bw / 2, by, bw * f, 1.6, hpColor(f)));
   }
+  // being upgraded: it keeps working, so it stays lit, with a small progress ring in its corner
+  if (b.cons && !opts.preview) drawProgressRing(cx + half - 6.5, cy - half + 6.5, 5.2, consProgress(b), b.cons.days + 'd');
   g.restore();
 }
 // how far along a building project is (0..1)
@@ -2450,6 +2466,48 @@ function showTitle() {
   hasSave ? [['NEW', 'no', () => { closeModal(); startNewVillage(); }], [`CONTINUE · DAY ${S.day}`, 'go', () => { closeModal(); }]]
     : [['PLAY', 'go', () => { closeModal(); }]], 'title-screen');
 }
+// ----- Raider guide: every raider, with a little moving picture, when it shows up, what it goes for and its stats -----
+let guideRAF = 0;
+function showRaiders() {
+  const rows = Object.entries(UNITS).map(([type, d]) => {
+    const upcoming = S.day < d.first;
+    const range = d.range < 1 ? 'Melee' : d.range + ' tiles';
+    const dps = d.bomb ? 'Blows up' : (d.dmg / d.rate).toFixed(d.dmg / d.rate < 10 ? 1 : 0) + '/s';
+    return `<div class="guide-row${upcoming ? ' upcoming' : ''}">
+      <canvas class="guide-pic" data-unit="${type}" aria-hidden="true"></canvas>
+      <div class="guide-info">
+        <div class="guide-name">${d.name} <span class="guide-when">${type === 'dragon' ? 'Nights 8, 11, 14…' : 'From night ' + d.first}</span></div>
+        <div class="guide-desc">${d.desc}</div>
+        <div class="chips"><span>Health <b>${d.hp}</b></span><span>Damage <b>${dps}</b></span><span>Speed <b>${d.speed}</b></span><span>Range <b>${range}</b></span><span>Goes for <b>${d.goes}</b></span></div>
+      </div></div>`;
+  }).join('');
+  popup('RAIDERS', `<div class="guide-list">${rows}</div>`, [['Close', 'go', () => dismissSheet(closeModal)]], 'guide');
+  // one animation loop for every picture in the guide; it stops by itself when the sheet closes
+  const dpr = Math.min(3, window.devicePixelRatio || 1), size = 56, world = 26;
+  const pics = [...document.querySelectorAll('.guide-pic')].map((cv) => {
+    cv.width = cv.height = size * dpr;
+    return { cv, ctx: cv.getContext('2d'), type: cv.dataset.unit };
+  });
+  if (guideRAF) cancelAnimationFrame(guideRAF);
+  const t0 = performance.now();
+  const frame = (now) => {
+    if (!pics.length || !pics[0].cv.isConnected) { guideRAF = 0; return; }
+    const t = (now - t0) / 1000;
+    const prev = g;
+    try {
+      for (const p of pics) {
+        g = p.ctx;
+        g.setTransform((size * dpr) / world, 0, 0, (size * dpr) / world, 0, 0);
+        g.clearRect(0, 0, world, world);
+        const d = UNITS[p.type];
+        const u = { type: p.type, d, heading: Math.sin(t * 0.9 + d.speed) * 0.7, frozen: 0, flash: Math.sin(t * 3 + d.hp) > 0.97 ? 1 : 0 };
+        drawUnitShape(u, world / 2 + Math.sin(t * 2 * d.speed) * 1.2, world / 2 + Math.abs(Math.sin(t * 6 * d.speed)) * -0.8 + 1, now);
+      }
+    } finally { g = prev; }
+    guideRAF = requestAnimationFrame(frame);
+  };
+  guideRAF = requestAnimationFrame(frame);
+}
 function showStats() {
   const count = (f) => S.buildings.filter(f).length;
   const bl = builders();
@@ -2469,7 +2527,10 @@ function showStats() {
       ${row('Earned each night', `+${fmt(r.mineGold)} ${resName('gold').toLowerCase()} · +${fmt(r.pumpElixir)} ${resName('elixir').toLowerCase()}`)}
       ${spellSlots() ? row('Spells ready', spellsStored() + ' / ' + spellSlots()) : ''}
     </div>
+    <button class="btn mini wood guide-btn" id="statsGuide"><canvas class="ico" data-icon="sword" width="12" height="12" style="width:16px;height:16px"></canvas>Raider guide</button>
     <button class="version-link" id="statsVersion">Clash v${GAME_VERSION} · patch notes</button>`, [['Close', 'go', closeModal]], 'stats');
+  drawIcon($('statsGuide').querySelector('canvas'), 'sword');
+  $('statsGuide').onclick = () => { sfx('click'); showRaiders(); };
   $('statsVersion').onclick = () => { sfx('click'); showPatchNotes(); };
 }
 function showPatchNotes() {
@@ -2482,6 +2543,21 @@ function showPatchNotes() {
 }
 $('phase').onclick = () => { unlockAudio(); sfx('click'); showStats(); };
 $('arrangeBtn').onclick = () => { unlockAudio(); sfx('click'); showArrangeMenu(); };
+$('wave').onclick = () => { unlockAudio(); sfx('click'); showRaiders(); };
+// swipe up on Build or Arrange to pull its menu up (a tap works too)
+function swipeUpOpens(btn, open) {
+  let st = null;
+  btn.addEventListener('pointerdown', (e) => { st = { y: e.clientY, done: false }; btn.setPointerCapture(e.pointerId); });
+  btn.addEventListener('pointermove', (e) => {
+    if (!st || st.done || e.clientY - st.y > -24) return;
+    st.done = true; btn.suppressClick = true; unlockAudio(); sfx('click'); open();
+  });
+  const end = () => { st = null; setTimeout(() => { btn.suppressClick = false; }, 0); };
+  btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+  btn.addEventListener('click', (e) => { if (btn.suppressClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+swipeUpOpens($('buildBtn'), () => openBuild());
+swipeUpOpens($('arrangeBtn'), showArrangeMenu);
 buildSpellBar();
 $('buildBtn').onclick = () => { unlockAudio(); sfx('click'); openBuild(); };
 $('defendBtn').onclick = () => { unlockAudio(); startRaid(); };

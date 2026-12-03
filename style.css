@@ -358,3 +358,20 @@ body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0p
 .info-dyn { display: grid; gap: 10px; }
 .rep-row.locked { opacity: .55; }
 .info .window-head { justify-content: space-between; padding: 10px 12px 10px 18px; }
+
+/* swipe up on Build / Arrange to open their menus */
+#buildBtn, #arrangeBtn { touch-action: none; }
+#wave { cursor: pointer; }
+
+/* Raider guide */
+.guide .popup-body { justify-items: stretch; text-align: left; }
+.guide-list { display: grid; gap: 8px; }
+.guide-row { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.guide-row.upcoming { opacity: .7; }
+.guide-pic { width: 56px; height: 56px; border-radius: 10px; background: #07070f; border: 1px solid rgba(255, 59, 92, .35); }
+.guide-info { display: grid; gap: 6px; min-width: 0; }
+.guide-name { font-family: var(--head); font-size: 17px; font-weight: 800; color: #fff; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.guide-when { font-family: var(--font); font-size: 12.5px; font-weight: 600; color: var(--red); }
+.guide-desc { font-size: 14px; line-height: 1.45; color: var(--text); }
+.guide-row .chips { font-size: 12.5px; }
+.stats .guide-btn { justify-self: center; }

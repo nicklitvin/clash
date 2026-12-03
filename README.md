@@ -26,7 +26,12 @@ screen and works offline.
   close it.
 - Tap any building for an info sheet: a short animation of what it does, its
   description and stats, and its upgrade button.
-- **Build** (bottom right) lists upgrades and new buildings as rows.
+- **Build** (bottom right) lists upgrades and new buildings as rows. Swipe up
+  on Build or Arrange to open their menus.
+- A building being upgraded keeps working at its current level until the
+  upgrade finishes.
+- **Raider guide:** tap the Day/Night box (or the raider counter during a
+  fight) to read what every raider does.
 - There is no repairing: everything is rebuilt each morning. Damage costs
   resources instead: hits on the Town Hall or a storage spill part of what it
   holds, and damaged mines and pumps earn less that night.
