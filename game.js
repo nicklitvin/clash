@@ -150,7 +150,7 @@ const PATCH_NOTES = [
   { v: '0.13.1', date: 'Dec 7, 2026', notes: [
     'Mines and pumps produce about a third more at every level.',
     'Raids grow a little more slowly in later nights.',
-    'The night summary no longer shows "+-" amounts.',
+    'Smoother raids: raiders re-plan their routes without creating garbage that could cause stutters.',
   ] },
   { v: '0.13.0', date: 'Dec 7, 2026', notes: [
     'Walls are gone. Any walls you had were refunded as gold.',
@@ -459,6 +459,7 @@ function distToRect(px, py, b) {
   const dy = Math.max(b.y - py, 0, py - (b.y + s));
   return Math.hypot(dx, dy);
 }
+const HEAP_D = new Float64Array(N * N * 9), HEAP_I = new Int32Array(N * N * 9);   // scratch space for getField
 const BUILDING_COST = 90;  // raiders walk around buildings; they break through one only when there is no other route
 function getField(b, range, d) {
   d = d || UNITS.barbarian;
@@ -466,25 +467,27 @@ function getField(b, range, d) {
   const hit = fieldCache.get(key);
   if (hit) return hit;
   const dist = new Float32Array(N * N).fill(Infinity);
-  const heap = [];
+  // binary heap on two reusable typed arrays (no per-entry allocations: this runs whenever the map changes mid-raid)
+  let hn = 0;
   const push = (i, d) => {
-    heap.push([d, i]);
-    let k = heap.length - 1;
-    while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; }
+    let k = hn++;
+    while (k > 0) { const p = (k - 1) >> 1; if (HEAP_D[p] <= d) break; HEAP_D[k] = HEAP_D[p]; HEAP_I[k] = HEAP_I[p]; k = p; }
+    HEAP_D[k] = d; HEAP_I[k] = i;
   };
-  const pop = () => {
-    const top = heap[0], last = heap.pop();
-    if (heap.length) {
-      heap[0] = last; let k = 0;
-      for (;;) {
-        const l = 2 * k + 1, r = l + 1; let m = k;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-        if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m;
-      }
+  const pop = () => {   // leaves the smallest entry in popD / popI
+    popD = HEAP_D[0]; popI = HEAP_I[0];
+    const d = HEAP_D[--hn], i = HEAP_I[hn];
+    let k = 0;
+    for (;;) {
+      const l = 2 * k + 1, r = l + 1; let m = -1, md = d;
+      if (l < hn && HEAP_D[l] < md) { m = l; md = HEAP_D[l]; }
+      if (r < hn && HEAP_D[r] < md) m = r;
+      if (m < 0) break;
+      HEAP_D[k] = HEAP_D[m]; HEAP_I[k] = HEAP_I[m]; k = m;
     }
-    return top;
+    HEAP_D[k] = d; HEAP_I[k] = i;
   };
+  let popD = 0, popI = 0;
   // goals: cells within attack range of the target's footprint. Buildings sitting on those cells
   // count too (entering them means breaking them), so a target hemmed in on every side is still reachable.
   for (let y = -MARGIN; y < GRID + MARGIN; y++) for (let x = -MARGIN; x < GRID + MARGIN; x++) {
@@ -499,8 +502,9 @@ function getField(b, range, d) {
     if (!o) return 1;
     return o === b ? Infinity : BUILDING_COST;
   };
-  while (heap.length) {
-    const [d, i] = pop();
+  while (hn > 0) {
+    pop();
+    const d = popD, i = popI;
     if (d > dist[i]) continue;
     const x = (i % N) - MARGIN, y = Math.floor(i / N) - MARGIN;
     // cost to step from neighbour n into i is paid by n (we search backwards from the goals)
@@ -2851,4 +2855,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // hooks for automated tests
-window.ClashDebug = { hurtBuilding, researchBlock, startResearch, upgradeBlock, labLevel, RESEARCH, LIMITS, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };
+window.ClashDebug = { get fx() { return fx; }, get shots() { return shots; }, get texts() { return texts; }, hurtBuilding, researchBlock, startResearch, upgradeBlock, labLevel, RESEARCH, LIMITS, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };
