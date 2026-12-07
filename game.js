@@ -13,90 +13,153 @@ const N = GRID + MARGIN * 2;
 const SAVE_KEY = 'clash-save-v1';
 const BEST_KEY = 'clash-best-v1';
 
-// costs are [gold, elixir, days] to reach each level (index 0 = level 1)
+// costs are [gold, elixir, days] to reach each level (index 0 = level 1). 'elixir' is shown as Energy.
 const TYPES = {
-  townhall: { name: 'Town Hall', size: 4, cat: 'other', max: 5,
-    hp: [2200, 3000, 4000, 5200, 6600],
-    cost: [null, [1000, 0, 1], [4000, 0, 2], [12000, 0, 2], [30000, 0, 3]],
-    cap: [2000, 4000, 8000, 15000, 25000],
-    desc: 'The heart of your village. Upgrade it to unlock more buildings. If it falls, the village is lost.' },
-  cannon: { name: 'Cannon', size: 3, cat: 'defense', max: 4,
-    hp: [450, 560, 680, 820], dmg: [12, 16, 21, 27], rate: 0.8, range: 8.5,
-    cost: [[250, 0, 1], [1000, 0, 1], [3000, 0, 1], [8000, 0, 2]],
-    desc: 'Fires heavy shots at raiders.' },
-  archer: { name: 'Archer Tower', size: 3, cat: 'defense', max: 4,
-    hp: [400, 480, 580, 700], dmg: [8, 11, 14, 18], rate: 0.55, range: 10,
-    cost: [[0, 1000, 1], [0, 2000, 1], [0, 5000, 2], [0, 10000, 2]],
+  townhall: { name: 'Town Hall', size: 4, cat: 'other', max: 8,
+    hp: [2200, 3000, 4000, 5200, 6600, 8200, 10000, 12000],
+    cost: [null, [700, 300, 1], [2000, 1500, 2], [4500, 3500, 2], [9000, 7000, 3], [16000, 12000, 3], [25000, 20000, 4], [38000, 30000, 4]],   // gold + energy; each fits in what the level before can hold
+    cap: [2000, 4000, 8000, 15000, 25000, 40000, 60000, 90000],
+    desc: 'The heart of your village. Upgrade it to unlock more buildings and higher levels. If it falls, the village is lost.' },
+  // --- defenses
+  cannon: { name: 'Cannon', size: 3, cat: 'defense', max: 7,
+    hp: [450, 560, 680, 820, 980, 1150, 1350], dmg: [12, 16, 21, 27, 34, 42, 52], rate: 0.8, range: 8.5,
+    cost: [[250, 0, 1], [1000, 0, 1], [3000, 0, 1], [8000, 0, 2], [16000, 0, 2], [30000, 0, 3], [50000, 0, 3]],
+    desc: 'Fires heavy shots at raiders. Reliable and cheap.' },
+  archer: { name: 'Archer Tower', size: 3, cat: 'defense', max: 7,
+    hp: [400, 480, 580, 700, 840, 1000, 1180], dmg: [8, 11, 14, 18, 23, 29, 36], rate: 0.55, range: 10,
+    cost: [[0, 1000, 1], [0, 2000, 1], [0, 5000, 2], [0, 10000, 2], [0, 20000, 2], [0, 35000, 3], [0, 55000, 3]],
     desc: 'Long range, quick shots.' },
-  mortar: { name: 'Mortar', size: 3, cat: 'defense', max: 3,
-    hp: [400, 480, 580], dmg: [22, 30, 40], rate: 4.5, range: 11, minRange: 4, splash: 1.6,
-    cost: [[4000, 0, 1], [8000, 0, 2], [16000, 0, 3]],
+  mortar: { name: 'Mortar', size: 3, cat: 'defense', max: 6,
+    hp: [400, 480, 580, 700, 840, 1000], dmg: [22, 30, 40, 52, 66, 82], rate: 4.5, range: 11, minRange: 4, splash: 1.6,
+    cost: [[4000, 0, 1], [8000, 0, 2], [16000, 0, 3], [28000, 0, 3], [45000, 0, 3], [70000, 0, 4]],
     desc: 'Lobs exploding shells that hit groups. Has a blind spot up close.' },
-  airdef: { name: 'Rocket Tower', size: 3, cat: 'defense', max: 3,
-    hp: [600, 700, 820], dmg: [60, 85, 115], rate: 2.2, range: 10,
-    cost: [[0, 6000, 2], [0, 12000, 2], [0, 24000, 3]],
-    desc: 'Slow, heavy rockets. Great against giants and dragons.' },
-  wall: { name: 'Wall', size: 1, cat: 'wall', max: 4,
-    hp: [300, 550, 900, 1400],
-    cost: [[50, 0, 0], [250, 0, 0], [1000, 0, 0], [2500, 0, 0]],
-    desc: 'Slows attackers down. Wall Breakers love them.' },
-  goldmine: { name: 'Gold Mine', size: 3, cat: 'resource', res: 'gold', max: 4,
-    hp: [400, 480, 560, 640], prod: [450, 750, 1100, 1500],
-    cost: [[0, 150, 1], [0, 500, 1], [0, 1500, 1], [0, 4000, 2]],
+  airdef: { name: 'Rocket Tower', size: 3, cat: 'defense', max: 5,
+    hp: [600, 700, 820, 960, 1120], dmg: [60, 85, 115, 150, 190], rate: 2.2, range: 10,
+    cost: [[0, 6000, 2], [0, 12000, 2], [0, 24000, 3], [0, 40000, 3], [0, 65000, 4]],
+    desc: 'Slow, heavy rockets. Great against Giants, Brutes and Dragons.' },
+  frost: { name: 'Frost Tower', size: 3, cat: 'defense', max: 5,
+    hp: [500, 600, 720, 860, 1020], dmg: [4, 5, 7, 9, 12], slow: [0.35, 0.4, 0.45, 0.5, 0.55], rate: 1, range: 6, aura: true,
+    cost: [[0, 2500, 1], [0, 6000, 2], [0, 12000, 2], [0, 22000, 3], [0, 38000, 3]],
+    desc: 'Chills every raider around it: they move much slower and take a little damage each second.' },
+  tesla: { name: 'Tesla Coil', size: 2, cat: 'defense', max: 5,
+    hp: [500, 620, 760, 920, 1100], dmg: [20, 27, 36, 47, 60], chain: [2, 2, 3, 3, 4], rate: 1.3, range: 6,
+    cost: [[6000, 0, 2], [12000, 0, 2], [22000, 0, 3], [38000, 0, 3], [60000, 0, 4]],
+    desc: 'Short range lightning that jumps from raider to raider. Deadly against crowds.' },
+  beacon: { name: 'Decoy Beacon', size: 2, cat: 'defense', max: 5,
+    hp: [1200, 1700, 2300, 3000, 3800], taunt: [4, 4.5, 5, 5.5, 6],
+    cost: [[400, 0, 1], [1500, 0, 1], [5000, 0, 2], [14000, 0, 2], [30000, 0, 3]],
+    desc: 'A tough decoy that lures every raider that comes near it. Put it where your defenses can hit whatever it pulls in.' },
+  // --- economy
+  goldmine: { name: 'Gold Mine', size: 3, cat: 'resource', res: 'gold', max: 6,
+    hp: [400, 480, 560, 640, 720, 800], prod: [600, 900, 1300, 1800, 2400, 3100],
+    cost: [[0, 150, 1], [0, 500, 1], [0, 1500, 1], [0, 4000, 2], [0, 9000, 2], [0, 18000, 3]],
     desc: 'Digs up gold every night it is working.' },
-  elixir: { name: 'Elixir Collector', size: 3, cat: 'resource', res: 'elixir', max: 4,
-    hp: [400, 480, 560, 640], prod: [450, 750, 1100, 1500],
-    cost: [[150, 0, 1], [500, 0, 1], [1500, 0, 1], [4000, 0, 2]],
+  elixir: { name: 'Elixir Collector', size: 3, cat: 'resource', res: 'elixir', max: 6,
+    hp: [400, 480, 560, 640, 720, 800], prod: [600, 900, 1300, 1800, 2400, 3100],
+    cost: [[150, 0, 1], [500, 0, 1], [1500, 0, 1], [4000, 0, 2], [9000, 0, 2], [18000, 0, 3]],
     desc: 'Pumps elixir every night it is working.' },
-  goldstore: { name: 'Gold Storage', size: 3, cat: 'resource', res: 'gold', max: 4,
-    hp: [600, 800, 1000, 1300], store: [1500, 3500, 7000, 15000],
-    cost: [[0, 300, 1], [0, 1200, 1], [0, 3500, 1], [0, 8000, 2]],
+  goldstore: { name: 'Gold Storage', size: 3, cat: 'resource', res: 'gold', max: 6,
+    hp: [600, 800, 1000, 1300, 1600, 2000], store: [1500, 3500, 7000, 15000, 25000, 40000],
+    cost: [[0, 300, 1], [0, 1200, 1], [0, 3500, 1], [0, 8000, 2], [0, 16000, 2], [0, 30000, 3]],
     desc: 'Holds gold once the Town Hall is full. Goblins go straight for it.' },
-  elixstore: { name: 'Elixir Storage', size: 3, cat: 'resource', res: 'elixir', max: 4,
-    hp: [600, 800, 1000, 1300], store: [1500, 3500, 7000, 15000],
-    cost: [[300, 0, 1], [1200, 0, 1], [3500, 0, 1], [8000, 0, 2]],
+  elixstore: { name: 'Elixir Storage', size: 3, cat: 'resource', res: 'elixir', max: 6,
+    hp: [600, 800, 1000, 1300, 1600, 2000], store: [1500, 3500, 7000, 15000, 25000, 40000],
+    cost: [[300, 0, 1], [1200, 0, 1], [3500, 0, 1], [8000, 0, 2], [16000, 0, 2], [30000, 0, 3]],
     desc: 'Holds elixir once the Town Hall is full. Goblins go straight for it.' },
+  market: { name: 'Exchange', size: 2, cat: 'special', max: 3,
+    hp: [500, 600, 720], rateEx: [0.5, 0.6, 0.7],
+    cost: [[1500, 0, 1], [6000, 0, 2], [18000, 0, 2]],
+    desc: 'Trade gold for energy and back. Higher levels lose less in the trade.' },
   builder: { name: "Builder's Hut", size: 2, cat: 'other', max: 1,
     hp: [250], cost: [[1000, 0, 1]],
     desc: 'Each hut gives you one builder. Builders work on one project at a time.' },
-  spellfactory: { name: 'Spell Factory', size: 3, cat: 'special', max: 3,
-    hp: [900, 1050, 1200], slots: [2, 3, 4],
-    cost: [[0, 12000, 2], [0, 24000, 3], [0, 40000, 3]],
-    desc: 'Brews spells during the day. Cast them at night to protect your village. Unlocks at Town Hall 4.' },
+  // --- advanced
+  lab: { name: 'Research Lab', size: 3, cat: 'special', max: 4,
+    hp: [700, 850, 1000, 1200], resCap: [2, 3, 5, 6],
+    cost: [[2000, 0, 1], [8000, 0, 2], [25000, 0, 3], [60000, 0, 4]],
+    desc: 'Researches upgrades for whole groups of buildings: more damage, more health, more output and more. One study at a time.' },
+  medbay: { name: 'Med Bay', size: 3, cat: 'special', max: 4,
+    hp: [700, 820, 960, 1120], heal: [8, 12, 17, 23], range: 5,
+    cost: [[0, 8000, 2], [0, 16000, 3], [0, 30000, 3], [0, 50000, 4]],
+    desc: 'Repairs nearby buildings during a raid, a little every second. It cannot bring back buildings that are already destroyed.' },
+  spellfactory: { name: 'Spell Factory', size: 3, cat: 'special', max: 4,
+    hp: [900, 1050, 1200, 1400], slots: [2, 3, 4, 5],
+    cost: [[0, 12000, 2], [0, 24000, 3], [0, 40000, 3], [0, 60000, 4]],
+    desc: 'Brews spells during the day. Cast them at night to protect your village.' },
 };
 // how many of each a Town Hall level allows (index = TH level - 1)
 const LIMITS = {
-  cannon: [1, 2, 2, 3, 4], archer: [1, 1, 2, 3, 4], mortar: [0, 1, 1, 2, 3], airdef: [0, 0, 1, 1, 2],
-  wall: [10, 25, 50, 75, 100], goldmine: [1, 2, 3, 4, 5], elixir: [1, 2, 3, 4, 5],
-  goldstore: [0, 1, 1, 2, 3], elixstore: [0, 1, 1, 2, 3], builder: [2, 2, 3, 4, 5], townhall: [1, 1, 1, 1, 1],
-  spellfactory: [0, 0, 0, 1, 1],
+  townhall: [1, 1, 1, 1, 1, 1, 1, 1],
+  cannon: [1, 2, 2, 3, 3, 4, 4, 5], archer: [1, 1, 2, 2, 3, 3, 4, 4], mortar: [0, 1, 1, 2, 2, 2, 3, 3], airdef: [0, 0, 1, 1, 2, 2, 2, 3],
+  frost: [0, 1, 1, 1, 2, 2, 2, 3], tesla: [0, 0, 1, 1, 2, 2, 3, 3], beacon: [1, 1, 2, 2, 2, 3, 3, 4],
+  goldmine: [1, 2, 3, 3, 4, 4, 5, 5], elixir: [1, 2, 3, 3, 4, 4, 5, 5],
+  goldstore: [0, 1, 1, 2, 2, 3, 3, 3], elixstore: [0, 1, 1, 2, 2, 3, 3, 3],
+  market: [0, 1, 1, 1, 1, 1, 1, 1], builder: [2, 2, 3, 3, 4, 4, 5, 5],
+  lab: [0, 1, 1, 1, 1, 1, 1, 1], medbay: [0, 0, 0, 1, 1, 1, 2, 2], spellfactory: [0, 0, 0, 1, 1, 1, 1, 1],
 };
 const BUILDER_COSTS = [0, 750, 1500, 3000, 6000]; // price of hut #1..#5 (you start with one)
 const SHOP_TABS = [
-  ['defense', 'DEFENSE', ['cannon', 'archer', 'mortar', 'airdef', 'wall']],
-  ['resource', 'RESOURCES', ['goldmine', 'elixir', 'goldstore', 'elixstore', 'builder']],
-  ['special', 'ADVANCED', ['spellfactory']],
+  ['defense', 'DEFENSE', ['cannon', 'archer', 'beacon', 'mortar', 'frost', 'airdef', 'tesla']],
+  ['resource', 'ECONOMY', ['goldmine', 'elixir', 'goldstore', 'elixstore', 'builder', 'market']],
+  ['special', 'ADVANCED', ['lab', 'medbay', 'spellfactory']],
 ];
+
+// ---------- research: the Research Lab improves whole groups of buildings, one study at a time ----------
+// per = bonus per level; res = what it costs; base = price of level 1 (later levels cost more and take longer)
+const RESEARCH = {
+  dmg: { name: 'Firepower', icon: 'sword', per: 0.08, res: 'gold', base: 2000, what: 'defense damage' },
+  range: { name: 'Optics', icon: 'zoom', per: 0.04, res: 'gold', base: 3000, what: 'defense range' },
+  hp: { name: 'Plating', icon: 'shield', per: 0.08, res: 'gold', base: 2500, what: 'building health' },
+  prod: { name: 'Efficiency', icon: 'gold', per: 0.10, res: 'elixir', base: 2000, what: 'mine and pump output' },
+  cap: { name: 'Compression', icon: 'elixir', per: 0.10, res: 'elixir', base: 2500, what: 'storage space' },
+  spell: { name: 'Arcana', icon: 'bolt', per: 0.12, res: 'elixir', base: 3000, what: 'spell strength' },
+};
+const RESEARCH_MAX = 6;
+const nice = (n) => { const m = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / m) * m; };   // 2 significant digits
+function researchCost(key, toLvl) {
+  const r = RESEARCH[key], p = [0, 0, 1 + Math.floor((toLvl - 1) / 2)];
+  p[r.res === 'gold' ? 0 : 1] = nice(r.base * Math.pow(toLvl, 1.7));
+  return p;
+}
+const rlvl = (key) => (S && S.research && S.research[key]) || 0;
+const bonus = (key) => 1 + RESEARCH[key].per * rlvl(key);   // multiplier from research, e.g. 1.16 at level 2
 
 // raiders. first = the first night they can show up; goes = what they head for; desc = for the Raider guide
 const UNITS = {
-  barbarian: { name: 'Barbarian', hp: 45, dmg: 8, rate: 1, range: 0.6, speed: 1.6, space: 1, sprite: 'barb', first: 1, goes: 'Nearest building',
+  barbarian: { name: 'Barbarian', hp: 45, dmg: 8, rate: 1, range: 0.6, speed: 1.6, space: 1, first: 1, goes: 'Nearest building',
     desc: 'The basic raider. Walks to the closest building and hacks at it. Weak alone, dangerous in a crowd.' },
-  archer: { name: 'Archer', hp: 22, dmg: 7, rate: 1, range: 3.4, speed: 1.8, space: 1, sprite: 'arch', ranged: true, first: 2, goes: 'Nearest building',
-    desc: 'Fragile, but shoots from a few tiles away, so it can hit buildings standing just behind a wall.' },
-  goblin: { name: 'Goblin', hp: 28, dmg: 11, rate: 1, range: 0.6, speed: 2.6, space: 1, sprite: 'gob', pref: 'resource', first: 3, goes: 'Town Hall and storages',
+  archer: { name: 'Archer', hp: 22, dmg: 7, rate: 1, range: 3.4, speed: 1.8, space: 1, ranged: true, first: 2, goes: 'Nearest building',
+    desc: 'Fragile, but shoots from a few tiles away.' },
+  goblin: { name: 'Goblin', hp: 28, dmg: 11, rate: 1, range: 0.6, speed: 2.6, space: 1, pref: 'resource', first: 3, goes: 'Town Hall and storages',
     desc: 'Fast and greedy. Runs for your Town Hall and storages, hits them twice as hard and steals what they hold.' },
-  giant: { name: 'Giant', hp: 330, dmg: 14, rate: 1.6, range: 0.8, speed: 1.0, space: 5, sprite: 'giant', pref: 'defense', first: 5, goes: 'Defenses',
-    desc: 'Slow and very tough. Ignores everything but your defenses, and walks around walls whenever there is a way.' },
-  breaker: { name: 'Wall Breaker', hp: 22, dmg: 650, rate: 1, range: 0.5, speed: 2.4, space: 2, sprite: 'wb', bomb: true, first: 5, goes: 'Buildings, through walls',
-    desc: 'A running bomb. Heads for your buildings and blows up the first wall in its way, opening a gap for the others.' },
-  dragon: { name: 'Dragon', hp: 1000, dmg: 55, rate: 1.4, range: 2.4, speed: 1.15, space: 20, sprite: 'drag', ranged: true, fire: true, splash: 1.1, first: 8, goes: 'Nearest building',
-    desc: 'A boss that leads every third night from night 8. Huge health, and its fire splashes onto nearby buildings.' },
+  giant: { name: 'Giant', hp: 330, dmg: 14, rate: 1.6, range: 0.8, speed: 1.0, space: 5, pref: 'defense', first: 5, goes: 'Defenses',
+    desc: 'Slow and very tough. Ignores everything but your defenses, so a Decoy Beacon keeps it busy.' },
+  sapper: { name: 'Sapper', hp: 30, dmg: 250, rate: 1, range: 0.6, speed: 2.4, space: 2, bomb: true, pref: 'defense', first: 5, goes: 'Defenses',
+    desc: 'A running bomb. Sprints at your defenses and blows up, hurting everything close by.' },
+  brute: { name: 'Brute', hp: 160, dmg: 20, rate: 1.2, range: 0.7, speed: 1.3, space: 3, first: 7, goes: 'Nearest building',
+    desc: 'A heavy hitter: tougher than a Barbarian and smashes buildings fast.' },
+  shaman: { name: 'Shaman', hp: 60, dmg: 4, rate: 1, range: 3, speed: 1.5, space: 3, ranged: true, healer: 12, first: 9, goes: 'Stays behind the others',
+    desc: 'Heals every raider near it a little each second. Take it out first.' },
+  dragon: { name: 'Dragon', hp: 800, dmg: 55, rate: 1.4, range: 2.4, speed: 1.15, space: 20, ranged: true, fire: true, splash: 1.1, first: 10, goes: 'Nearest building',
+    desc: 'A boss that leads every fourth night from night 10. Huge health, and its fire splashes onto nearby buildings.' },
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.12.0';
+const GAME_VERSION = '0.13.0';
 const PATCH_NOTES = [
+  { v: '0.13.0', date: 'Dec 7, 2026', notes: [
+    'Walls are gone. Any walls you had were refunded as gold.',
+    'New: Decoy Beacon. A tough decoy that pulls every raider near it, so you choose where the fight happens.',
+    'New: Research Lab (Town Hall 2). Spend resources over a few days to make whole groups stronger: Firepower (damage), Optics (range), Plating (health), Efficiency (mine and pump output), Compression (storage) and Arcana (spells). Each has 6 levels; a higher-level lab unlocks more.',
+    'New defenses: Frost Tower (slows and chills everything around it) and Tesla Coil (lightning that jumps between raiders).',
+    'New: Med Bay (Town Hall 4) patches up nearby buildings during a raid.',
+    'New: Exchange (Town Hall 2) trades gold for energy and back.',
+    'The Town Hall now goes up to level 8, and most buildings got 1 to 3 extra levels.',
+    'New raiders: the Sapper (replaces the Wall Breaker; runs at your defenses and explodes), the Brute (from night 7) and the Shaman (heals other raiders, from night 9).',
+    'Dragons now arrive on nights 10, 14, 18 and so on, with a little less health.',
+    'Dawn: two minutes after the last raider arrives, any left run away and the night ends.',
+    'Balance: Town Hall upgrades cost gold and energy, and each fits in what your current Town Hall can hold. Mines and pumps produce more, and raids grow a little more gently.',
+  ] },
   { v: '0.12.0', date: 'Dec 3, 2026', notes: [
     'Upgrades no longer switch a building off: it keeps working at its current level until the upgrade finishes. A small ring in its corner shows the progress.',
     'Rebalanced the early game: fewer buildings at Town Hall 1 (one Cannon, one Archer Tower, one mine, one pump, 10 walls, no storages yet). More unlock with each Town Hall level.',
@@ -237,7 +300,8 @@ const T = 16;              // pixels per tile on the low-res canvas
 let S = null;            // persistent village state
 let units = [], shots = [], fx = [], texts = [], spawnQueue = [], flags = [];
 let raidTime = 0, raidStats = null, speed = 1;
-let buildTimer = 0;
+let buildTimer = 0, lastSpawnAt = 0;
+const DAWN = 120;   // seconds after the last raider arrives before the rest give up
 let selectedId = null, placing = null;  // placing: {type, x, y, moveId, ok}
 let fieldCache = new Map(), fieldVersion = 0;
 let blocked = new Int32Array(N * N);   // 0 free, building id otherwise
@@ -257,14 +321,13 @@ function startNewVillage() {
   refreshUI();
 }
 function newGame() {
-  S = { day: 1, phase: 'build', gold: 1000, elixir: 1000, nextId: 1, buildings: [], over: false, spells: { lightning: 0, heal: 0, freeze: 0 }, wallStash: [] };
+  S = { day: 1, phase: 'build', gold: 1000, elixir: 1000, nextId: 1, buildings: [], over: false, spells: { lightning: 0, heal: 0, freeze: 0 }, research: {}, researching: null };
   add('townhall', 13, 13, 1);
   add('cannon', 9, 14, 1);
   add('archer', 18, 11, 1);
   add('goldmine', 13, 8, 1);
   add('elixir', 8, 9, 1);
   add('builder', 19, 18, 1);
-  for (let i = 0; i < 6; i++) add('wall', 12 + i, 18, 1);
   save();
 }
 function add(type, x, y, lvl, cons) {
@@ -274,7 +337,7 @@ function add(type, x, y, lvl, cons) {
   return b;
 }
 const def = (b) => TYPES[b.type];
-function maxHp(b) { const t = def(b); return t.hp[Math.max(0, b.lvl - 1)]; }
+function maxHp(b) { const t = def(b); return Math.round(t.hp[Math.max(0, b.lvl - 1)] * bonus('hp')); }   // Plating research adds health
 const thLevel = () => (S.buildings.find((b) => b.type === 'townhall') || { lvl: 1 }).lvl;
 // a building works once it is built; while it is being upgraded it keeps working at its current level
 const active = (b) => b.lvl >= 1 && !b.destroyed;
@@ -282,7 +345,6 @@ const countOf = (type) => S.buildings.filter((b) => b.type === type).length + (S
 const limitOf = (type) => LIMITS[type][thLevel() - 1];
 function levelCap(type) {
   if (type === 'townhall') return TYPES.townhall.max;
-  if (type === 'wall') return Math.min(TYPES.wall.max, thLevel());
   return Math.min(TYPES[type].max, thLevel() + 1);
 }
 function builders() {
@@ -291,23 +353,26 @@ function builders() {
   const busy = S.buildings.filter((b) => b.cons).length;
   return { total, busy, free: Math.max(0, total - busy) };
 }
+// storage space (Compression research adds to all of it)
+const thCap = () => Math.round(TYPES.townhall.cap[thLevel() - 1] * bonus('cap'));
+const storeCap = (b) => Math.round(def(b).store[b.lvl - 1] * bonus('cap'));
 function capOf(res) {
-  let cap = TYPES.townhall.cap[thLevel() - 1];
+  let cap = thCap();
   for (const b of S.buildings) {
     if (b.lvl < 1) continue;
-    if ((res === 'gold' && b.type === 'goldstore') || (res === 'elixir' && b.type === 'elixstore')) cap += def(b).store[b.lvl - 1];
+    if ((res === 'gold' && b.type === 'goldstore') || (res === 'elixir' && b.type === 'elixstore')) cap += storeCap(b);
   }
   return cap;
 }
 // Where resources live: the Town Hall fills first, the rest is split evenly across that resource's storages
 // (a storage that is full passes its share on to the others).
 function storageSplit(res) {
-  const total = S[res], thCap = TYPES.townhall.cap[thLevel() - 1];
-  const out = new Map([['th', Math.min(total, thCap)]]);
+  const total = S[res];
+  const out = new Map([['th', Math.min(total, thCap())]]);
   let rest = total - out.get('th');
   const kind = res === 'gold' ? 'goldstore' : 'elixstore';
-  const stores = S.buildings.filter((b) => b.type === kind && b.lvl >= 1).sort((a, b) => def(a).store[a.lvl - 1] - def(b).store[b.lvl - 1]);
-  stores.forEach((b, i) => { const give = Math.min(def(b).store[b.lvl - 1], rest / (stores.length - i)); out.set(b.id, give); rest -= give; });
+  const stores = S.buildings.filter((b) => b.type === kind && b.lvl >= 1).sort((a, b) => storeCap(a) - storeCap(b));
+  stores.forEach((b, i) => { const give = Math.min(storeCap(b), rest / (stores.length - i)); out.set(b.id, give); rest -= give; });
   return out;
 }
 function storedIn(b, res) {
@@ -318,7 +383,7 @@ function storedIn(b, res) {
 function storedFrac(b) {
   if (!b.id || !S) return 0.6;   // shop pictures
   const res = b.type === 'goldstore' ? 'gold' : 'elixir';
-  return b.lvl >= 1 ? clamp(storedIn(b, res) / def(b).store[b.lvl - 1], 0, 1) : 0;
+  return b.lvl >= 1 ? clamp(storedIn(b, res) / storeCap(b), 0, 1) : 0;
 }
 function gain(res, amount) { S[res] = clamp(S[res] + amount, 0, capOf(res)); }
 function priceOf(type, lvl) {
@@ -329,7 +394,7 @@ function canAfford(p) { return S.gold >= p[0] && S.elixir >= p[1]; }
 
 function save() {
   if (!S) return;
-  if (placing && (placing.rearrange || placing.arrange || placing.pickup)) return;   // mid-rearrange layouts are only saved once confirmed
+  if (placing && (placing.arrange || placing.pickup)) return;   // mid-rearrange layouts are only saved once confirmed
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
 }
 function load() {
@@ -340,10 +405,17 @@ function load() {
     if (!s || !Array.isArray(s.buildings) || s.over) return false;
     s.phase = 'build';   // saves are only made while building (older saves called it 'night')
     s.spells = Object.assign({ lightning: 0, heal: 0, freeze: 0 }, s.spells || {});
-    s.wallStash = Array.isArray(s.wallStash) ? s.wallStash : [];
-    s.inventory = Array.isArray(s.inventory) ? s.inventory : [];
-    for (const b of s.buildings) { b.destroyed = false; b.hp = TYPES[b.type] ? TYPES[b.type].hp[Math.max(0, b.lvl - 1)] : b.hp; }   // older saves could hold damage   // buildings picked up and not placed yet   // walls picked up but not placed yet
+    // walls were removed from the game: refund them (and any stored ones) as gold
+    const oldWalls = s.buildings.filter((b) => b.type === 'wall').length + (Array.isArray(s.wallStash) ? s.wallStash.length : 0);
+    s.buildings = s.buildings.filter((b) => TYPES[b.type]);
+    if (oldWalls) s.gold = (s.gold || 0) + oldWalls * 50;
+    delete s.wallStash;
+    s.research = s.research || {}; s.researching = s.researching || null;
+    s.inventory = Array.isArray(s.inventory) ? s.inventory : [];   // buildings picked up and not placed yet
+    for (const b of s.buildings) b.destroyed = false;   // older saves could hold damage
+    s.inventory = s.inventory.filter((b) => TYPES[b.type]);
     S = s;
+    for (const b of S.buildings) b.hp = maxHp(b);   // whole again, including any Plating research bonus
     return true;
   } catch (e) { return false; }
 }
@@ -382,13 +454,7 @@ function distToRect(px, py, b) {
   const dy = Math.max(b.y - py, 0, py - (b.y + s));
   return Math.hypot(dx, dy);
 }
-// How many tiles of walking a wall is "worth" to a raider: the time it needs to smash it, turned into walking
-// distance. Slow hitters (Giants) happily walk a long way round; Wall Breakers just blow walls up.
-function wallCost(d, w) {
-  const dps = d.bomb ? 1e6 : d.dmg / d.rate;
-  return clamp((Math.max(1, w.hp) / dps) * d.speed, 2, 80);
-}
-const BUILDING_COST = 90;  // other buildings in the way are broken only when there is no other route
+const BUILDING_COST = 90;  // raiders walk around buildings; they break through one only when there is no other route
 function getField(b, range, d) {
   d = d || UNITS.barbarian;
   const key = b.id + ':' + range + ':' + (d.name || '');
@@ -414,7 +480,7 @@ function getField(b, range, d) {
     }
     return top;
   };
-  // goals: cells within attack range of the target's footprint. Walls or buildings sitting on those cells
+  // goals: cells within attack range of the target's footprint. Buildings sitting on those cells
   // count too (entering them means breaking them), so a target hemmed in on every side is still reachable.
   for (let y = -MARGIN; y < GRID + MARGIN; y++) for (let x = -MARGIN; x < GRID + MARGIN; x++) {
     const i = cellIndex(x, y);
@@ -426,7 +492,7 @@ function getField(b, range, d) {
     if (!id) return 1;
     const o = byId(id);
     if (!o) return 1;
-    return o.type === 'wall' ? wallCost(d, o) : o === b ? Infinity : BUILDING_COST;
+    return o === b ? Infinity : BUILDING_COST;
   };
   while (heap.length) {
     const [d, i] = pop();
@@ -453,17 +519,17 @@ function getField(b, range, d) {
 
 // ---------- waves ----------
 function waveFor(day) {
-  let budget = Math.round(2 + day * 1.2 + day * day * 0.16);
-  const hasWalls = S.buildings.some((b) => b.type === 'wall');
+  let budget = Math.round(2 + day * 1.2 + day * day * 0.12);
   const pool = [['barbarian', 6]];
   if (day >= 2) pool.push(['archer', 5]);
   if (day >= 3) pool.push(['goblin', 3]);
-  if (day >= 5) pool.push(['giant', 3]);
-  if (day >= 5 && hasWalls) pool.push(['breaker', 2]);
+  if (day >= 5) pool.push(['giant', 3], ['sapper', 2]);
+  if (day >= 7) pool.push(['brute', 3]);
+  if (day >= 9) pool.push(['shaman', 2]);
   const list = [];
   // boss days bring dragons
-  if (day >= 8 && day % 3 === 2) {
-    const dragons = Math.min(4, 1 + Math.floor((day - 8) / 6));
+  if (day >= 10 && day % 4 === 2) {
+    const dragons = Math.min(4, 1 + Math.floor((day - 10) / 8));
     for (let i = 0; i < dragons; i++) { list.push('dragon'); budget -= 14; }
   }
   const total = pool.reduce((a, p) => a + p[1], 0);
@@ -491,9 +557,9 @@ function startRaid() {
   deselect();
   S.phase = 'raid';
   units = []; shots = []; fx = []; texts = []; spawnQueue = []; flags = [];
-  raidTime = 0;
+  raidTime = 0; lastSpawnAt = 0;
   spellArmed = null; for (const k in spellCd) spellCd[k] = 0;
-  raidStats = { stolenGold: 0, stolenElixir: 0, lostGold: 0, lostElixir: 0, kills: 0, total: 0, startCount: S.buildings.filter((b) => b.type !== 'wall').length };
+  raidStats = { stolenGold: 0, stolenElixir: 0, lostGold: 0, lostElixir: 0, kills: 0, total: 0, startCount: S.buildings.length };
   rebuildBlocked();
   const list = waveFor(S.day);
   raidStats.total = list.length;
@@ -544,7 +610,7 @@ function nightIncome() {
   for (const b of S.buildings) {
     if (!def(b).prod) continue;
     if (!active(b)) { r.idle++; continue; }
-    const amount = Math.round(def(b).prod[b.lvl - 1] * clamp(b.hp / maxHp(b), 0, 1));   // damaged mines earn less
+    const amount = Math.round(def(b).prod[b.lvl - 1] * bonus('prod') * clamp(b.hp / maxHp(b), 0, 1));   // damaged mines earn less; Efficiency research earns more
     if (def(b).res === 'gold') { r.mines++; r.mineGold += amount; } else { r.pumps++; r.pumpElixir += amount; }
   }
   return r;
@@ -566,6 +632,17 @@ function showNightSummary() {
     }
   }
   if (done.length) rebuildBlocked();
+  // research also moves on overnight (as long as you still have a lab)
+  let studied = '';
+  if (S.researching && S.buildings.some((x) => x.type === 'lab' && x.lvl >= 1)) {
+    S.researching.days -= 1;
+    if (S.researching.days <= 0) {
+      const k = S.researching.key;
+      S.research[k] = rlvl(k) + 1;
+      studied = `${RESEARCH[k].name} → Lv ${S.research[k]}`;
+      S.researching = null;
+    }
+  }
   // what the raid cost: spilled from damaged storages plus what goblins stole
   const lostG = raidStats.lostGold + raidStats.stolenGold, lostE = raidStats.lostElixir + raidStats.stolenElixir;
   const row = (ico, label, val) => `<div class="sum-row"><span data-ico="${ico}" data-px="18"></span><span class="sum-label">${label}</span><b>${val}</b></div>`;
@@ -574,11 +651,12 @@ function showNightSummary() {
     const key = def(b).name + (isNew ? ' built' : ` → Lv ${b.lvl}`);
     merged.set(key, (merged.get(key) || 0) + 1);
   }
-  const doneRows = [...merged].map(([k, n]) => `<div class="sum-row"><span data-ico="hammer" data-px="18"></span><span class="sum-label">${k}</span><b>${n > 1 ? '×' + n : '✔'}</b></div>`).join('');
+  const doneRows = [...merged].map(([k, n]) => `<div class="sum-row"><span data-ico="hammer" data-px="18"></span><span class="sum-label">${k}</span><b>${n > 1 ? '×' + n : '✔'}</b></div>`).join('')
+    + (studied ? `<div class="sum-row"><span data-ico="stats" data-px="18"></span><span class="sum-label">${studied}</span><b>✔</b></div>` : '');
   popup(`NIGHT ${S.day} SURVIVED`, `
     <div class="summary">
-      ${row('gold', resName('gold'), '+' + fmt(S.gold - before.g))}
-      ${row('elixir', resName('elixir'), '+' + fmt(S.elixir - before.e))}
+      ${row('gold', resName('gold'), '+' + fmt(Math.max(0, S.gold - before.g)))}
+      ${row('elixir', resName('elixir'), '+' + fmt(Math.max(0, S.elixir - before.e)))}
       ${lostG + lostE ? `<div class="sum-row bad"><span data-ico="sword" data-px="18"></span><span class="sum-label">Lost in the raid</span><b>${[lostG && '-' + fmt(lostG) + ' ' + resName('gold').toLowerCase(), lostE && '-' + fmt(lostE) + ' ' + resName('elixir').toLowerCase()].filter(Boolean).join(' · ')}</b></div>` : ''}
       ${doneRows}
     </div>`, [[`Start day ${S.day + 1}`, 'go', () => { closeModal(); startBuild(); }]], '', { dismiss: () => { closeModal(); startBuild(); } });
@@ -606,15 +684,23 @@ function step(dt) {
   if (S.phase !== 'raid') { updateFx(dt); return; }
   raidTime += dt;
   for (const k in spellCd) spellCd[k] = Math.max(0, spellCd[k] - dt);
-  while (spawnQueue.length && spawnQueue[0].at <= raidTime) spawnUnit(spawnQueue.shift());
+  while (spawnQueue.length && spawnQueue[0].at <= raidTime) { spawnUnit(spawnQueue.shift()); lastSpawnAt = raidTime; }
   for (const b of S.buildings) if (active(b) && def(b).cat === 'defense') updateDefense(b, dt);
+  for (const b of S.buildings) if (b.type === 'medbay' && active(b)) updateMedbay(b, dt);
   for (const u of units) updateUnit(u, dt);
+  for (const u of units) if (u.d.healer && u.hp > 0) updateHealer(u, dt);
   if (S.phase !== 'raid') return;   // the Town Hall fell during this step
   units = units.filter((u) => u.hp > 0);
   updateShots(dt);
   updateFx(dt);
   if (S.phase !== 'raid') return;
   if (!spawnQueue.length && !units.length && raidTime > 3) endRaid(true);
+  else if (!spawnQueue.length && raidTime - lastSpawnAt > DAWN) {   // dawn breaks: the survivors flee
+    for (const u of units) fx.push({ kind: 'ghost', x: u.x, y: u.y, t: 0, life: 0.9 });
+    units = [];
+    toast('Dawn breaks: the last raiders flee');
+    endRaid(true);
+  }
 }
 
 // Damage to the Town Hall or a storage spills part of what it holds: about half if a full one is destroyed.
@@ -644,7 +730,7 @@ function hurtBuilding(b, dmg, attacker) {
     const s = def(b).size, c = center(b);
     burst(c.x, c.y, 8 + s * 6, ['#5f5f75', '#8f8fa3', '#3a2a18', '#f8a830']);
     fx.push({ kind: 'boom', x: c.x, y: c.y, r: s * 0.9, t: 0, life: 0.45 });
-    sfx(b.type === 'wall' ? 'hit' : 'boom');
+    sfx('boom');
     rebuildBlocked();
     if (b.type === 'townhall') endRaid(false);
   }
@@ -666,7 +752,7 @@ function center(b) { const s = def(b).size; return { x: b.x + s / 2, y: b.y + s 
 
 function chooseTarget(u) {
   const alive = S.buildings.filter((b) => !b.destroyed);
-  const nonWall = alive.filter((b) => b.type !== 'wall');
+  const nonWall = alive;
   let pool = nonWall;
   if (u.d.pref === 'resource') {
     const r = nonWall.filter((b) => def(b).cat === 'resource' || b.type === 'townhall');
@@ -684,11 +770,24 @@ function updateUnit(u, dt) {
   u.flash = Math.max(0, u.flash - dt);
   if (S.phase !== 'raid') return;
   if (u.frozen > 0) { u.frozen -= dt; return; }
+  if (u.slowT > 0) { u.slowT -= dt; if (u.slowT <= 0) u.slowAmt = 0; }
+  // Decoy Beacons pull in every raider that comes close enough (checked a few times a second)
+  u.tauntCd = (u.tauntCd || 0) - dt;
+  if (u.tauntCd <= 0) {
+    u.tauntCd = 0.3;
+    let lure = null, ld = Infinity;
+    for (const b of S.buildings) {
+      if (b.type !== 'beacon' || !active(b)) continue;
+      const dd = distToRect(u.x, u.y, b);
+      if (dd <= TYPES.beacon.taunt[b.lvl - 1] && dd < ld) { ld = dd; lure = b; }
+    }
+    if (lure && u.target !== lure) { u.target = lure; u.next = null; u.wall = null; }
+  }
   u.cd -= dt;
   if (!u.target || u.target.destroyed) { u.target = chooseTarget(u); u.next = null; u.wall = null; }
   if (!u.target) return;
   const d = u.d;
-  // breaking through a wall that stands in the way
+  // breaking through a building that stands in the way
   if (u.wall) {
     if (u.wall.destroyed || u.wallVer !== fieldVersion) { u.wall = null; u.next = null; }
     else { attack(u, u.wall); return; }
@@ -707,7 +806,7 @@ function updateUnit(u, dt) {
     const f = getField(u.target, range, d);
     const cx = Math.floor(u.x), cy = Math.floor(u.y);
     // the best next step is the neighbour with the lowest "cost to step onto it + cost from there",
-    // so a wall that is cheap to path *from* but expensive to break is not mistaken for a shortcut
+    // so a building that is cheap to path *from* but expensive to break is not mistaken for a shortcut
     let best = null, bd = Infinity;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       if (!ox && !oy) continue;
@@ -730,13 +829,13 @@ function updateUnit(u, dt) {
       u.next = { x: cx + 0.5, y: cy + 0.5 };
     } else {
       const occ = blocked[cellIndex(best.x, best.y)];
-      if (occ) { const o = byId(occ); if (o && !o.destroyed) { u.wall = o; u.wallVer = fieldVersion; return; } }   // a wall (or building) is in the way: break it
+      if (occ) { const o = byId(occ); if (o && !o.destroyed) { u.wall = o; u.wallVer = fieldVersion; return; } }   // a building is in the way: break it
       u.next = { x: best.x + 0.5 + u.ox, y: best.y + 0.5 + u.oy };
     }
   }
   const tx = u.next.x, ty = u.next.y;
   const dx = tx - u.x, dy = ty - u.y, len = Math.hypot(dx, dy) || 1;
-  const v = d.speed * dt;
+  const v = d.speed * (u.slowT > 0 ? 1 - u.slowAmt : 1) * dt;   // Frost Towers slow raiders down
   u.x += (dx / len) * Math.min(v, len);
   u.y += (dy / len) * Math.min(v, len);
   if (Math.abs(dx) > 0.01) u.dir = dx > 0 ? 1 : -1;
@@ -768,7 +867,7 @@ function attack(u, b) {
   if (d.bomb) {
     for (const o of S.buildings) {
       if (o.destroyed) continue;
-      if (distToRect(u.x, u.y, o) <= 1.4) hurtBuilding(o, o.type === 'wall' ? d.dmg : 80, u);
+      if (distToRect(u.x, u.y, o) <= 1.2) hurtBuilding(o, d.dmg, u);   // a Sapper's blast hurts everything close by
     }
     fx.push({ kind: 'boom', x: u.x, y: u.y, r: 1.4, t: 0, life: 0.4 });
     burst(u.x, u.y, 14, ['#f8a830', '#f8e070', '#5f5f75']);
@@ -787,13 +886,29 @@ function attack(u, b) {
   }
 }
 
+// a defense's reach and hit, with research bonuses (Optics: range, Firepower: damage)
+const defRange = (t) => t.range * bonus('range');
+const defDmg = (b) => def(b).dmg[b.lvl - 1] * bonus('dmg');
 function updateDefense(b, dt) {
   const t = def(b), lvl = b.lvl;
+  if (b.type === 'beacon') return;   // the Decoy Beacon doesn't shoot: it pulls raiders in (see updateUnit)
+  const c = center(b), range = defRange(t);
   b.cd -= dt;
-  const c = center(b);
+  if (t.aura) {   // Frost Tower: everything in range is slowed, and takes a little damage each second
+    let any = false;
+    for (const u of units) {
+      if (u.hp <= 0 || Math.hypot(u.x - c.x, u.y - c.y) > range) continue;
+      any = true;
+      u.slowT = 0.25; u.slowAmt = Math.max(u.slowAmt || 0, t.slow[lvl - 1]);
+      if (b.cd <= 0) hurtUnit(u, defDmg(b));
+    }
+    if (b.cd <= 0 && any) { b.cd = t.rate; fx.push({ kind: 'pulse', x: c.x, y: c.y, r: range, c: '#9be7ff', t: 0, life: 0.8 }); }
+    else if (b.cd <= 0) b.cd = 0;
+    return;
+  }
   const valid = (u) => u && u.hp > 0 && (() => {
     const dd = Math.hypot(u.x - c.x, u.y - c.y);
-    return dd <= t.range && (!t.minRange || dd >= t.minRange);
+    return dd <= range && (!t.minRange || dd >= t.minRange);
   })();
   if (!valid(b.target)) {
     b.target = null; let bd = Infinity;
@@ -812,7 +927,7 @@ function updateDefense(b, dt) {
   b.angle += clamp(da, -dt * 9, dt * 9);
   if (b.cd > 0) return;
   b.cd = t.rate;
-  const dmg = t.dmg[lvl - 1];
+  const dmg = defDmg(b);
   if (b.type === 'cannon') {
     shots.push({ kind: 'ball', x: c.x, y: c.y, z: 7, target: u, dmg, speed: 13 });
     b.recoil = 0.12; sfx('cannon');
@@ -825,7 +940,42 @@ function updateDefense(b, dt) {
   } else if (b.type === 'airdef') {
     shots.push({ kind: 'rocket', x: c.x, y: c.y, z: 16, target: u, dmg, speed: 9 });
     sfx('rocket');
+  } else if (b.type === 'tesla') {   // instant lightning that jumps to more raiders, a little weaker each jump
+    const hit = [u], pts = [[c.x, c.y], [u.x, u.y]];
+    let cur = u, d = dmg;
+    hurtUnit(u, d);
+    for (let k = 0; k < t.chain[lvl - 1]; k++) {
+      let nx = null, nd = 2.6;
+      for (const o of units) { if (o.hp <= 0 || hit.includes(o)) continue; const dd = Math.hypot(o.x - cur.x, o.y - cur.y); if (dd < nd) { nd = dd; nx = o; } }
+      if (!nx) break;
+      d *= 0.85; hurtUnit(nx, d); hit.push(nx); pts.push([nx.x, nx.y]); cur = nx;
+    }
+    fx.push({ kind: 'chain', pts, t: 0, life: 0.22 });
+    sfx('zap');
   }
+}
+// Med Bay: patches up damaged buildings around it during a raid (it can't bring back destroyed ones)
+function updateMedbay(b, dt) {
+  const t = def(b), c = center(b), heal = t.heal[b.lvl - 1] * dt;
+  b.pulse = (b.pulse || 0) - dt;
+  let any = false;
+  for (const o of S.buildings) {
+    if (o.destroyed || o.hp >= maxHp(o) || distToRect(c.x, c.y, o) > t.range) continue;
+    o.hp = Math.min(maxHp(o), o.hp + heal); any = true;
+  }
+  if (any && b.pulse <= 0) { b.pulse = 1.2; fx.push({ kind: 'pulse', x: c.x, y: c.y, r: t.range, c: '#ff7ab8', t: 0, life: 0.9 }); }
+}
+// Shaman: heals raiders near it a little each second
+function updateHealer(u, dt) {
+  u.healCd = (u.healCd || 0) - dt;
+  if (u.healCd > 0) return;
+  u.healCd = 1;
+  let any = false;
+  for (const o of units) {
+    if (o.hp <= 0 || o.hp >= o.maxhp || Math.hypot(o.x - u.x, o.y - u.y) > 2.5) continue;
+    o.hp = Math.min(o.maxhp, o.hp + u.d.healer); any = true;
+  }
+  if (any) fx.push({ kind: 'pulse', x: u.x, y: u.y, r: 2.5, c: '#3dffa8', t: 0, life: 0.6 });
 }
 
 function hurtUnit(u, dmg) {
@@ -848,7 +998,7 @@ function castSpell(type, x, y) {
   spellCd[type] = sp.cd;
   const inside = (u) => u.hp > 0 && Math.hypot(u.x - x, u.y - y) <= sp.radius;
   if (type === 'lightning') {
-    const dmg = sp.dmg();
+    const dmg = sp.dmg() * bonus('spell');
     for (const u of units) if (inside(u)) hurtUnit(u, dmg);
     // a jagged bolt from the top of the screen down to the target, in pixel offsets
     const pts = [[0, 0]];
@@ -859,7 +1009,7 @@ function castSpell(type, x, y) {
     burst(x, y, 12, ['#ffffff', '#a8e0ff', '#f8e070']);
     sfx('zap');
   } else if (type === 'freeze') {
-    for (const u of units) if (inside(u)) u.frozen = sp.dur;
+    for (const u of units) if (inside(u)) u.frozen = sp.dur * bonus('spell');
     fx.push({ kind: 'pulse', x, y, r: sp.radius, c: sp.color, t: 0, life: 0.6 });
     burst(x, y, 10, ['#ffffff', '#c8f0ff', '#7cd8f8']);
     sfx('freeze');
@@ -867,7 +1017,7 @@ function castSpell(type, x, y) {
     for (const b of S.buildings) {
       if (b.destroyed || distToRect(x, y, b) > sp.radius) continue;
       const before = b.hp;
-      b.hp = Math.min(maxHp(b), b.hp + maxHp(b) * 0.4);
+      b.hp = Math.min(maxHp(b), b.hp + maxHp(b) * 0.4 * bonus('spell'));
       const healed = Math.round(b.hp - before);
       if (healed > 0) { const c = center(b); floatText(c.x, c.y, '+' + healed, '#6fe03a'); }
     }
@@ -1060,10 +1210,12 @@ function resIcon(key, x, y, r, col, lw) {
 
 // ---------- palette ----------
 const NEON = { bg: '#07070f', grid: 'rgba(80,80,200,0.12)', major: 'rgba(80,80,220,0.24)', edge: 'rgba(53,240,255,0.55)',
-  th: '#ffffff', defense: '#35f0ff', wall: '#7d7dff', builder: '#c8c8e8', special: '#ff8a3d', enemy: '#ff3b5c', dim: 'rgba(130,130,190,0.55)' };
+  th: '#ffffff', defense: '#35f0ff', builder: '#c8c8e8', special: '#ff8a3d', enemy: '#ff3b5c', dim: 'rgba(130,130,190,0.55)' };
+// buildings with a colour of their own
+const TYPE_COL = { beacon: '#ff4fd8', frost: '#9be7ff', tesla: '#c58bff', medbay: '#ff7ab8', lab: '#8f8fff', market: '#ffb13d', spellfactory: '#ff8a3d' };
 function buildingColor(b) {
   if (b.type === 'townhall') return NEON.th;
-  if (b.type === 'wall') return NEON.wall;
+  if (TYPE_COL[b.type]) return TYPE_COL[b.type];
   if (b.type === 'builder') return NEON.builder;
   if (b.type === 'spellfactory') return NEON.special;
   const t = TYPES[b.type];
@@ -1079,7 +1231,6 @@ function drawBuilding(b, cx, cy, opts) {
   let col = buildingColor(b);
   if (b.flash > 0) col = '#ffffff';
   const sel = opts.selected;
-  if (b.type === 'wall') { drawWall(b, cx, cy, col, opts); return; }
   g.save();
   g.lineJoin = 'round'; g.lineCap = 'round';
   if (b.destroyed) {
@@ -1124,20 +1275,6 @@ function drawProgressRing(cx, cy, r, f, label) {
   g.fillText(label, cx, cy + 0.5);
 }
 function hexA(hex, a) { const p = (i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16); return `rgba(${p(0)},${p(1)},${p(2)},${a})`; }
-function drawWall(b, cx, cy, col, opts) {
-  const j = opts.join || {}, lvl = Math.max(1, b.lvl);
-  if (b.destroyed) { line(cx - 2, cy - 2, cx + 2, cy + 2, NEON.dim, 1); line(cx + 2, cy - 2, cx - 2, cy + 2, NEON.dim, 1); return; }
-  // a damaged wall shifts toward red
-  if (b.id && b.hp < maxHp(b) && b.flash <= 0) col = mixHex(col, '#ff3b5c', 1 - b.hp / maxHp(b));
-  const lw = 1 + lvl * 0.5;
-  glow(col, opts.selected ? 16 : 7, () => {
-    if (j.r) line(cx, cy, cx + T / 2, cy, col, lw);
-    if (j.l) line(cx, cy, cx - T / 2, cy, col, lw);
-    if (j.d) line(cx, cy, cx, cy + T / 2, col, lw);
-    if (j.u) line(cx, cy, cx, cy - T / 2, col, lw);
-    rrect(cx - 3, cy - 3, 6, 6, 1, opts.selected ? hexA(col, 0.35) : NEON.bg, col, 1.3);
-  });
-}
 // the symbol in the middle of each building, drawn in a box about ±20 units (scaled to the building's size)
 function buildingIcon(b, cx, cy, half, col, lw) {
   const k = half / 21.5;
@@ -1209,6 +1346,39 @@ function buildingIcon(b, cx, cy, half, col, lw) {
       line(-7, 4, 7, 4, col, L * 0.7);
       line(10, -12, 10, -6, col, L * 0.7); line(7, -9, 13, -9, col, L * 0.7);
       break;
+    case 'beacon': {     // a pulsing lure: rings spreading out from a bright core
+      const ph = (performance.now() / 900) % 1;
+      disc(0, 0, 3.5, col);
+      disc(0, 0, 8, null, col, L);
+      g.globalAlpha *= 1 - ph; disc(0, 0, 9 + ph * 8, null, col, L * 0.8); g.globalAlpha = 1;
+      line(0, -13, 0, -9.5, col, L); line(0, 9.5, 0, 13, col, L); line(-13, 0, -9.5, 0, col, L); line(9.5, 0, 13, 0, col, L);
+      break;
+    }
+    case 'frost':        // a snowflake
+      for (let i = 0; i < 3; i++) turned(0, 0, (i * Math.PI) / 3, () => {
+        line(-12, 0, 12, 0, col, L);
+        for (const e of [-1, 1]) { line(e * 8, 0, e * 11, -3, col, L * 0.8); line(e * 8, 0, e * 11, 3, col, L * 0.8); }
+      });
+      break;
+    case 'tesla':        // a coil with a charged ball on top
+      disc(0, -9, 4, null, col, L);
+      poly([[-5, -4], [5, -1], [-5, 2], [5, 5], [-5, 8], [5, 11]], null, col, L, true);
+      line(-8, 13, 8, 13, col, L);
+      line(4, -12, 9, -15, col, L * 0.7); line(-4, -12, -9, -15, col, L * 0.7);
+      break;
+    case 'medbay':       // a medical cross in a ring
+      disc(0, 0, 12, null, col, L);
+      poly([[-3, -8], [3, -8], [3, -3], [8, -3], [8, 3], [3, 3], [3, 8], [-3, 8], [-3, 3], [-8, 3], [-8, -3], [-3, -3]], null, col, L);
+      break;
+    case 'lab':          // an atom
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(0, 0, 12, 4.5, (i * Math.PI) / 3, 0, TAU); g.strokeStyle = col; g.lineWidth = L * 0.9; g.stroke(); }
+      disc(0, 0, 2.6, col);
+      break;
+    case 'market':       // two arrows trading places, gold for energy
+      line(-10, -5, 9, -5, col, L); poly([[9, -9], [13, -5], [9, -1]], null, col, L, true);
+      line(10, 5, -9, 5, col, L); poly([[-9, 1], [-13, 5], [-9, 9]], null, col, L, true);
+      resIcon('gold', -6, -11, 3, resCol('gold'), L * 0.7); resIcon('elixir', 6, 11, 3, resCol('elixir'), L * 0.7);
+      break;
   }
   g.restore();
 }
@@ -1218,9 +1388,10 @@ function drawHpBar(cx, y, w, frac) {
 }
 
 // ---------- raiders: red outlined shapes that turn to face where they are going ----------
-const UNIT_R = { barbarian: 4.2, archer: 3.9, goblin: 3.6, giant: 6.8, breaker: 4, dragon: 7.4 };
+const UNIT_R = { barbarian: 4.2, archer: 3.9, goblin: 3.6, giant: 6.8, sapper: 4, brute: 5.6, shaman: 4.4, dragon: 7.4 };
 function drawUnitShape(u, cx, cy, now) {
   let col = NEON.enemy;
+  if (u.slowT > 0) col = '#c79bff';   // chilled by a Frost Tower
   if (u.frozen > 0) col = '#a8e0ff';
   if (u.flash > 0) col = '#ffffff';
   const r = UNIT_R[u.type] || 4, a = u.heading || 0, y = cy - (u.d.air ? 3 : 0);
@@ -1230,7 +1401,9 @@ function drawUnitShape(u, cx, cy, now) {
       case 'archer': poly([[r * 1.2, 0], [0, -r * 0.7], [-r * 0.9, 0], [0, r * 0.7]], null, col, 1.2); line(r * 0.2, 0, r * 1.6, 0, col, 0.8); break;
       case 'goblin': disc(0, 0, r * 0.8, null, col, 1.2); poly([[r * 0.7, -r * 0.45], [r * 1.5, 0], [r * 0.7, r * 0.45]], col); break;
       case 'giant': rrect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7, 1.5, null, col, 1.6); poly([[r * 0.85, -r * 0.4], [r * 1.35, 0], [r * 0.85, r * 0.4]], col); break;
-      case 'breaker': disc(0, 0, r * 0.8, null, col, 1.2); line(-r * 0.5, -r * 0.6, -r * 1.1, -r * 1.3, '#ffd23f', 1); disc(r * 0.45, 0, 1, col); break;
+      case 'sapper': disc(0, 0, r * 0.8, null, col, 1.2); line(-r * 0.5, -r * 0.6, -r * 1.1, -r * 1.3, '#ffd23f', 1); disc(r * 0.45, 0, 1, col); break;
+      case 'brute': { const h = Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * r, Math.sin(i * Math.PI / 3) * r]); poly(h, null, col, 1.6); poly([[r * 0.5, -r * 0.35], [r * 1.25, 0], [r * 0.5, r * 0.35]], col); break; }
+      case 'shaman': disc(0, 0, r * 0.75, null, col, 1.2); line(-r * 0.4, 0, r * 0.4, 0, '#3dffa8', 1.2); line(0, -r * 0.4, 0, r * 0.4, '#3dffa8', 1.2); poly([[r * 0.75, -r * 0.3], [r * 1.3, 0], [r * 0.75, r * 0.3]], col); break;
       case 'dragon': poly([[r * 1.2, 0], [-r * 0.6, -r * 1.25], [-r * 0.15, 0], [-r * 0.6, r * 1.25]], hexA(col === NEON.enemy ? '#ff3b5c' : '#ffffff', 0.15), col, 1.4); break;
     }
   }));
@@ -1284,14 +1457,10 @@ function render(now) {
   for (const f of flags) drawFlag(f, now);
   const order = units.slice().sort((a, b) => (a.d.air ? 1 : 0) - (b.d.air ? 1 : 0));
   for (const u of order) drawUnit(u, now);
-  if (sel && def(sel).range && !placing) {
-    const c = center(sel), t = def(sel);
-    ring(sx(c.x), sy(0, c.y), t.range * T, t.range * T, 'rgba(53,240,255,0.6)', true);
-    if (t.minRange) ring(sx(c.x), sy(0, c.y), t.minRange * T, t.minRange * T, 'rgba(255,59,92,0.6)', true);
-  }
-  if (placing && !placing.multi && TYPES[placing.type].range) {
-    const t = TYPES[placing.type], s = t.size;
-    ring(sx(placing.x + s / 2), sy(0, placing.y + s / 2), t.range * T, t.range * T, 'rgba(53,240,255,0.5)', true);
+  if (sel && !placing) drawReach(sel.type, center(sel), sel.lvl);
+  if (placing && placing.type && !placing.arrange && !(placing.pickup && !placing.cur)) {
+    const s = TYPES[placing.type].size;
+    drawReach(placing.type, { x: placing.x + s / 2, y: placing.y + s / 2 }, placing.lvl || 1);
   }
   for (const s of shots) drawShot(s);
   for (const e of fx) drawFx(e);
@@ -1306,20 +1475,21 @@ function render(now) {
   }
   if (night) rect(0, 0, W, H, 'rgba(0,0,0,0.3)');
 }
+// the dashed ring showing how far a building reaches: range, a Decoy Beacon's pull, a Med Bay's healing
+function drawReach(type, c, lvl) {
+  const t = TYPES[type], x = sx(c.x), y = sy(0, c.y), L = Math.max(1, lvl);
+  if (type === 'beacon') { const r = t.taunt[L - 1] * T + (t.size * T) / 2; ring(x, y, r, r, 'rgba(255,79,216,0.7)', true); return; }
+  if (type === 'medbay') { const r = t.range * T + (t.size * T) / 2; ring(x, y, r, r, 'rgba(255,122,184,0.7)', true); return; }
+  if (!t.range) return;
+  const r = defRange(t) * T;
+  ring(x, y, r, r, type === 'frost' ? 'rgba(155,231,255,0.7)' : 'rgba(53,240,255,0.6)', true);
+  if (t.minRange) ring(x, y, t.minRange * T, t.minRange * T, 'rgba(255,59,92,0.6)', true);
+}
 function drawBuildingAt(b, selected) {
   const c = center(b);
   const cx = sx(c.x), cy = sy(0, c.y);
   if (cx < -50 || cx > W + 50 || cy < -40 || cy > H + 40) return;
-  let join = null;
-  if (b.type === 'wall') {
-    const nbr = (dx, dy) => {
-      if (!inField(b.x + dx, b.y + dy)) return false;
-      const id = blocked[cellIndex(b.x + dx, b.y + dy)]; const o = id && byId(id);
-      return !!(o && o.type === 'wall' && !o.destroyed && o.lvl >= 1);
-    };
-    join = { l: nbr(-1, 0), r: nbr(1, 0), u: nbr(0, -1), d: nbr(0, 1) };
-  }
-  drawBuilding(b, cx, cy, { join, selected });
+  drawBuilding(b, cx, cy, { selected });
 }
 function drawUnit(u, now) {
   const cx = sx(u.x), cy = sy(0, u.y);
@@ -1367,6 +1537,17 @@ function drawFx(e) {
       for (let i = 1; i < e.pts.length; i++) {
         const a = e.pts[i - 1], b = e.pts[i];
         line(x + a[0], y + a[1], x + b[0], y + b[1], '#ffffff', 1.5);
+      }
+    });
+    g.globalAlpha = 1;
+  } else if (e.kind === 'chain') {   // Tesla lightning jumping between raiders
+    g.globalAlpha = 1 - k;
+    glow('#c58bff', 10, () => {
+      for (let i = 1; i < e.pts.length; i++) {
+        const [ax, ay] = e.pts[i - 1], [bx, by] = e.pts[i];
+        const x0 = sx(ax), y0 = sy(0, ay), x1 = sx(bx), y1 = sy(0, by);
+        const mx = (x0 + x1) / 2 + rnd(-4, 4), my = (y0 + y1) / 2 + rnd(-4, 4);
+        line(x0, y0, mx, my, '#f0e0ff', 1.3); line(mx, my, x1, y1, '#f0e0ff', 1.3);
       }
     });
     g.globalAlpha = 1;
@@ -1465,8 +1646,6 @@ canvas.addEventListener('pointerdown', (e) => {
   if (placing && placing.arrange) {
     grab = buildingAt(t.x, t.y);
     if (grab) { mode = 'arrange'; placing.sel = grab.id; }
-  } else if (placing && placing.multi) {
-    if (pendingAt(Math.floor(t.x), Math.floor(t.y)) >= 0) { mode = 'paint'; placing.paintFrom = [Math.floor(t.x), Math.floor(t.y)]; placing.warned = false; }
   } else if (placing && (!placing.pickup || placing.cur)) {
     const s = TYPES[placing.type].size;
     if (t.x >= placing.x - 0.5 && t.x < placing.x + s + 0.5 && t.y >= placing.y - 0.5 && t.y < placing.y + s + 0.5) mode = 'ghost';
@@ -1493,9 +1672,7 @@ canvas.addEventListener('pointermove', (e) => {
     const nx = clamp(Math.round(drag.bx + (t.x - drag.tx)), 0, GRID - sz), ny = clamp(Math.round(drag.by + (t.y - drag.ty)), 0, GRID - sz);
     if (fits(b.type, nx, ny, b.id)) { if (b.x !== nx || b.y !== ny) { b.x = nx; b.y = ny; rebuildBlocked(); } placing.bad = null; }
     else placing.bad = { type: b.type, x: nx, y: ny, lvl: b.lvl };
-  } else if (drag.mode === 'paint') {
-    const t = screenToTile(e.clientX, e.clientY);
-    paintWallsTo(clamp(Math.floor(t.x), 0, GRID - 1), clamp(Math.floor(t.y), 0, GRID - 1));
+
   } else if (drag.mode === 'ghost') {
     const t = screenToTile(e.clientX, e.clientY);
     placing.x = clamp(Math.round(drag.gx + (t.x - drag.tx)), 0, GRID - TYPES[placing.type].size);
@@ -1526,12 +1703,6 @@ const endPointer = (e) => {
   if (spellArmed && S.phase === 'raid') { castSpell(spellArmed, t.x, t.y); return; }
   if (placing && placing.arrange) return;   // a tap just picks the building (done on press)
   if (placing && placing.pickup && !placing.cur) return;
-  if (placing && placing.multi) {
-    const x = Math.floor(t.x), y = Math.floor(t.y), i = pendingAt(x, y);
-    if (i >= 0) placing.walls.splice(i, 1); else addPendingWall(x, y);
-    sfx('click'); updatePlaceTip();
-    return;
-  }
   if (placing) {
     const s = TYPES[placing.type].size;
     placing.x = clamp(Math.floor(t.x - s / 2 + 0.5), 0, GRID - s);
@@ -1728,12 +1899,70 @@ function updateWave() {
   $('waveText').textContent = left;
 }
 
+// ----- research (Research Lab) -----
+const labLevel = () => { const l = S.buildings.find((b) => b.type === 'lab' && b.lvl >= 1); return l ? l.lvl : 0; };
+const researchCap = () => (labLevel() ? Math.min(RESEARCH_MAX, TYPES.lab.resCap[labLevel() - 1]) : 0);
+function researchBlock(key) {
+  const n = rlvl(key) + 1, p = researchCost(key, n);
+  if (!labLevel()) return 'Build a Research Lab first';
+  if (S.phase !== 'build') return 'Research starts during the day';
+  if (n > RESEARCH_MAX) return 'Fully researched';
+  if (n > researchCap()) return `Needs Research Lab level ${TYPES.lab.resCap.findIndex((c) => c >= n) + 1}`;
+  if (S.researching) return `The lab is busy with ${RESEARCH[S.researching.key].name}`;
+  if (!canAfford(p)) return `Not enough ${resName(RESEARCH[key].res).toLowerCase()}`;
+  return '';
+}
+function startResearch(key) {
+  const why = researchBlock(key);
+  if (why) { toast(why); sfx('nope'); return; }
+  const n = rlvl(key) + 1, p = researchCost(key, n);
+  S.gold -= p[0]; S.elixir -= p[1];
+  S.researching = { key, days: p[2], total: p[2] };
+  toast(`Researching ${RESEARCH[key].name}: ${daysLabel(p[2])}`);
+  sfx('build'); save(); refreshUI();
+  if (selectedId) renderSel(true);
+  if ($('buildList')) openBuild(true);
+}
+// one row per research track: current bonus, the next level's bonus, and the price
+function researchHTML() {
+  if (!labLevel()) return '';
+  const rows = Object.entries(RESEARCH).map(([key, r]) => {
+    const lvl = rlvl(key), n = lvl + 1, busy = S.researching && S.researching.key === key;
+    const pct = (x) => Math.round(r.per * x * 100) + '%';
+    const sub = `${pct(lvl)} ${r.what}${n <= RESEARCH_MAX ? ` → ${pct(n)}` : ''}`;
+    let btn;
+    if (busy) btn = `<span class="rs-busy">${S.researching.days}d left</span>`;
+    else if (n > RESEARCH_MAX) btn = '<button class="btn mini is-disabled" data-why="Fully researched">Max</button>';
+    else { const p = researchCost(key, n), why = researchBlock(key); btn = `<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-research="${key}"`}>${costHTML(p)} · ${daysLabel(p[2])}</button>`; }
+    return `<div class="rep-row${busy ? ' busy' : ''}"><span class="rep-pic" data-ico="${r.icon}" data-px="26"></span>
+      <div class="rep-info"><div class="rep-name">${r.name} <span class="lvl">Lv ${lvl}/${RESEARCH_MAX}</span></div><div class="rep-hp">${sub}</div></div>${btn}</div>`;
+  }).join('');
+  return `<div class="shop-section">RESEARCH</div><div class="rep-list">${rows}</div>`;
+}
+// ----- Exchange: trade gold for energy and back -----
+function exchangeHTML(b) {
+  const rate = TYPES.market.rateEx[b.lvl - 1], amt = 1000;
+  const row = (from, to) => {
+    const get = Math.floor(amt * rate), why = S.phase !== 'build' ? 'Trade during the day' : S[from] < amt ? `Not enough ${resName(from).toLowerCase()}` : S[to] >= capOf(to) ? `No room for more ${resName(to).toLowerCase()}` : '';
+    return `<div class="rep-row"><span class="rep-pic" data-ico="${to}" data-px="26"></span>
+      <div class="rep-info"><div class="rep-name">${fmt(amt)} ${resName(from)} → ${fmt(get)} ${resName(to)}</div><div class="rep-hp">${Math.round(rate * 100)}% rate</div></div>
+      <button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-trade="${from}"`}>Trade</button></div>`;
+  };
+  return `<div class="rep-list">${row('gold', 'elixir')}${row('elixir', 'gold')}</div>`;
+}
+function trade(b, from) {
+  const to = from === 'gold' ? 'elixir' : 'gold', amt = 1000, rate = TYPES.market.rateEx[b.lvl - 1];
+  if (S[from] < amt) { toast(`Not enough ${resName(from).toLowerCase()}`); sfx('nope'); return; }
+  S[from] -= amt; gain(to, Math.floor(amt * rate));
+  sfx('build'); save(); refreshUI(); renderSel(true);
+}
+
 // ----- the Build menu's upgrade rows -----
 // (There is no repairing: every building is whole again each morning. Damage costs you resources instead.)
 const thumbRow = (b, info, btn, extra) => `<div class="rep-row${extra || ''}" ${b.id ? `data-id="${b.id}"` : `data-type="${b.type}"`}><span class="rep-pic"></span><div class="rep-info">${info}</div>${btn}</div>`;
 function upgradesHTML() {
   const g1 = resName('gold').toLowerCase();
-  const ups = S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl])
+  const ups = S.buildings.filter((b) => b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl])
     .map((b) => ({ b, why: upgradeBlock(b) }))
     .sort((a, b) => !!a.why - !!b.why || (b.b.type === 'townhall') - (a.b.type === 'townhall'));
   const rows = ups.map(({ b, why }) => {
@@ -1741,14 +1970,6 @@ function upgradesHTML() {
     return thumbRow(b, `<div class="rep-name">${def(b).name}</div><div class="rep-hp">Lv ${b.lvl} → ${b.lvl + 1} · ${daysLabel(p[2])}</div>`,
       `<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-up="${b.id}"`}>${costHTML(p)}</button>`);
   });
-  // walls: one row per level, upgrading as many as you can afford
-  const byLvl = new Map();
-  for (const w of S.buildings) if (w.type === 'wall' && w.lvl >= 1 && w.lvl < TYPES.wall.max) byLvl.set(w.lvl, (byLvl.get(w.lvl) || 0) + 1);
-  for (const [lvl, n] of [...byLvl].sort((a, b) => a[0] - b[0])) {
-    const price = TYPES.wall.cost[lvl], why = lvl + 1 > levelCap('wall') ? `Needs Town Hall ${lvl + 1}` : S.gold < price[0] ? `Not enough ${g1}` : '';
-    rows.push(`<div class="rep-row"><span class="rep-pic" data-ico="wall" data-px="30"></span><div class="rep-info"><div class="rep-name">Walls ×${n}</div><div class="rep-hp">Lv ${lvl} → ${lvl + 1} · each</div></div>
-      <button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-upwalls="${lvl}"`}>${costHTML(price)}</button></div>`);
-  }
   return rows.length ? `<div class="shop-section">UPGRADES</div><div class="rep-list">${rows.join('')}</div>` : '';
 }
 function wireBuildRows(root) {
@@ -1756,27 +1977,16 @@ function wireBuildRows(root) {
   root.querySelectorAll('.rep-row[data-type] .rep-pic').forEach((pic) => pic.appendChild(buildingThumb({ type: pic.parentNode.dataset.type, lvl: 1, x: 0, y: 0, angle: -0.5 }, 36)));
   root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
   root.querySelectorAll('[data-up]').forEach((bt) => { bt.onclick = () => { upgrade(byId(+bt.dataset.up)); openBuild(true); }; });
-  root.querySelectorAll('[data-upwalls]').forEach((bt) => { bt.onclick = () => { upgradeWalls(+bt.dataset.upwalls); openBuild(true); }; });
   root.querySelectorAll('[data-new]').forEach((bt) => { bt.onclick = () => { sfx('click'); beginPlace(bt.dataset.new); }; });
+  root.querySelectorAll('[data-research]').forEach((bt) => { bt.onclick = () => startResearch(bt.dataset.research); });
   root.querySelectorAll('[data-stored]').forEach((bt) => { bt.onclick = () => { sfx('click'); closeModal(); beginPickup(false); }; });
-}
-// upgrade every wall of one level, as many as you can afford (walls upgrade instantly)
-function upgradeWalls(lvl) {
-  const price = TYPES.wall.cost[lvl];
-  let n = 0;
-  for (const w of S.buildings) {
-    if (w.type !== 'wall' || w.lvl !== lvl || S.gold < price[0]) continue;
-    S.gold -= price[0]; w.lvl++; w.hp = maxHp(w); n++;
-  }
-  if (!n) { toast(`Not enough ${resName('gold').toLowerCase()}`); sfx('nope'); return; }
-  toast(`${n} wall${n > 1 ? 's' : ''} upgraded to level ${lvl + 1}`); sfx('build'); save(); refreshUI();
 }
 // the Build button: by day only. Its green badge counts upgrades you can start right now.
 function updateBuildBtn() {
   const btn = $('buildBtn'), badge = $('buildBadge');
   btn.hidden = !!placing || S.phase !== 'build';
   if (btn.hidden) return;
-  const ready = S.buildings.filter((b) => b.type !== 'wall' && b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl] && !upgradeBlock(b)).length;
+  const ready = S.buildings.filter((b) => b.lvl >= 1 && !b.cons && b.lvl < def(b).max && def(b).cost[b.lvl] && !upgradeBlock(b)).length;
   badge.hidden = !ready;
   badge.textContent = ready;
   badge.classList.add('good');
@@ -1808,7 +2018,7 @@ function setRing(el, f, val, col) {
 // why an upgrade can't start right now (empty string = it can)
 function upgradeBlock(b) {
   const t = def(b), next = b.lvl + 1, p = t.cost[next - 1];
-  if (next > levelCap(b.type)) return `Needs Town Hall ${b.type === 'wall' ? next : next - 1}`;
+  if (next > levelCap(b.type)) return `Needs Town Hall ${next - 1}`;
   if (S.phase !== 'build') return 'Upgrades start during the day';
   if (!canAfford(p)) return `Not enough ${resName(S.gold < p[0] ? 'gold' : 'elixir').toLowerCase()}`;
   if (p[2] > 0 && builders().free <= 0) return 'All builders are busy';
@@ -1823,16 +2033,23 @@ function infoDynHTML(b) {
   const rings = [];
   if (b.cons) rings.push(ringHTML('', consProgress(b), '#ffd23f', `${b.cons.days}d`, lvl < 1 ? 'Building' : `To Lv ${b.cons.to}`));
   if (lvl >= 1) {
-    rings.push(ringHTML('hp', 1, '#3dffa8', '', 'Health', nx(t.hp) && short(nx(t.hp))));
+    rings.push(ringHTML('hp', 1, '#3dffa8', '', 'Health', nx(t.hp) && short(Math.round(nx(t.hp) * bonus('hp')))));
     rings.push(ringHTML('', L / t.max, '#ffd23f', `${L}/${t.max}`, 'Level'));
+    const dB = bonus('dmg'), col = buildingColor(b);
     if (t.dmg) {
-      rings.push(ringHTML('', t.dmg[L - 1] / t.dmg[t.max - 1], '#35f0ff', t.dmg[L - 1], 'Damage', nx(t.dmg)));
-      rings.push(ringHTML('', t.range / 12, '#35f0ff', t.range, 'Range'));
-      rings.push(ringHTML('', clamp(1 / t.rate / 2, 0, 1), '#35f0ff', (1 / t.rate).toFixed(1), 'Shots/s'));
+      rings.push(ringHTML('', t.dmg[L - 1] / t.dmg[t.max - 1], col, Math.round(t.dmg[L - 1] * dB), t.aura ? 'Damage/s' : 'Damage', nx(t.dmg) && Math.round(nx(t.dmg) * dB)));
+      rings.push(ringHTML('', defRange(t) / 12, col, +defRange(t).toFixed(1), 'Range'));
+      if (!t.aura) rings.push(ringHTML('', clamp(1 / t.rate / 2, 0, 1), col, (1 / t.rate).toFixed(1), 'Shots/s'));
     }
-    if (t.prod) rings.push(ringHTML('', t.prod[L - 1] / t.prod[t.max - 1], resCol(t.res), short(t.prod[L - 1]), 'Per night', nx(t.prod) && short(nx(t.prod))));
-    if (t.store) rings.push(ringHTML('store-' + t.res, 0, resCol(t.res), '', 'Stored', nx(t.store) && short(nx(t.store))));
-    if (t.cap) for (const r of ['gold', 'elixir']) rings.push(ringHTML('store-' + r, 0, resCol(r), '', resName(r), nx(t.cap) && short(nx(t.cap))));
+    if (t.slow) rings.push(ringHTML('', t.slow[L - 1], col, Math.round(t.slow[L - 1] * 100) + '%', 'Slow', nx(t.slow) && Math.round(nx(t.slow) * 100) + '%'));
+    if (t.chain) rings.push(ringHTML('', t.chain[L - 1] / 4, col, t.chain[L - 1], 'Jumps', nx(t.chain)));
+    if (t.taunt) rings.push(ringHTML('', t.taunt[L - 1] / 6, col, t.taunt[L - 1], 'Pull range', nx(t.taunt)));
+    if (t.heal) { rings.push(ringHTML('', t.heal[L - 1] / 23, col, t.heal[L - 1], 'Heal/s', nx(t.heal))); rings.push(ringHTML('', t.range / 6, col, t.range, 'Range')); }
+    if (t.rateEx) rings.push(ringHTML('', t.rateEx[L - 1], col, Math.round(t.rateEx[L - 1] * 100) + '%', 'Rate', nx(t.rateEx) && Math.round(nx(t.rateEx) * 100) + '%'));
+    if (t.resCap) rings.push(ringHTML('', S.researching ? 1 - S.researching.days / S.researching.total : 0, col, S.researching ? S.researching.days + 'd' : 'Idle', S.researching ? RESEARCH[S.researching.key].name : 'Research'));
+    if (t.prod) rings.push(ringHTML('', t.prod[L - 1] / t.prod[t.max - 1], resCol(t.res), short(Math.round(t.prod[L - 1] * bonus('prod'))), 'Per night', nx(t.prod) && short(Math.round(nx(t.prod) * bonus('prod')))));
+    if (t.store) rings.push(ringHTML('store-' + t.res, 0, resCol(t.res), '', 'Stored', nx(t.store) && short(Math.round(nx(t.store) * bonus('cap')))));
+    if (t.cap) for (const r of ['gold', 'elixir']) rings.push(ringHTML('store-' + r, 0, resCol(r), '', resName(r), nx(t.cap) && short(Math.round(nx(t.cap) * bonus('cap')))));
     if (b.type === 'builder') { const bl = builders(); rings.push(ringHTML('', bl.total ? bl.free / bl.total : 0, '#c8c8e8', `${bl.free}/${bl.total}`, 'Free')); }
     if (t.slots) rings.push(ringHTML('', spellSlots() ? spellsStored() / spellSlots() : 0, '#ff8a3d', `${spellsStored()}/${spellSlots()}`, 'Spells', nx(t.slots)));
   }
@@ -1849,13 +2066,13 @@ function infoDynHTML(b) {
     const p = t.cost[next - 1], why = upgradeBlock(b);
     actions.push(`<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : 'id="upBtn"'}>Upgrade ${costHTML(p)} · ${daysLabel(p[2])}</button>`);
   } else if (lvl >= 1 && !b.cons && t.max > 1) actions.push('<button class="btn mini is-disabled" data-why="This building is at its highest level">Max level</button>');
-  if (building && b.type === 'wall' && !b.cons) actions.push('<button class="btn mini no" id="sellBtn">Remove</button>');
-  return `<div class="rings">${rings.join('')}</div>${brewHTML}${actions.length ? `<div class="sel-actions">${actions.join('')}</div>` : ''}`;
+  const extra = b.type === 'lab' && lvl >= 1 ? researchHTML() : b.type === 'market' && lvl >= 1 && !b.cons ? exchangeHTML(b) : '';
+  return `<div class="rings">${rings.join('')}</div>${brewHTML}${extra}${actions.length ? `<div class="sel-actions">${actions.join('')}</div>` : ''}`;
 }
 function renderSel(force) {
   const b = byId(selectedId);
   if (!b) { if (selectedId) deselect(); return; }
-  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, b.type === 'spellfactory' ? JSON.stringify(S.spells) : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
+  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, b.type === 'spellfactory' ? JSON.stringify(S.spells) : '', b.type === 'lab' ? JSON.stringify([S.research, S.researching, S.gold, S.elixir]) : '', b.type === 'market' ? S.gold + '|' + S.elixir : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
   const sheet = $('infoSheet');
   if (sheet && +sheet.dataset.id === b.id) {
     if (!force && key === selKey) { updateSelLive(b); return; }
@@ -1886,6 +2103,8 @@ function wireInfo(b, root) {
   hydrateCosts(root);
   updateSelLive(b);
   root.querySelectorAll('[data-brew]').forEach((bt) => { bt.onclick = () => brew(bt.dataset.brew); });
+  root.querySelectorAll('[data-research]').forEach((bt) => { bt.onclick = () => startResearch(bt.dataset.research); });
+  root.querySelectorAll('[data-trade]').forEach((bt) => { bt.onclick = () => trade(b, bt.dataset.trade); });
   root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
   const up = root.querySelector('#upBtn'); if (up) up.onclick = () => upgrade(b);
   const sl = root.querySelector('#sellBtn'); if (sl) sl.onclick = () => { S.buildings = S.buildings.filter((o) => o !== b); rebuildBlocked(); deselect(); save(); refreshUI(); sfx('click'); };
@@ -1898,7 +2117,7 @@ function updateSelLive(b) {
   for (const r of ['gold', 'elixir']) {
     const st = el.querySelector(`[data-live="store-${r}"]`);
     if (!st) continue;
-    const cap = b.type === 'townhall' ? TYPES.townhall.cap[thLevel() - 1] : def(b).store[b.lvl - 1];
+    const cap = b.type === 'townhall' ? thCap() : storeCap(b);
     const v = storedIn(b, r); setRing(st, v / cap, short(Math.floor(v)));
   }
 }
@@ -1938,11 +2157,11 @@ function infoScene(b, st, dt, now, SW, SH) {
   g.fillStyle = 'rgba(80,80,200,0.14)';
   for (let x = 0; x <= SW; x += 10) g.fillRect(x, 0, 0.4, SH);
   for (let y = 0; y <= SH; y += 10) g.fillRect(0, y, SW, 0.4);
-  const bx = type === 'wall' ? 92 : 42, by = SH / 2;
+  const bx = type === 'beacon' ? 70 : 42, by = SH / 2;
   const z = Math.min(1, 56 / (t.size * T));
   const drawB = (extra) => {
     g.save(); g.translate(bx, by); g.scale(z, z);
-    drawBuilding(Object.assign({ type, lvl: Math.max(1, b.lvl), x: 0, y: 0, angle: st.angle, recoil: st.recoil, cons: null, id: b.id, hp: 1 }, extra || {}), 0, 0, { preview: true, join: { u: true, d: true } });
+    drawBuilding(Object.assign({ type, lvl: Math.max(1, b.lvl), x: 0, y: 0, angle: st.angle, recoil: st.recoil, cons: null, id: b.id, hp: 1 }, extra || {}), 0, 0, { preview: true });
     g.restore();
   };
   st.recoil = Math.max(0, st.recoil - dt);
@@ -1956,7 +2175,79 @@ function infoScene(b, st, dt, now, SW, SH) {
   };
   const boom = (x, y, c) => { for (let i = 0; i < 10; i++) st.bits.push({ x, y, vx: rnd(-40, 40), vy: rnd(-40, 40), life: rnd(0.3, 0.6), c }); };
 
-  if (t.dmg) {   // defenses: raiders walk in from the right and get shot
+  const walkIn = (types, max, every) => {
+    st.spawnCd -= dt;
+    if (st.spawnCd <= 0 && st.raiders.length < max) { st.raiders.push(raider(types, rnd(16, 26))); st.spawnCd = rnd(every * 0.7, every * 1.3); }
+  };
+  if (type === 'beacon') {   // raiders heading past get pulled in and stop to hit the beacon
+    const pull = 58;
+    g.globalAlpha = 0.5 + 0.3 * Math.sin(st.t * 4); ring(bx, by, pull, pull, '#ff4fd8', true); g.globalAlpha = 1;
+    drawB({ flash: st.recoil > 0 ? 1 : 0 });
+    st.spawnCd -= dt;
+    if (st.spawnCd <= 0 && st.raiders.length < 4) { st.raiders.push(Object.assign(raider(['barbarian', 'giant', 'goblin'], rnd(18, 28)), { y: pick([8, SH - 8]), x: SW + 6 })); st.spawnCd = rnd(0.8, 1.4); }
+    for (const r of st.raiders) {
+      const dx = bx - r.x, dy = by - r.y, d = Math.hypot(dx, dy);
+      if (d < pull || r.lured) r.lured = true;
+      if (!r.lured) { r.x -= r.speed * dt; r.heading = Math.PI; }
+      else if (d > 22) { r.x += (dx / d) * r.speed * dt; r.y += (dy / d) * r.speed * dt; r.heading = Math.atan2(dy, dx); }
+      else { r.hitCd = (r.hitCd || 0) - dt; if (r.hitCd <= 0) { r.hitCd = 0.6; st.recoil = 0.08; r.hits = (r.hits || 0) + 1; for (let i = 0; i < 2; i++) st.bits.push({ x: r.x + dx * 0.4, y: r.y + dy * 0.4, vx: rnd(-25, 25), vy: rnd(-25, 25), life: 0.25, c: '#fff4a0' }); if (r.hits > 6) r.dead = true; } }
+      if (r.x < -10) r.dead = true;
+    }
+    for (const r of st.raiders) if (r.dead && !r.gone) { r.gone = true; boom(r.x, r.y, '#ff3b5c'); }
+    st.raiders = st.raiders.filter((r) => !r.gone);
+    drawRaiders();
+  } else if (t.aura) {   // Frost Tower: raiders crawl through the chill and wear down
+    const R = 62;
+    walkIn(['barbarian', 'goblin', 'brute'], 4, 0.9);
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 1; st.pops.push({ x: bx, y: by, life: 0.8, ring: true, r: R, c: '#9be7ff' }); }
+    for (const r of st.raiders) {
+      const inR = Math.hypot(r.x - bx, r.y - by) < R;
+      r.slowT = inR ? 1 : 0;
+      if (r.x > bx + 26) r.x -= r.speed * (inR ? 0.45 : 1) * dt;
+      if (inR) { r.chill = (r.chill || 0) + dt; if (r.chill > 3) r.dead = true; }
+    }
+    for (const r of st.raiders) if (r.dead && !r.gone) { r.gone = true; boom(r.x, r.y, '#c79bff'); }
+    st.raiders = st.raiders.filter((r) => !r.gone);
+    drawB(); drawRaiders();
+  } else if (type === 'tesla') {   // lightning jumps through a crowd
+    walkIn(['barbarian', 'goblin', 'archer'], 5, 0.5);
+    for (const r of st.raiders) { r.flash = Math.max(0, r.flash - dt); if (r.x > bx + 34) r.x -= r.speed * dt; }
+    st.cd -= dt;
+    const inRange = st.raiders.filter((r) => r.x < bx + 110).sort((a, c) => a.x - c.x);
+    if (st.cd <= 0 && inRange.length) {
+      st.cd = 1;
+      const pts = [[bx, by - 10]];
+      inRange.slice(0, 1 + TYPES.tesla.chain[Math.max(1, b.lvl) - 1]).forEach((r) => { pts.push([r.x, r.y]); r.hp -= 1.4; r.flash = 0.15; });
+      st.zap = { pts, life: 0.22 };
+    }
+    for (const r of st.raiders) if (r.hp <= 0 && !r.gone) { r.gone = true; boom(r.x, r.y, '#c58bff'); }
+    st.raiders = st.raiders.filter((r) => !r.gone);
+    drawB(); drawRaiders();
+    if (st.zap && (st.zap.life -= dt) > 0) glow('#c58bff', 10, () => { for (let i = 1; i < st.zap.pts.length; i++) { const [x0, y0] = st.zap.pts[i - 1], [x1, y1] = st.zap.pts[i]; const mx = (x0 + x1) / 2 + rnd(-5, 5), my = (y0 + y1) / 2 + rnd(-5, 5); line(x0, y0, mx, my, '#f0e0ff', 1.3); line(mx, my, x1, y1, '#f0e0ff', 1.3); } });
+  } else if (type === 'medbay') {   // a damaged building next door heals back up
+    drawB();
+    st.prog = (st.prog + dt * 0.3) % 1.2;
+    const hp = Math.min(1, 0.25 + st.prog);
+    g.save(); g.translate(140, by); g.scale(0.9, 0.9); drawBuilding({ type: 'cannon', lvl: 1, x: 0, y: 0, angle: Math.PI, hp: 1 }, 0, 0, { preview: true }); g.restore();
+    rect(122, by + 26, 36, 2, 'rgba(255,255,255,0.12)'); glow(hpColor(hp), 6, () => rect(122, by + 26, 36 * hp, 2, hpColor(hp)));
+    st.cd -= dt;
+    if (st.cd <= 0 && hp < 1) { st.cd = 0.25; st.bits.push({ x: bx + 22, y: by + rnd(-10, 10), vx: 70, vy: rnd(-6, 6), life: 1.1, c: '#ff7ab8' }); }
+  } else if (type === 'lab') {   // an atom, and the current study's progress
+    drawB();
+    const cx = 140;
+    for (let i = 0; i < 3; i++) { const a = st.t * (1.4 + i * 0.4) + i * 2; g.save(); g.translate(cx, by); g.rotate((i * Math.PI) / 3); g.beginPath(); g.ellipse(0, 0, 26, 9, 0, 0, TAU); g.strokeStyle = 'rgba(143,143,255,0.6)'; g.lineWidth = 1; g.stroke(); glow('#8f8fff', 8, () => disc(Math.cos(a) * 26, Math.sin(a) * 9, 2.2, '#d0d0ff')); g.restore(); }
+    glow('#8f8fff', 8, () => disc(cx, by, 3.5, '#d0d0ff'));
+    if (S.researching) { const f = 1 - S.researching.days / S.researching.total; drawProgressRing(bx + 26, by - 20, 7, f, S.researching.days + 'd'); }
+  } else if (type === 'market') {   // gold goes in, energy comes out
+    drawB();
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 0.5; st.pops.push({ x: 104, y: rnd(14, SH - 14), life: 3, res: 'gold', fly: true, tx: bx + 4, ty: by }); st.pops.push({ x: bx + 10, y: by, life: 1.4, res: 'elixir', vx: 60, vy: rnd(-16, 16), out: true }); }
+    for (const p of st.pops) {
+      if (p.out) { p.x += p.vx * dt; p.y += p.vy * dt; }
+      if (p.fly) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
+    }
+  } else if (t.dmg) {   // defenses: raiders walk in from the right and get shot
     st.spawnCd -= dt;
     if (st.spawnCd <= 0 && st.raiders.length < 3) { st.raiders.push(raider(['barbarian', 'goblin', 'giant', 'archer'], rnd(16, 26))); st.spawnCd = rnd(0.8, 1.6); }
     const minX = bx + 30;
@@ -1998,17 +2289,6 @@ function infoScene(b, st, dt, now, SW, SH) {
       if (type === 'archer') { const a = Math.atan2(s.target.y - s.y, s.target.x - s.x); glow('#bff9ff', 4, () => line(s.x - Math.cos(a) * 6, s.y - Math.sin(a) * 6, s.x, s.y, '#bff9ff', 1)); }
       else glow(type === 'airdef' ? '#ffd23f' : '#35f0ff', 8, () => circ(s.x, s.y, type === 'mortar' ? 2.6 : 1.8, type === 'airdef' ? '#fff3b0' : '#bff9ff'));
     }
-  } else if (type === 'wall') {   // a wall line: raiders walk up, can't pass, and have to hit it
-    st.spawnCd -= dt;
-    if (st.spawnCd <= 0 && st.raiders.length < 3) { st.raiders.push(raider(['barbarian', 'giant', 'goblin'], rnd(18, 26))); st.spawnCd = rnd(1, 2); }
-    for (let i = -2; i <= 2; i++) { g.save(); g.translate(bx, by + i * T); drawBuilding({ type: 'wall', lvl: Math.max(1, b.lvl), x: 0, y: 0, id: 0, hp: 1, flash: st.recoil > 0 && i === 0 ? 1 : 0 }, 0, 0, { preview: true, join: { u: i > -2, d: i < 2 } }); g.restore(); }
-    for (const r of st.raiders) {
-      if (r.x > bx + 10) r.x -= r.speed * dt;
-      else { r.hitCd = (r.hitCd || 0) - dt; if (r.hitCd <= 0) { r.hitCd = 0.7; st.recoil = 0.1; for (let i = 0; i < 3; i++) st.bits.push({ x: bx + 4, y: r.y, vx: rnd(10, 40), vy: rnd(-30, 30), life: 0.25, c: '#fff4a0' }); r.hits = (r.hits || 0) + 1; if (r.hits > 4) r.dead = true; } }
-    }
-    for (const r of st.raiders) if (r.dead && !r.gone) { r.gone = true; boom(r.x, r.y, '#ff3b5c'); }
-    st.raiders = st.raiders.filter((r) => !r.gone);
-    drawRaiders();
   } else if (t.prod) {   // mines and pumps: the resource pops out
     drawB();
     st.cd -= dt;
@@ -2017,7 +2297,7 @@ function infoScene(b, st, dt, now, SW, SH) {
     drawB();
     st.cd -= dt;
     if (st.cd <= 0) { st.cd = 0.45; const res = t.store ? t.res : pick(['gold', 'elixir']); st.pops.push({ x: SW + 6, y: rnd(14, SH - 14), life: 3, res, fly: true }); }
-    for (const p of st.pops) if (p.fly) { const dx = bx + 8 - p.x, dy = by - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
+    for (const p of st.pops) if (p.fly) { const dx = (p.tx ?? bx + 8) - p.x, dy = (p.ty ?? by) - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
   } else if (type === 'builder') {   // a builder hammering away at a new building
     drawB();
     st.prog = (st.prog + dt * 0.25) % 1;
@@ -2042,11 +2322,11 @@ function infoScene(b, st, dt, now, SW, SH) {
   // rising resource icons and "+N" numbers
   for (const p of st.pops) {
     p.life -= dt;
-    if (p.ring) { g.globalAlpha = clamp(p.life * 2.5, 0, 1); glow('#35f0ff', 8, () => disc(p.x, p.y, 16 * (1 - p.life / 0.4) + 2, null, '#bff9ff', 1.2)); g.globalAlpha = 1; continue; }
+    if (p.ring) { const R = p.r || 16, L0 = p.r ? 0.8 : 0.4; g.globalAlpha = clamp(p.life * 2.5, 0, 1); glow(p.c || '#35f0ff', 8, () => disc(p.x, p.y, R * (1 - p.life / L0) + 2, null, p.c || '#bff9ff', 1.2)); g.globalAlpha = 1; continue; }
     if (p.vy) p.y += p.vy * dt;
     g.globalAlpha = clamp(p.life, 0, 1);
     glow(resCol(p.res), 6, () => resIcon(p.res, p.x, p.y, 4, resCol(p.res), 1.1));
-    if (!p.fly) worldText('+' + short(Math.round(t.prod[Math.max(1, b.lvl) - 1] / 10)), p.x + 9, p.y - 4, resCol(p.res), 6);
+    if (!p.fly && !p.out && t.prod) worldText('+' + short(Math.round(t.prod[Math.max(1, b.lvl) - 1] / 10)), p.x + 9, p.y - 4, resCol(p.res), 6);
     g.globalAlpha = 1;
   }
   st.pops = st.pops.filter((p) => p.life > 0);
@@ -2069,9 +2349,7 @@ function beginPlace(type, near) {
   const spot = freeSpotFor(type, near);
   if (!spot) { toast('No room left. Move something first.'); return; }
   closeModal(); deselect();
-  placing = type === 'wall'
-    ? { type, multi: true, walls: [{ x: spot.x, y: spot.y }], moveId: null }
-    : { type, x: spot.x, y: spot.y, ok: true, moveId: null };
+  placing = { type, x: spot.x, y: spot.y, ok: true, moveId: null };
   refreshUI();
 }
 // ----- move mode: drag any building to a new spot -----
@@ -2081,19 +2359,18 @@ function beginArrange() {
   placing = { arrange: true, type: 'townhall', orig: new Map(S.buildings.map((b) => [b.id, { x: b.x, y: b.y }])), sel: null, bad: null };
   refreshUI();
 }
-// ----- one Arrange button: move buildings, or pick up all walls / all buildings -----
+// ----- one Arrange button: move buildings, or pick up all buildings and place them again -----
 function showArrangeMenu() {
   if (S.phase !== 'build' || placing) return;
   const inv = (S.inventory || []).length;
   const opts = [
     ['move', 'Move buildings', 'Drag any building to a new spot'],
-    ['walls', 'Pick up all walls', 'Lay every wall out again'],
     ['all', 'Pick up all buildings', 'Place them back one by one'],
   ];
   if (inv) opts.push(['inv', `Place stored buildings (${inv})`, 'Put down what you picked up earlier']);
   popup('ARRANGE', `<div class="menu-list">${opts.map(([id, t, d]) => `<button class="menu-item" data-opt="${id}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`, [['Close', 'wood', closeModal]], 'arrange');
   $('modal').querySelectorAll('[data-opt]').forEach((bt) => {
-    bt.onclick = () => { sfx('click'); closeModal(); ({ move: beginArrange, walls: beginRearrange, all: () => beginPickup(true), inv: () => beginPickup(false) })[bt.dataset.opt](); };
+    bt.onclick = () => { sfx('click'); closeModal(); ({ move: beginArrange, all: () => beginPickup(true), inv: () => beginPickup(false) })[bt.dataset.opt](); };
   });
 }
 // ----- picking buildings up into an inventory and placing them back -----
@@ -2103,7 +2380,7 @@ function beginPickup(liftAll) {
   const backup = { buildings: S.buildings.slice(), inventory: (S.inventory || []).slice() };
   const pos = new Map([...backup.buildings, ...backup.inventory].map((b) => [b, { x: b.x, y: b.y }]));
   let inv = backup.inventory.slice();
-  if (liftAll) { inv = S.buildings.filter((b) => b.type !== 'wall').concat(inv); S.buildings = S.buildings.filter((b) => b.type === 'wall'); }
+  if (liftAll) { inv = S.buildings.concat(inv); S.buildings = []; }
   if (!inv.length) { toast('Nothing to place'); return; }
   S.inventory = [];
   // the Town Hall first, then bigger buildings
@@ -2128,59 +2405,12 @@ function finishPickup() {
   placing = null; rebuildBlocked(); save(); refreshUI(); sfx('build');
   toast(S.inventory.length ? `${S.inventory.length} building${S.inventory.length > 1 ? 's' : ''} stored for later` : 'All buildings placed');
 }
-// ----- rearranging every wall from scratch -----
-const stashCount = () => (S.wallStash || []).length;
-const wallTotal = () => countOf('wall') + stashCount();
-function beginRearrange() {
-  if (S.phase !== 'build' || placing) return;
-  const walls = S.buildings.filter((b) => b.type === 'wall');
-  if (!walls.length && !stashCount()) { toast('You have no walls yet'); return; }
-  closeModal(); deselect();
-  // lift every wall off the map; the best walls get placed first
-  const pool = walls.map((w) => ({ lvl: w.lvl, hp: w.destroyed ? 0 : w.hp })).concat(S.wallStash.map((w) => ({ ...w })));
-  pool.sort((a, b) => b.lvl - a.lvl || b.hp - a.hp);
-  S.buildings = S.buildings.filter((b) => b.type !== 'wall');
-  placing = { type: 'wall', multi: true, rearrange: true, walls: [], pool, backup: walls, stashBackup: S.wallStash.slice(), moveId: null };
-  rebuildBlocked();
-  refreshUI();
-}
 // every square being placed right now, for drawing
 function placingSpots() {
   if (!placing) return [];
   if (placing.pickup) return placing.cur ? [{ type: placing.type, x: placing.x, y: placing.y, ok: placing.ok, lvl: placing.lvl }] : [];
   if (placing.arrange) return placing.bad ? [{ type: placing.bad.type, x: placing.bad.x, y: placing.bad.y, ok: false, lvl: placing.bad.lvl }] : [];
-  if (placing.multi) {
-    // free walls (rearranged or stored) keep their level; bought ones are level 1
-    const free = placing.rearrange ? placing.pool : S.wallStash;
-    return placing.walls.map((w, i) => ({ type: 'wall', x: w.x, y: w.y, ok: true, lvl: free[i] ? free[i].lvl : 1 }));
-  }
   return [{ type: placing.type, x: placing.x, y: placing.y, ok: placing.ok, lvl: placing.lvl }];
-}
-// ----- laying many walls at once -----
-const pendingAt = (x, y) => placing.walls.findIndex((w) => w.x === x && w.y === y);
-function wallsToBuy(n) { return placing.rearrange ? 0 : Math.max(0, n - stashCount()); }
-function addPendingWall(x, y, quiet) {
-  if (x < 0 || y < 0 || x >= GRID || y >= GRID || pendingAt(x, y) >= 0 || !fits('wall', x, y)) return false;
-  const n = placing.walls.length + 1, price = priceOf('wall', 1);
-  if (placing.rearrange) {
-    if (n > placing.pool.length) { if (!quiet) toast('All your walls are placed'); return false; }
-  } else {
-    if (wallTotal() + wallsToBuy(n) > limitOf('wall')) { if (!quiet) toast(`Wall limit reached (${limitOf('wall')}). Upgrade the Town Hall for more.`); return false; }
-    if (S.gold < price[0] * wallsToBuy(n)) { if (!quiet) toast(`Not enough ${resName('gold').toLowerCase()} for more walls`); return false; }
-  }
-  placing.walls.push({ x, y });
-  return true;
-}
-function paintWallsTo(x, y) {
-  // fill every tile between the last painted tile and this one, so fast drags leave no gaps
-  let [cx, cy] = placing.paintFrom;
-  let guard = 80;
-  while ((cx !== x || cy !== y) && guard--) {
-    if (cx !== x) cx += Math.sign(x - cx); else cy += Math.sign(y - cy);
-    if (!addPendingWall(cx, cy, placing.warned) && pendingAt(cx, cy) < 0) placing.warned = true;
-  }
-  placing.paintFrom = [x, y];
-  updatePlaceTip();
 }
 function cancelPlace() {
   if (placing && placing.pickup) {
@@ -2193,13 +2423,6 @@ function cancelPlace() {
   if (placing && placing.arrange) {   // put every building back where it was
     for (const b of S.buildings) { const o = placing.orig.get(b.id); if (o) { b.x = o.x; b.y = o.y; } }
     placing = null; rebuildBlocked(); refreshUI();
-    return;
-  }
-  if (placing && placing.rearrange) {   // put every wall back where it was
-    S.buildings.push(...placing.backup);
-    S.wallStash = placing.stashBackup;
-    placing = null; rebuildBlocked(); refreshUI();
-    toast('Walls put back');
     return;
   }
   placing = null; refreshUI();
@@ -2219,28 +2442,6 @@ function confirmPlace() {
     return;
   }
   if (p.arrange) { placing = null; rebuildBlocked(); save(); refreshUI(); sfx('build'); toast('Layout saved'); return; }
-  if (p.multi && p.rearrange) {
-    // place the walls that were drawn; any left over are stored and can be placed later from the shop
-    p.walls.forEach((w, i) => { const src = p.pool[i], b = add('wall', w.x, w.y, src.lvl); if (src.hp > 0) b.hp = Math.min(src.hp, maxHp(b)); else b.hp = 1; });
-    S.wallStash = p.pool.slice(p.walls.length);
-    placing = null; rebuildBlocked(); sfx('build'); save(); refreshUI();
-    toast(S.wallStash.length ? `Walls placed. ${S.wallStash.length} stored for later (free in the shop).` : 'Walls rearranged', 2600);
-    return;
-  }
-  if (p.multi) {
-    const n = p.walls.length, price = priceOf('wall', 1), buy = wallsToBuy(n);
-    if (!n) { toast('Tap the ground to add walls'); sfx('nope'); return; }
-    if (S.gold < price[0] * buy) { toast(`Not enough ${resName('gold').toLowerCase()}`); sfx('nope'); return; }
-    S.gold -= price[0] * buy;
-    for (const w of p.walls) {
-      const st = S.wallStash.shift();   // stored walls go down first, for free
-      const b = add('wall', w.x, w.y, st ? st.lvl : 1);
-      if (st && st.hp > 0) b.hp = Math.min(st.hp, maxHp(b));
-    }
-    placing = null; rebuildBlocked(); sfx('build'); save(); refreshUI();
-    toast(`Placed ${n} wall${n > 1 ? 's' : ''}`);
-    return;
-  }
   if (!p.ok) { toast("Can't build there"); sfx('nope'); return; }
   if (p.moveId) {
     const b = byId(p.moveId); b.x = p.x; b.y = p.y;
@@ -2272,13 +2473,6 @@ function updatePlaceTip() {
       : `<div class="tip-title">${placing.inv.length} to place</div><div class="tip-help">Pick one below, or ✔ to store the rest</div>`;
   } else if (placing.arrange) {
     html = `<div class="tip-title">Move buildings</div><div class="tip-help">Drag any building</div>`;
-  } else if (placing.multi && placing.rearrange) {
-    const n = placing.walls.length, total = placing.pool.length;
-    html = `<div class="tip-title">Walls · ${n}/${total} placed</div><div class="tip-help">Tap or drag to place</div>`;
-  } else if (placing.multi) {
-    const n = placing.walls.length, price = priceOf('wall', 1), buy = wallsToBuy(n), free = n - buy;
-    html = `<div class="tip-title">${n} wall${n === 1 ? '' : 's'} · ${buy ? costHTML([price[0] * buy, 0]) : 'Free'}${free ? ` <span class="tip-free">(${free} stored)</span>` : ''}</div>
-      <div class="tip-help">Tap ground to add, tap a wall to remove. Drag from a wall to draw a line. Walls left: ${Math.max(0, limitOf('wall') - wallTotal() - buy) + Math.max(0, stashCount() - free)}</div>`;
   } else if (placing.moveId) {
     html = `<div class="tip-title">Moving ${t.name}</div><div class="tip-help">${placing.ok ? 'Drag it or tap a spot, then tap ✔' : "<span class='bad'>Can't go here: it overlaps something</span>"}</div>`;
   } else {
@@ -2315,8 +2509,8 @@ $('placeNo').onclick = cancelPlace;
 // ----- shop -----
 // ----- the Build menu: upgrades, then new buildings as rows (one section per category), then locked ones -----
 function shopEntry(type) {
-  const isWall = type === 'wall', stored = isWall ? stashCount() : 0;
-  const have = isWall ? wallTotal() : countOf(type), lim = limitOf(type);
+  const stored = 0;
+  const have = countOf(type), lim = limitOf(type);
   const maxed = have >= lim && !stored;
   const nextTh = LIMITS[type].findIndex((v) => v > have) + 1;   // 0 = never more
   return { type, stored, have, lim, maxed, nextTh, price: stored ? [0, 0, 0] : priceOf(type, 1) };
@@ -2338,7 +2532,7 @@ function openBuild(keepScroll) {
   const m = $('modal');
   const old = $('buildList'), scrollTop = keepScroll && old ? old.scrollTop : 0;
   deselect();
-  let html = upgradesHTML();
+  let html = upgradesHTML() + researchHTML();
   // buildings picked up earlier and not placed yet
   const inv = (S.inventory || []).length;
   if (inv) {
@@ -2457,8 +2651,9 @@ function showTitle() {
   const best = bestDay();
   popup('<span class="logo">CLASH</span>', `
     <div class="how">
-      <div><span data-ico="sun" data-px="18"></span><span><b>Day:</b> build and upgrade. Everything but walls takes your builders at least a day.</span></div>
-      <div><span data-ico="moon" data-px="18"></span><span><b>Night:</b> raiders attack. Your defenses fight on their own. From Town Hall 4, cast spells you brewed by day.</span></div>
+      <div><span data-ico="sun" data-px="18"></span><span><b>Day:</b> build, upgrade and research. Your builders need a day or more for each project.</span></div>
+      <div><span data-ico="moon" data-px="18"></span><span><b>Night:</b> raiders attack. Your defenses fight on their own; Decoy Beacons pull raiders where you want them.</span></div>
+      <div><span data-ico="stats" data-px="18"></span><span><b>Grow:</b> 8 Town Hall levels, a Research Lab that makes whole groups of buildings stronger, and spells from Town Hall 4.</span></div>
       <div><span data-ico="hammer" data-px="18"></span><span>Tap a building to see what it does and upgrade it. Damage costs you resources, but everything is rebuilt each morning.</span></div>
       <div><span data-ico="shield" data-px="18"></span><span>If your Town Hall falls, the game is over. How many nights can you last?</span></div>
     </div>
@@ -2476,7 +2671,7 @@ function showRaiders() {
     return `<div class="guide-row${upcoming ? ' upcoming' : ''}">
       <canvas class="guide-pic" data-unit="${type}" aria-hidden="true"></canvas>
       <div class="guide-info">
-        <div class="guide-name">${d.name} <span class="guide-when">${type === 'dragon' ? 'Nights 8, 11, 14…' : 'From night ' + d.first}</span></div>
+        <div class="guide-name">${d.name} <span class="guide-when">${type === 'dragon' ? 'Nights 10, 14, 18…' : 'From night ' + d.first}</span></div>
         <div class="guide-desc">${d.desc}</div>
         <div class="chips"><span>Health <b>${d.hp}</b></span><span>Damage <b>${dps}</b></span><span>Speed <b>${d.speed}</b></span><span>Range <b>${range}</b></span><span>Goes for <b>${d.goes}</b></span></div>
       </div></div>`;
@@ -2520,12 +2715,12 @@ function showStats() {
       ${row('Best run', fmt(Math.max(bestDay(), S.day - 1)) + ' nights')}
       ${row('Town Hall', 'Level ' + thLevel())}
       ${row('Defenses', defenses)}
-      ${row('Walls', countOf('wall') + (stashCount() ? ` (+${stashCount()} stored)` : ''))}
       ${row('Builders free', `${bl.free} / ${bl.total}`)}
       ${row(`<span data-ico="gold" data-px="16"></span>${resName('gold')}`, `${fmt(S.gold)} / ${fmt(capOf('gold'))}`)}
       ${row(`<span data-ico="elixir" data-px="16"></span>${resName('elixir')}`, `${fmt(S.elixir)} / ${fmt(capOf('elixir'))}`)}
       ${row('Earned each night', `+${fmt(r.mineGold)} ${resName('gold').toLowerCase()} · +${fmt(r.pumpElixir)} ${resName('elixir').toLowerCase()}`)}
       ${spellSlots() ? row('Spells ready', spellsStored() + ' / ' + spellSlots()) : ''}
+      ${labLevel() ? row('Research', Object.keys(RESEARCH).filter((k) => rlvl(k)).map((k) => RESEARCH[k].name + ' ' + rlvl(k)).join(' · ') || 'None yet') : ''}
     </div>
     <button class="btn mini wood guide-btn" id="statsGuide"><canvas class="ico" data-icon="sword" width="12" height="12" style="width:16px;height:16px"></canvas>Raider guide</button>
     <button class="version-link" id="statsVersion">Clash v${GAME_VERSION} · patch notes</button>`, [['Close', 'go', closeModal]], 'stats');
@@ -2651,4 +2846,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // hooks for automated tests
-window.ClashDebug = { hurtBuilding, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };
+window.ClashDebug = { hurtBuilding, researchBlock, startResearch, upgradeBlock, labLevel, RESEARCH, LIMITS, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };

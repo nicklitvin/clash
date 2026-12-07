@@ -375,3 +375,8 @@ body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0p
 .guide-desc { font-size: 14px; line-height: 1.45; color: var(--text); }
 .guide-row .chips { font-size: 12.5px; }
 .stats .guide-btn { justify-self: center; }
+
+/* research rows */
+.rep-row.busy { border-color: rgba(143, 143, 255, .6); box-shadow: 0 0 10px rgba(143, 143, 255, .25); }
+.rs-busy { font-size: 13px; font-weight: 700; color: #b8b8ff; padding: 6px 4px; white-space: nowrap; }
+.rep-pic canvas.ico { margin: auto; }

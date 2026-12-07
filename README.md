@@ -16,17 +16,28 @@ screen and works offline.
 
 ## How it works
 
-- **Day: build.** Build and upgrade. Everything except walls takes at least a
-  day and needs a free builder (one per Builder's Hut). Walls go up instantly:
-  tap or drag to lay many at once, then confirm to buy them all.
-- **Night: fight.** A wave attacks. Your defenses fight on their own.
+- **Day: build.** Build, upgrade and research. Every project takes at least a
+  day and needs a free builder (one per Builder's Hut).
+- **Night: fight.** A wave attacks. Your defenses fight on their own. Two
+  minutes after the last raider arrives, dawn breaks and the rest flee.
+- **Town Hall:** 8 levels. Each one unlocks more and higher-level buildings.
+- **Buildings:** Cannon, Archer Tower, Mortar, Rocket Tower, Frost Tower (slows
+  everything around it), Tesla Coil (chain lightning), Decoy Beacon (pulls in
+  nearby raiders), Gold Mine, Energy Pump, storages, Exchange (trade gold and
+  energy), Builder's Hut, Research Lab, Med Bay (heals nearby buildings during
+  a raid) and Spell Factory.
+- **Research Lab:** spend resources over a few days to make whole groups
+  stronger: Firepower, Optics, Plating, Efficiency, Compression and Arcana,
+  6 levels each. One study at a time; a higher-level lab unlocks more levels.
+- **Raiders:** Barbarian, Archer, Goblin, Giant, Sapper, Brute, Shaman and the
+  Dragon boss. The Raider guide explains each one.
 - After each night, a summary shows what your mines and pumps earned before
   you start the next day.
 - Every menu slides up from the bottom; swipe it down (or tap outside) to
   close it.
 - Tap any building for an info sheet: a short animation of what it does, its
   description and stats, and its upgrade button.
-- **Build** (bottom right) lists upgrades and new buildings as rows. Swipe up
+- **Build** (bottom right) lists upgrades, research and new buildings as rows. Swipe up
   on Build or Arrange to open their menus.
 - A building being upgraded keeps working at its current level until the
   upgrade finishes.
@@ -35,13 +46,13 @@ screen and works offline.
 - There is no repairing: everything is rebuilt each morning. Damage costs
   resources instead: hits on the Town Hall or a storage spill part of what it
   holds, and damaged mines and pumps earn less that night.
-- **Arrange** (bottom right): move buildings, pick up all walls, or pick up all
-  buildings and place them back from an inventory bar. Anything left unplaced
+- **Arrange** (bottom right): move buildings, or pick up all buildings and
+  place them back from an inventory bar. Anything left unplaced
   is stored and can be placed later from the Build menu.
 - You start with one builder; build more Builder's Huts to work on several
   projects at once.
-- Raiders weigh how long a wall takes them to break against walking around
-  it: Giants go round, Wall Breakers blow straight through.
+- Raiders walk around buildings, and only smash through one when there is
+  no other way.
 - **Spells (Town Hall 4):** build a Spell Factory, brew Lightning, Heal and
   Freeze by day, and cast them at night (tap a spell, then tap the map; keys
   1–3 also work).
