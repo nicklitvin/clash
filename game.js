@@ -51,11 +51,11 @@ const TYPES = {
     desc: 'A tough decoy that lures every raider that comes near it. Put it where your defenses can hit whatever it pulls in.' },
   // --- economy
   goldmine: { name: 'Gold Mine', size: 3, cat: 'resource', res: 'gold', max: 6,
-    hp: [400, 480, 560, 640, 720, 800], prod: [600, 900, 1300, 1800, 2400, 3100],
+    hp: [400, 480, 560, 640, 720, 800], prod: [800, 1200, 1700, 2300, 3000, 3800],
     cost: [[0, 150, 1], [0, 500, 1], [0, 1500, 1], [0, 4000, 2], [0, 9000, 2], [0, 18000, 3]],
     desc: 'Digs up gold every night it is working.' },
   elixir: { name: 'Elixir Collector', size: 3, cat: 'resource', res: 'elixir', max: 6,
-    hp: [400, 480, 560, 640, 720, 800], prod: [600, 900, 1300, 1800, 2400, 3100],
+    hp: [400, 480, 560, 640, 720, 800], prod: [800, 1200, 1700, 2300, 3000, 3800],
     cost: [[150, 0, 1], [500, 0, 1], [1500, 0, 1], [4000, 0, 2], [9000, 0, 2], [18000, 0, 3]],
     desc: 'Pumps elixir every night it is working.' },
   goldstore: { name: 'Gold Storage', size: 3, cat: 'resource', res: 'gold', max: 6,
@@ -145,8 +145,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.13.0';
+const GAME_VERSION = '0.13.1';
 const PATCH_NOTES = [
+  { v: '0.13.1', date: 'Dec 7, 2026', notes: [
+    'Mines and pumps produce about a third more at every level.',
+    'Raids grow a little more slowly in later nights.',
+    'The night summary no longer shows "+-" amounts.',
+  ] },
   { v: '0.13.0', date: 'Dec 7, 2026', notes: [
     'Walls are gone. Any walls you had were refunded as gold.',
     'New: Decoy Beacon. A tough decoy that pulls every raider near it, so you choose where the fight happens.',
@@ -519,7 +524,7 @@ function getField(b, range, d) {
 
 // ---------- waves ----------
 function waveFor(day) {
-  let budget = Math.round(2 + day * 1.2 + day * day * 0.12);
+  let budget = Math.round(2 + day * 1.1 + day * day * 0.08);
   const pool = [['barbarian', 6]];
   if (day >= 2) pool.push(['archer', 5]);
   if (day >= 3) pool.push(['goblin', 3]);
