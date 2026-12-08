@@ -42,7 +42,9 @@ permissions:
 jobs:
   prepare:
     name: Generate and check the Xcode project
-    runs-on: macos-latest
+    # The Intel pool: GitHub's arm64 macOS runners were too busy to pick up jobs (Dec 2026).
+    # Set the MACOS_RUNNER variable (e.g. to macos-latest) to use another runner.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 30
     outputs:
       ship: ${{ steps.plan.outputs.ship }}
@@ -134,6 +136,7 @@ jobs:
           fi
           grep -E "Copied the Clash web game|BUILD SUCCEEDED" build.log
           ls build/Build/Products/Release-iphoneos/Clash.app/web
+          xcodebuild -version
           rm build.log
 
       - name: Release notes from the patch notes in game.js

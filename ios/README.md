@@ -115,6 +115,7 @@ committed only to `ios-build`, and `main` stays clean.
 | Variable (optional) | `CAPAWESOME_CERTIFICATE` | if your certificate isn't named `App Store` |
 | Variable (optional) | `CAPAWESOME_DESTINATION` | if your destination isn't named `App Store Connect` |
 | Variable (optional) | `BUILD_NUMBER_OFFSET` | added to the build number, if you uploaded higher ones by hand |
+| Variable (optional) | `MACOS_RUNNER` | the GitHub macOS runner for the project step (default `macos-15-intel`) |
 
 Until `CAPAWESOME_TOKEN` is set, the workflow only checks that the app compiles.
 
