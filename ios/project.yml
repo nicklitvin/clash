@@ -15,6 +15,7 @@ targets:
   Clash:
     type: application
     platform: iOS
+    scheme: {}              # a shared "Clash" scheme, so command-line and cloud builds can find it
     sources:
       - path: Clash
     settings:
