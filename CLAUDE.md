@@ -6,4 +6,4 @@
 
 ## Releases
 - When a change ships, bump `GAME_VERSION` and add an entry to the top of `PATCH_NOTES` in `game.js`, bump `VERSION` in `sw.js`, and bump `MARKETING_VERSION` in `ios/project.yml` to the same version.
-- A new `MARKETING_VERSION` on `main` triggers an App Store upload through Capawesome Cloud (`.github/workflows/ios-release.yml`, setup in `ios/README.md`).
+- Every push to `main` that changes the app or the game uploads a new build to TestFlight (`.github/workflows/testflight.yml`, see `ios/README.md`).
