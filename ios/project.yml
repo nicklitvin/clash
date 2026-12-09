@@ -29,5 +29,5 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO   # the copy step reads the game files from the parent folder
     postCompileScripts:
       - name: Copy web game
-        script: bash "${PROJECT_DIR}/copy-web.sh"
+        script: cd "${PROJECT_DIR}" 2>/dev/null || true; bash ./copy-web.sh
         basedOnDependencyAnalysis: false
