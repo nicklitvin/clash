@@ -8,10 +8,8 @@
       svg: '<path d="M6 26V12l4 3V9l6-5 6 5v6l4-3v14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 26v-6h6v6" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
     { id: 'siege', name: 'Neon Siege', sub: 'Tower defense: hold the lane for 40 waves', url: url('siege.html'), col: '#ff8a3d',
       svg: '<path d="M3 24C10 24 8 8 16 8s6 16 13 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.2" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="currentColor"/>' },
-    { id: 'orbit', name: 'Orbit Hop', sub: 'One tap: leap from planet to planet', url: url('orbit.html'), col: '#c58bff',
+    { id: 'orbit', name: 'Orbit Hop', sub: 'One tap: help Blip hop from planet to planet', url: url('orbit.html'), col: '#ffb3d9',
       svg: '<circle cx="16" cy="16" r="6" fill="currentColor"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-25 16 16)"/>' },
-    { id: 'drift', name: 'Neon Drift', sub: 'One tap: flip your drift, stay on the road', url: url('drift.html'), col: '#3dffa8',
-      svg: '<path d="M10 29c0-8 12-8 12-15S14 6 14 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="17" y="10" width="7" height="11" rx="2" fill="currentColor" transform="rotate(25 20 15)"/>' },
   ];
 
   const KEY = 'clash-settings-v1';

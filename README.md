@@ -20,9 +20,8 @@ The app holds several games; switch from Clash's Settings (Switch game) or the m
 button in the others. They live in `games/`, share `games/arcade.js` (switcher,
 settings, sound, vibration, bottom sheets) and need no build step:
 
-- **Neon Siege** (`games/siege.*`): lane tower defense, 40 waves, cash from kills only.
-- **Orbit Hop** (`games/orbit.*`): one tap, hop from planet to planet.
-- **Neon Drift** (`games/drift.*`): one tap, flip your drift to stay on the road.
+- **Neon Siege** (`games/siege.*`): full-screen tower defense on a new random map each game, 40 waves, cash from kills only, tappable landmarks.
+- **Orbit Hop** (`games/orbit.*`): one tap, help Blip hop from planet to planet; star candies unlock looks.
 
 ## How it works
 

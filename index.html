@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="games/arcade.css">
 <script>
   // The app holds several games and reopens the one you played last.
-  (function () { try { var last = localStorage.getItem('arcade-last'); if (last && last !== 'clash' && /^[a-z]+$/.test(last)) location.replace('games/' + last + '.html'); } catch (e) { /* ignore */ } })();
+  (function () { try { var last = localStorage.getItem('arcade-last'); if (last === 'siege' || last === 'orbit') location.replace('games/' + last + '.html'); } catch (e) { /* ignore */ } })();
 </script>
 </head>
 <body>

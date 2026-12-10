@@ -180,8 +180,17 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.15.0';
+const GAME_VERSION = '0.16.0';
 const PATCH_NOTES = [
+  { v: '0.16.0', date: 'Dec 10, 2026', notes: [
+    'Neon Drift is gone, so the app now holds three games.',
+    'Neon Siege is now full screen, and every game is played on a new map with a different lane. Map selection is gone.',
+    'Neon Siege maps have rubble you can clear and 3 landmarks you can tap during a wave: Cryo Vent, Strike Beacon, Overcharge Pylon, Storm Spire, Gold Idol and Med Bay.',
+    'Neon Siege surprises: a supply drone sometimes flies over (tap it for a free bonus), and a Gilded Bug sometimes runs the lane and pays a fortune.',
+    'Neon Siege towers always aim at the enemy closest to your core; the First/Last/Strong/Close buttons are gone.',
+    'Neon Siege polish: animated lane, portal and core, enemies with eyes, wave and boss banners, a boss health bar, build and upgrade effects.',
+    'Orbit Hop got cute: you are Blip, the planets have sleepy faces, and star candies you collect unlock new looks.',
+  ] },
   { v: '0.15.0', date: 'Dec 9, 2026', notes: [
     'The app now holds four games. Switch between them from Settings > Switch game (or the menu button in the other games). It reopens the one you played last.',
     'New: Neon Siege, a tower defense. Hold the lane for 40 waves with 12 towers (each with two upgrade paths) against 14 kinds of enemies and 3 bosses. Cash only comes from defeating enemies, and you have 100 health.',
