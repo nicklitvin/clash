@@ -34,6 +34,7 @@ on:
       - 'manifest.webmanifest'
       - 'fonts/**'
       - 'icons/**'
+      - 'games/**'
       - '.github/workflows/testflight.yml'
   workflow_dispatch:
 

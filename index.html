@@ -17,6 +17,11 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/exo2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="games/arcade.css">
+<script>
+  // The app holds several games and reopens the one you played last.
+  (function () { try { var last = localStorage.getItem('arcade-last'); if (last && last !== 'clash' && /^[a-z]+$/.test(last)) location.replace('games/' + last + '.html'); } catch (e) { /* ignore */ } })();
+</script>
 </head>
 <body>
 <canvas id="game" aria-label="Your village"></canvas>
@@ -76,6 +81,8 @@
 <div class="modal" id="modal" hidden></div>
 <div class="toast ol" id="toast"></div>
 
+<script src="games/arcade.js" data-noaudio></script>
+<script>Arcade.enter('clash');</script>
 <script src="game.js"></script>
 <script>
   // Offline support when served over http(s). Capacitor and Electron load

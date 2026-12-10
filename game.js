@@ -180,8 +180,14 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.14.0';
+const GAME_VERSION = '0.15.0';
 const PATCH_NOTES = [
+  { v: '0.15.0', date: 'Dec 9, 2026', notes: [
+    'The app now holds four games. Switch between them from Settings > Switch game (or the menu button in the other games). It reopens the one you played last.',
+    'New: Neon Siege, a tower defense. Hold the lane for 40 waves with 12 towers (each with two upgrade paths) against 14 kinds of enemies and 3 bosses. Cash only comes from defeating enemies, and you have 100 health.',
+    'New: Orbit Hop, a one-tap game. Tap to let go of your planet and get caught by the next one.',
+    'New: Neon Drift, a one-tap game. Your car always drifts one way; tap to flip it and stay on the road.',
+  ] },
   { v: '0.14.0', date: 'Dec 9, 2026', notes: [
     'No more builders: if you have the resources, you can build or upgrade as much as you like at once. Builder\'s Huts are gone and were refunded.',
     'New buildings: Sniper Tower, Flamethrower, Laser Turret, Land Mine (a hidden trap), Generator (gold and energy), Amplifier (nearby defenses hit harder) and Shield Dome (nearby buildings take less damage).',
@@ -3114,6 +3120,7 @@ function openSettings() {
       <span class="set-text"><b>${label}</b><span>${sub}</span></span><span class="switch${settings[key] ? ' on' : ''}"><i></i></span></button>`;
   const link = (id, ico, label) => `<button class="set-row link" id="${id}"><span class="set-text"><b><span data-ico="${ico}" data-px="16"></span>${label}</b></span><span class="chev">›</span></button>`;
   popup('SETTINGS', `<div class="settings">
+      <div class="set-group">${link('setGames', 'fast', 'Switch game')}</div>
       <div class="set-group">
         ${tog('sound', 'Sound', 'Effects for shots, building and spells')}
         <div class="set-row slider-row${settings.sound ? '' : ' off'}"><span class="set-text"><b>Volume</b></span>
@@ -3139,6 +3146,7 @@ function openSettings() {
   const vol = $('volSlider');
   vol.oninput = () => { settings.volume = vol.value / 100; vol.style.setProperty('--p', vol.value + '%'); applySettings(); };
   vol.onchange = () => { saveSettings(); unlockAudio(); sfx('click'); };
+  $('setGames').onclick = () => { sfx('click'); closeModal(); if (window.Arcade) Arcade.games(); };
   $('setGuide').onclick = () => { sfx('click'); showRaiders(); };
   $('setStats').onclick = () => { sfx('click'); showStats(); };
   $('setNotes').onclick = () => { sfx('click'); showPatchNotes(); };

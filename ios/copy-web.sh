@@ -6,10 +6,11 @@ set -euo pipefail
 # matter whether Xcode passes PROJECT_DIR as an absolute or a relative path).
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web"
-mkdir -p "$DEST/fonts" "$DEST/icons"
+mkdir -p "$DEST/fonts" "$DEST/icons" "$DEST/games"
 for f in index.html style.css game.js manifest.webmanifest; do
   cp "$SRC/$f" "$DEST/$f"
 done
 cp "$SRC"/fonts/*.woff2 "$DEST/fonts/"
 cp "$SRC"/icons/*.png "$DEST/icons/"
+cp "$SRC"/games/*.html "$SRC"/games/*.js "$SRC"/games/*.css "$DEST/games/"
 echo "Copied the Clash web game into $DEST"

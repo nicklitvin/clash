@@ -1,0 +1,9 @@
+/* Shared page for the one-tap games: a full-screen canvas, a menu button and a score. */
+html, body { height: 100%; margin: 0; overflow: hidden; background: #05050d; color: #eef1ff; overscroll-behavior: none; }
+body { position: fixed; inset: 0; font: 500 15px/1.35 "Inter", system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+  touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+#c { position: fixed; inset: 0; display: block; }
+.menu-btn { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; z-index: 5; width: 42px; height: 42px; border-radius: 12px;
+  border: 1.5px solid rgba(255,255,255,.16); background: rgba(20,20,44,.8); display: grid; place-items: center; }
+body.lefty .menu-btn { left: auto; right: 10px; }

@@ -1,0 +1,54 @@
+/* Shared look for the game switcher and the bottom sheets used by every game. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Exo 2"; src: url("../fonts/exo2.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+
+.arc-backdrop {
+  position: fixed; inset: 0; z-index: 900; background: rgba(3, 3, 10, 0); transition: background .2s;
+  display: flex; align-items: flex-end; justify-content: center; touch-action: none;
+  font-family: "Inter", system-ui, sans-serif; color: #eef1ff;
+}
+.arc-backdrop.in { background: rgba(3, 3, 10, .55); }
+.arc-backdrop.clear, .arc-backdrop.clear.in { background: none; pointer-events: none; }
+.arc-backdrop.clear .arc-sheet { pointer-events: auto; }
+.arc-sheet {
+  width: 100%; max-width: 520px; max-height: 78vh; display: flex; flex-direction: column;
+  background: rgba(12, 12, 28, .97); border: 1.5px solid rgba(255, 255, 255, .14); border-bottom: 0;
+  border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .6), 0 0 22px rgba(53, 240, 255, .12);
+  transform: translateY(105%); transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box;
+}
+.arc-backdrop.in .arc-sheet { transform: none; }
+.arc-backdrop:not(.in), .arc-backdrop:not(.in) .arc-sheet { pointer-events: none; }
+.arc-grab { display: flex; justify-content: center; padding: 10px 0 4px; cursor: grab; touch-action: none; }
+.arc-grab span { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
+.arc-head { font: 800 20px/1 "Exo 2", sans-serif; letter-spacing: .06em; text-align: center; padding: 4px 16px 12px; touch-action: none; }
+.arc-body { overflow-y: auto; padding: 0 14px 16px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+
+.arc-games { display: grid; gap: 8px; }
+.arc-game {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-align: left;
+  background: #14142c; border: 1.5px solid rgba(255, 255, 255, .1); color: #eef1ff; font: inherit; cursor: pointer;
+}
+.arc-game svg { color: var(--c); filter: drop-shadow(0 0 6px var(--c)); flex: none; }
+.arc-game.here { border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.arc-gt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.arc-gt b { font: 700 16px "Exo 2", sans-serif; }
+.arc-gt span { font-size: 12.5px; color: #aab1d6; }
+.arc-game:active { transform: scale(.98); }
+
+.arc-group { margin-top: 14px; background: #14142c; border-radius: 14px; overflow: hidden; }
+.arc-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 12px 14px; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .07);
+  color: #eef1ff; font: inherit; font-size: 15px; text-align: left; box-sizing: border-box;
+}
+.arc-row:last-child { border-bottom: 0; }
+.arc-row.off { opacity: .4; pointer-events: none; }
+.arc-row input[type=range] { width: 55%; accent-color: #35f0ff; }
+.arc-row.link { cursor: pointer; }
+.arc-row.link::after { content: "›"; color: #aab1d6; font-size: 20px; }
+.arc-row.danger b { color: #ff3b5c; }
+.arc-switch { width: 44px; height: 26px; border-radius: 13px; background: #2a2a48; position: relative; flex: none; transition: background .15s; }
+.arc-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.arc-switch.on { background: #35f0ff; box-shadow: 0 0 10px rgba(53, 240, 255, .5); }
+.arc-switch.on i { transform: translateX(18px); }

@@ -14,6 +14,16 @@ npx serve .
 On a phone, open the page and use **Add to Home Screen**. It then runs full
 screen and works offline.
 
+## More games
+
+The app holds several games; switch from Clash's Settings (Switch game) or the menu
+button in the others. They live in `games/`, share `games/arcade.js` (switcher,
+settings, sound, vibration, bottom sheets) and need no build step:
+
+- **Neon Siege** (`games/siege.*`): lane tower defense, 40 waves, cash from kills only.
+- **Orbit Hop** (`games/orbit.*`): one tap, hop from planet to planet.
+- **Neon Drift** (`games/drift.*`): one tap, flip your drift to stay on the road.
+
 ## How it works
 
 - **Day: build.** Build, upgrade and research as much as you can afford. There
