@@ -117,40 +117,90 @@ b { font-weight: 700; }
 .square-tile { width: 62px; height: 62px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; }
 .wave { background: var(--panel); border: 2px solid var(--red); color: #fff; box-shadow: 0 0 12px rgba(255, 59, 92, .45); }
 .wave-num { font-family: var(--head); font-size: 22px; font-weight: 800; line-height: 1; text-shadow: 0 0 8px rgba(255, 59, 92, .8); }
-.zoom-btn { touch-action: none; }
-.zoom-btn.dragging { box-shadow: 0 0 18px rgba(53, 240, 255, .8); }
-
-/* bottom row: Fight (or raiders left) and Zoom on the left; Upgrade, Arrange and Shop on the right */
-.bottom-left, .bottom-right {
-  position: absolute; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: row; gap: 10px; align-items: flex-end;
+/* ---------- the thumb dock: one column of buttons in the bottom corner, with the zoom slider beside it ---------- */
+.dock {
+  position: absolute; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: row; align-items: flex-end; gap: 10px;
 }
-.bottom-left { left: calc(10px + env(safe-area-inset-left, 0px)); }
-.bottom-right { right: calc(10px + env(safe-area-inset-right, 0px)); }
+body.lefty .dock { right: auto; left: calc(10px + env(safe-area-inset-left, 0px)); flex-direction: row-reverse; }
+.dock-col { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.btn.square.big { width: 70px; height: 70px; border-radius: 18px; }
+.btn.square.big .sq-label { font-size: 14px; }
+.btn.research { --c: var(--violet); }
+.btn.research .sq-label { font-size: 11.5px; }
+.btn.dock-small { width: 44px; height: 44px; padding: 0; border-radius: 12px; }
+.dock .spells { flex-direction: column; }
+.sq-badge.good { background: var(--green); color: #07070f; box-shadow: 0 0 8px var(--green); }
+body.lefty .sq-badge { right: auto; left: -8px; }
+
+/* zoom slider: a vertical track, 0.5x at the bottom and 8x at the top */
+.zoom-slider {
+  --zf: .3; pointer-events: auto; touch-action: none; cursor: ns-resize;
+  width: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0;
+  background: var(--panel); border: 2px solid rgba(53, 240, 255, .5); border-radius: 20px; box-shadow: 0 0 10px rgba(53, 240, 255, .25);
+}
+.zoom-slider:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.zs-label { font-size: 11.5px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
+.zs-track { position: relative; width: 6px; height: 150px; border-radius: 3px; background: rgba(53, 240, 255, .15); }
+.zs-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--zf) * 100%); border-radius: 3px; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.zs-knob { position: absolute; left: 50%; bottom: calc(var(--zf) * 100%); width: 22px; height: 22px; transform: translate(-50%, 50%);
+  border-radius: 50%; background: var(--panel-solid); border: 2px solid var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.zoom-slider.dragging .zs-knob { background: var(--cyan); }
+
 .bottom-center {
-  position: absolute; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(calc(100vw - 20px), 400px);
 }
-/* while placing, the corner buttons are gone, so the tip and the confirm/cancel buttons sit right at the bottom */
-body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(calc(100vw - 180px), 400px); }
-.sq-badge.good { background: var(--green); color: #07070f; box-shadow: 0 0 8px var(--green); }
 
-/* inventory bar while placing picked-up buildings */
-.inv-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
-.inv-item { position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; cursor: pointer;
-  background: var(--panel); border: 2px solid var(--line); border-radius: 10px; }
-.inv-item.on { border-color: var(--cyan); box-shadow: 0 0 10px rgba(53, 240, 255, .5); }
-.inv-count { position: absolute; bottom: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
-  background: var(--cyan); color: #07070f; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+/* rows you can tap to preview */
+.rep-row.tappable, .guide-row.tappable { cursor: pointer; }
+.rep-row.tappable:hover, .guide-row.tappable:hover { border-color: rgba(53, 240, 255, .6); }
+.rep-row.tappable:active, .guide-row.tappable:active { background: #1a1a38; }
+.sheet-note { margin: 10px 16px 0 !important; font-size: 13px !important; color: var(--muted) !important; text-align: center; max-width: none !important; }
+.research-window .popup-body { justify-items: stretch; }
+.research-window .rep-list { max-height: none; }
+.raider-title { text-shadow: 0 0 10px rgba(255, 59, 92, .8) !important; }
+.raider-anim { border-color: rgba(255, 59, 92, .4) !important; }
+.obs-pic { width: 64px; height: 64px; border-radius: 12px; background: #07070f; border: 1px solid var(--line); display: grid; place-items: center; }
 
-/* Arrange menu */
-.arrange .popup-body { justify-items: stretch; }
-.menu-list { display: grid; gap: 8px; }
-.menu-item { display: grid; gap: 2px; text-align: left; padding: 10px 12px; cursor: pointer; font: inherit; color: var(--text);
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-.menu-item b { color: #fff; font-size: 15px; }
-.menu-item span { color: var(--muted); font-size: 13px; }
-.menu-item:hover, .menu-item:focus-visible { border-color: var(--cyan); box-shadow: 0 0 10px rgba(53, 240, 255, .35); outline: none; }
+/* Exchange: direction toggle, amount slider, readout */
+.exchange { display: grid; gap: 10px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.ex-dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ex-dir { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px; cursor: pointer; font: inherit; color: var(--muted);
+  background: var(--panel-solid); border: 2px solid var(--line); border-radius: 10px; }
+.ex-dir.on { color: #fff; border-color: var(--orange); box-shadow: 0 0 10px rgba(255, 138, 61, .4); }
+.ex-dir b { margin-left: 4px; font-size: 14px; }
+.ex-dir b.up { color: var(--green); }
+.ex-dir b.down { color: #ff8aa0; }
+.ex-readout { text-align: center; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; min-height: 22px; }
+.ex-note { text-align: center; font-size: 12px; color: var(--muted); }
+.ex-slider {
+  --p: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; touch-action: pan-x;
+}
+.ex-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--orange) var(--p), rgba(255, 255, 255, .12) var(--p)); }
+.ex-slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--orange) var(--p), rgba(255, 255, 255, .12) var(--p)); }
+.ex-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--panel-solid); border: 2px solid var(--orange); box-shadow: 0 0 10px var(--orange); }
+.ex-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--panel-solid); border: 2px solid var(--orange); box-shadow: 0 0 10px var(--orange); }
+
+/* Settings */
+.settings-window .popup-body { justify-items: stretch; }
+.settings { display: grid; gap: 12px; text-align: left; }
+.set-group { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; font: inherit; color: var(--text);
+  background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; width: 100%; }
+.set-group > :last-child { border-bottom: 0; }
+.set-text { display: grid; gap: 2px; }
+.set-text b { color: #fff; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.set-text span { color: var(--muted); font-size: 12.5px; }
+.slider-row { cursor: default; }
+.slider-row .ex-slider { width: 50%; margin-right: 8px; }
+.slider-row.off { opacity: .4; }
+.chev { font-size: 22px; color: var(--muted); line-height: 1; }
+.switch { flex: none; width: 44px; height: 26px; border-radius: 13px; background: rgba(255, 255, 255, .12); border: 1px solid var(--line); position: relative; transition: background .15s; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #c8c8e8; transition: left .15s; }
+.switch.on { background: color-mix(in srgb, var(--green) 45%, transparent); border-color: var(--green); }
+.switch.on i { left: 20px; background: #fff; box-shadow: 0 0 8px var(--green); }
+.new-village { justify-self: center; }
 
 /* shop: one scrolling list with sections */
 .shop-list { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
@@ -310,19 +360,20 @@ body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0p
 
 /* narrow screens */
 @media (max-width: 640px) {
-  body.placing .bottom-center { width: calc(100vw - 20px); }
-  body.placing .zoom-btn { display: none; }
-  .square-tile { width: 54px; height: 54px; }
-  .btn.square { width: 54px; height: 54px; }
-  .bottom-left, .bottom-right { gap: 7px; }
+  .square-tile { width: 56px; height: 56px; }
+  .btn.square { width: 56px; height: 56px; }
+  .btn.square.big { width: 64px; height: 64px; }
+  .dock-col { gap: 8px; }
   .ring { width: 56px; }
   .sel { max-height: 34vh; }
 }
 /* short screens (phones held sideways) */
 @media (max-height: 520px) {
-  .btn.square { width: 50px; height: 50px; }
+  .btn.square, .btn.square.big { width: 50px; height: 50px; }
   .sq-label { font-size: 11.5px; }
-  .bottom-center { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .dock-col { gap: 6px; }
+  .zs-track { height: 100px; }
+  .btn.dock-small { width: 38px; height: 38px; }
   .sel { max-height: 46vh; }
   .title-screen .window-head { padding: 10px; }
   .logo { font-size: 34px; }
@@ -359,8 +410,8 @@ body.placing .bottom-center { bottom: calc(12px + env(safe-area-inset-bottom, 0p
 .rep-row.locked { opacity: .55; }
 .info .window-head { justify-content: space-between; padding: 10px 12px 10px 18px; }
 
-/* swipe up on Build / Arrange to open their menus */
-#buildBtn, #arrangeBtn { touch-action: none; }
+/* swipe up on Build to open its menu */
+#buildBtn { touch-action: none; }
 #wave { cursor: pointer; }
 
 /* Raider guide */

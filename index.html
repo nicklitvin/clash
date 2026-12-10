@@ -45,23 +45,27 @@
     </div>
   </div>
 
-  <!-- Fight on the left; everything for building on the right -->
-  <div class="bottom-left">
-    <button class="btn war square" id="defendBtn" aria-label="Start the night"><canvas class="ico" data-icon="moon" width="12" height="12" style="width:26px;height:26px"></canvas><span class="sq-label">Fight</span></button>
-    <div class="wave square-tile" id="wave" hidden aria-live="polite"><span class="wave-num" id="waveText">0</span><span class="sq-label">Raiders</span></div>
-    <button class="btn shop square zoom-btn" id="zoomBtn" aria-label="Zoom: drag left or right" title="Drag left or right to zoom, tap to reset"><canvas class="ico" data-icon="zoom" width="12" height="12" style="width:24px;height:24px"></canvas><span class="sq-label" id="zoomLabel">Zoom</span></button>
-  </div>
-
-  <div class="bottom-right">
-    <button class="btn round wood" id="speedBtn" hidden aria-label="Game speed">x1</button>
-    <button class="btn wood square" id="arrangeBtn" hidden aria-label="Arrange: move or pick up buildings and walls" title="Move or pick up buildings and walls"><canvas class="ico" data-icon="move" width="12" height="12" style="width:24px;height:24px"></canvas><span class="sq-label">Arrange</span></button>
-    <button class="btn square shop" id="buildBtn" aria-label="Build: repairs, upgrades and new buildings"><span class="sq-badge" id="buildBadge" hidden>0</span><canvas class="ico" data-icon="hammer" width="12" height="12" style="width:26px;height:26px"></canvas><span class="sq-label" id="buildLabel">Build</span></button>
+  <!-- Every button in one column in the bottom corner (right, or left in left-hand mode), within reach of a thumb,
+       with the zoom slider right next to it -->
+  <div class="dock" id="dock">
+    <div class="zoom-slider" id="zoomSlider" role="slider" tabindex="0" aria-label="Zoom" aria-valuemin="0.5" aria-valuemax="8" title="Slide to zoom, double-tap to reset">
+      <span class="zs-label" id="zoomLabel">1x</span>
+      <div class="zs-track"><div class="zs-fill"></div><div class="zs-knob"></div></div>
+      <canvas class="ico" data-icon="zoom" width="12" height="12" style="width:18px;height:18px"></canvas>
+    </div>
+    <div class="dock-col">
+      <button class="btn wood dock-small" id="settingsBtn" aria-label="Settings" title="Settings"><canvas class="ico" data-icon="gear" width="12" height="12" style="width:20px;height:20px"></canvas></button>
+      <div class="spells" id="spellBar" hidden aria-label="Spells"></div>
+      <div class="wave square-tile" id="wave" hidden aria-live="polite"><span class="wave-num" id="waveText">0</span><span class="sq-label">Raiders</span></div>
+      <button class="btn wood square" id="speedBtn" hidden aria-label="Game speed"><canvas class="ico" data-icon="fast" width="12" height="12" style="width:22px;height:22px"></canvas><span class="sq-label" id="speedLabel">x1</span></button>
+      <button class="btn square research" id="researchBtn" aria-label="Research"><span class="sq-badge good" id="researchBadge" hidden>!</span><canvas class="ico" data-icon="atom" width="12" height="12" style="width:24px;height:24px"></canvas><span class="sq-label">Research</span></button>
+      <button class="btn war square" id="defendBtn" aria-label="Start the night"><canvas class="ico" data-icon="moon" width="12" height="12" style="width:24px;height:24px"></canvas><span class="sq-label">Fight</span></button>
+      <button class="btn square shop big" id="buildBtn" aria-label="Build: upgrades and new buildings"><span class="sq-badge" id="buildBadge" hidden>0</span><canvas class="ico" data-icon="hammer" width="12" height="12" style="width:28px;height:28px"></canvas><span class="sq-label" id="buildLabel">Build</span></button>
+    </div>
   </div>
 
   <div class="bottom-center">
-    <div class="spells" id="spellBar" hidden aria-label="Spells"></div>
     <div class="place-tip" id="placeTip" hidden></div>
-    <div class="inv-bar" id="invBar" hidden aria-label="Buildings to place"></div>
     <div class="place-bar" id="placeBar" hidden>
       <button class="btn no solid" id="placeNo" aria-label="Cancel"><canvas class="ico" data-icon="cross" width="12" height="12" style="width:24px;height:24px"></canvas></button>
       <button class="btn go solid" id="placeOk" aria-label="Confirm"><canvas class="ico" data-icon="check" width="12" height="12" style="width:26px;height:26px"></canvas></button>

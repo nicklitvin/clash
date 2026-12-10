@@ -16,56 +16,44 @@ screen and works offline.
 
 ## How it works
 
-- **Day: build.** Build, upgrade and research. Every project takes at least a
-  day and needs a free builder (one per Builder's Hut).
-- **Night: fight.** A wave attacks. Your defenses fight on their own. Two
-  minutes after the last raider arrives, dawn breaks and the rest flee.
+- **Day: build.** Build, upgrade and research as much as you can afford. There
+  are no builders: resources are the only limit. Most projects take a day or more.
+- **Night: fight.** A wave attacks and your defenses fight on their own. The
+  night ends when every raider is beaten.
 - **Town Hall:** 8 levels. Each one unlocks more and higher-level buildings.
-- **Buildings:** Cannon, Archer Tower, Mortar, Rocket Tower, Frost Tower (slows
+- **Defenses:** Cannon, Archer Tower, Mortar, Rocket Tower, Frost Tower (slows
   everything around it), Tesla Coil (chain lightning), Decoy Beacon (pulls in
-  nearby raiders), Gold Mine, Energy Pump, storages, Exchange (trade gold and
-  energy), Builder's Hut, Research Lab, Med Bay (heals nearby buildings during
-  a raid) and Spell Factory.
-- **Research Lab:** spend resources over a few days to make whole groups
-  stronger: Firepower, Optics, Plating, Efficiency, Compression and Arcana,
-  6 levels each. One study at a time; a higher-level lab unlocks more levels.
-- **Raiders:** Barbarian, Archer, Goblin, Giant, Sapper, Brute, Shaman and the
-  Dragon boss. The Raider guide explains each one.
-- After each night, a summary shows what your mines and pumps earned before
-  you start the next day.
-- Every menu slides up from the bottom; swipe it down (or tap outside) to
-  close it.
-- Tap any building for an info sheet: a short animation of what it does, its
-  description and stats, and its upgrade button.
-- **Build** (bottom right) lists upgrades, research and new buildings as rows. Swipe up
-  on Build or Arrange to open their menus.
-- A building being upgraded keeps working at its current level until the
-  upgrade finishes.
-- **Raider guide:** tap the Day/Night box (or the raider counter during a
-  fight) to read what every raider does.
-- There is no repairing: everything is rebuilt each morning. Damage costs
-  resources instead: hits on the Town Hall or a storage spill part of what it
-  holds, and damaged mines and pumps earn less that night.
-- **Arrange** (bottom right): move buildings, or pick up all buildings and
-  place them back from an inventory bar. Anything left unplaced
-  is stored and can be placed later from the Build menu.
-- You start with one builder; build more Builder's Huts to work on several
-  projects at once.
-- Raiders walk around buildings, and only smash through one when there is
-  no other way.
-- **Spells (Town Hall 4):** build a Spell Factory, brew Lightning, Heal and
-  Freeze by day, and cast them at night (tap a spell, then tap the map; keys
-  1–3 also work).
-- The Town Hall stores resources first; anything over its limit is split
-  evenly across your storages. Tap a building to see how much it holds.
-- Tap the Day/Night box for village stats; the version number and patch notes
-  are at the bottom of that window.
-- Resources are Gold (coin) and Energy (green lightning bolt).
-- Zoom with the Zoom button (press and drag left or right), the mouse wheel,
-  a pinch, a double tap on the map, or the + / − keys.
+  nearby raiders), Sniper Tower (huge range, aims at the toughest raider),
+  Flamethrower (short-range cone), Laser Turret (a beam that heats up) and
+  Land Mine (a hidden trap, re-armed every morning).
+- **Economy and support:** Gold Mine, Energy Pump, Generator (a little of both),
+  storages, Exchange, Research Lab, Med Bay (slowly heals the two most damaged
+  buildings near it), Amplifier (nearby defenses hit harder), Shield Dome
+  (nearby buildings take less damage) and Spell Factory.
+- **Obstacles:** boulders, trees, crystals and wrecks sit on the grid. Tap one to
+  pay to clear it. New trees and crystals sprout now and then.
+- **Moving:** press and hold any building, then drag it. Each building's sheet
+  also has a Move button.
+- **Controls:** every button is in one column in the bottom-right corner (Build,
+  Fight, Research, Settings; raiders left, speed and spells at night), with a
+  zoom slider (0.5x to 8x) beside it. Left-hand mode moves them to the left.
+- **Settings** (gear): sound, volume, vibration, left-hand mode, raider guide,
+  village stats, patch notes and starting a new village.
+- **Research** (its own button): Firepower, Optics, Plating, Efficiency,
+  Compression and Arcana, 6 levels each. One study at a time.
+- **Exchange:** pick a direction and slide how much to trade. Prices change
+  every day and differ in each direction.
+- **Previews:** tap a row in the Build menu to see that building's animation and
+  stats before you buy it. Tap a raider in the Raider guide, or on the map
+  during a raid, to see what it does.
+- Health bars show only during a raid. There is no repairing: everything is
+  rebuilt each morning, but hits on the Town Hall or a storage spill resources
+  and damaged mines earn less.
+- **Spells (Town Hall 4):** brew Lightning, Heal and Freeze at the Spell Factory
+  by day and cast them at night (keys 1-3 also work).
+- Every menu slides up from the bottom; swipe it down (or tap outside) to close it.
 - The moment your Town Hall falls, the game is over. The village saves itself
   every day.
-- Neon look: glowing outlines on a dark grid.
 
 ## Files
 

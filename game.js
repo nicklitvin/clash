@@ -49,6 +49,22 @@ const TYPES = {
     hp: [1200, 1700, 2300, 3000, 3800], taunt: [4, 4.5, 5, 5.5, 6],
     cost: [[400, 0, 1], [1500, 0, 1], [5000, 0, 2], [14000, 0, 2], [30000, 0, 3]],
     desc: 'A tough decoy that lures every raider that comes near it. Put it where your defenses can hit whatever it pulls in.' },
+  sniper: { name: 'Sniper Tower', size: 2, cat: 'defense', max: 5,
+    hp: [380, 460, 560, 680, 820], dmg: [70, 95, 125, 160, 200], rate: 3.2, range: 14,
+    cost: [[3000, 0, 1], [7000, 0, 2], [15000, 0, 2], [30000, 0, 3], [52000, 0, 3]],
+    desc: 'Huge range and one heavy, slow shot. Always aims at the toughest raider it can see.' },
+  flamer: { name: 'Flamethrower', size: 2, cat: 'defense', max: 5,
+    hp: [520, 640, 780, 940, 1120], dmg: [7, 9, 12, 16, 21], rate: 0.3, range: 3.6, cone: 0.7,
+    cost: [[0, 2000, 1], [0, 5000, 1], [0, 11000, 2], [0, 22000, 3], [0, 40000, 3]],
+    desc: 'Very short range, but scorches every raider in front of it several times a second.' },
+  laser: { name: 'Laser Turret', size: 2, cat: 'defense', max: 5,
+    hp: [450, 550, 670, 810, 970], dmg: [5, 7, 9, 12, 15], rate: 0.2, range: 7, ramp: 3,
+    cost: [[0, 8000, 2], [0, 15000, 2], [0, 26000, 3], [0, 42000, 3], [0, 65000, 4]],
+    desc: 'A steady beam that burns hotter the longer it stays on one raider, up to three times as hot.' },
+  landmine: { name: 'Land Mine', size: 1, cat: 'defense', max: 4, trap: true, trigger: 0.7,
+    hp: [100, 100, 100, 100], dmg: [120, 170, 230, 300], splash: 1.6,
+    cost: [[500, 0, 0], [1500, 0, 1], [4000, 0, 1], [9000, 0, 2]],
+    desc: 'Hidden in the ground: raiders walk right over it. It blows up under the first one to step close, hurting everything nearby, and is re-armed every morning.' },
   // --- economy
   goldmine: { name: 'Gold Mine', size: 3, cat: 'resource', res: 'gold', max: 6,
     hp: [400, 480, 560, 640, 720, 800], prod: [800, 1200, 1700, 2300, 3000, 3800],
@@ -66,22 +82,31 @@ const TYPES = {
     hp: [600, 800, 1000, 1300, 1600, 2000], store: [1500, 3500, 7000, 15000, 25000, 40000],
     cost: [[300, 0, 1], [1200, 0, 1], [3500, 0, 1], [8000, 0, 2], [16000, 0, 2], [30000, 0, 3]],
     desc: 'Holds elixir once the Town Hall is full. Goblins go straight for it.' },
+  generator: { name: 'Generator', size: 2, cat: 'resource', res: 'both', max: 5,
+    hp: [400, 480, 560, 640, 720], prod: [400, 650, 950, 1300, 1700],
+    cost: [[1500, 1500, 1], [3000, 3000, 1], [6000, 6000, 2], [11000, 11000, 2], [18000, 18000, 3]],
+    desc: 'Produces a little gold and a little energy every night it is working.' },
   market: { name: 'Exchange', size: 2, cat: 'special', max: 3,
     hp: [500, 600, 720], rateEx: [0.5, 0.6, 0.7],
     cost: [[1500, 0, 1], [6000, 0, 2], [18000, 0, 2]],
-    desc: 'Trade gold for energy and back. Higher levels lose less in the trade.' },
-  builder: { name: "Builder's Hut", size: 2, cat: 'other', max: 1,
-    hp: [250], cost: [[1000, 0, 1]],
-    desc: 'Each hut gives you one builder. Builders work on one project at a time.' },
+    desc: 'Trade gold for energy and back. Prices change every day, and higher levels get better prices on average.' },
   // --- advanced
   lab: { name: 'Research Lab', size: 3, cat: 'special', max: 4,
     hp: [700, 850, 1000, 1200], resCap: [2, 3, 5, 6],
     cost: [[2000, 0, 1], [8000, 0, 2], [25000, 0, 3], [60000, 0, 4]],
     desc: 'Researches upgrades for whole groups of buildings: more damage, more health, more output and more. One study at a time.' },
   medbay: { name: 'Med Bay', size: 3, cat: 'special', max: 4,
-    hp: [700, 820, 960, 1120], heal: [8, 12, 17, 23], range: 5,
+    hp: [700, 820, 960, 1120], heal: [4, 6, 8, 11], healTargets: 2, range: 5,
     cost: [[0, 8000, 2], [0, 16000, 3], [0, 30000, 3], [0, 50000, 4]],
-    desc: 'Repairs nearby buildings during a raid, a little every second. It cannot bring back buildings that are already destroyed.' },
+    desc: 'Patches up the two most damaged buildings near it during a raid, a little every second. It cannot bring back buildings that are already destroyed.' },
+  amplifier: { name: 'Amplifier', size: 2, cat: 'special', max: 4,
+    hp: [600, 720, 860, 1020], boost: [0.15, 0.2, 0.25, 0.3], range: 4.5,
+    cost: [[0, 5000, 1], [0, 12000, 2], [0, 25000, 3], [0, 45000, 3]],
+    desc: 'Defenses near it hit harder. Several Amplifiers do not stack: the strongest one counts.' },
+  dome: { name: 'Shield Dome', size: 2, cat: 'special', max: 4,
+    hp: [800, 950, 1120, 1300], shield: [0.2, 0.25, 0.3, 0.35], range: 4,
+    cost: [[4000, 0, 1], [10000, 0, 2], [22000, 0, 3], [40000, 0, 3]],
+    desc: 'Buildings near it take less damage from raiders. Several Domes do not stack: the strongest one counts.' },
   spellfactory: { name: 'Spell Factory', size: 3, cat: 'special', max: 4,
     hp: [900, 1050, 1200, 1400], slots: [2, 3, 4, 5],
     cost: [[0, 12000, 2], [0, 24000, 3], [0, 40000, 3], [0, 60000, 4]],
@@ -92,17 +117,27 @@ const LIMITS = {
   townhall: [1, 1, 1, 1, 1, 1, 1, 1],
   cannon: [1, 2, 2, 3, 3, 4, 4, 5], archer: [1, 1, 2, 2, 3, 3, 4, 4], mortar: [0, 1, 1, 2, 2, 2, 3, 3], airdef: [0, 0, 1, 1, 2, 2, 2, 3],
   frost: [0, 1, 1, 1, 2, 2, 2, 3], tesla: [0, 0, 1, 1, 2, 2, 3, 3], beacon: [1, 1, 2, 2, 2, 3, 3, 4],
-  goldmine: [1, 2, 3, 3, 4, 4, 5, 5], elixir: [1, 2, 3, 3, 4, 4, 5, 5],
+  sniper: [0, 0, 1, 1, 1, 2, 2, 2], flamer: [0, 1, 1, 2, 2, 2, 3, 3], laser: [0, 0, 0, 1, 1, 2, 2, 2], landmine: [2, 3, 4, 5, 6, 7, 8, 8],
+  goldmine: [1, 2, 3, 3, 4, 4, 5, 5], elixir: [1, 2, 3, 3, 4, 4, 5, 5], generator: [0, 1, 1, 1, 2, 2, 2, 3],
   goldstore: [0, 1, 1, 2, 2, 3, 3, 3], elixstore: [0, 1, 1, 2, 2, 3, 3, 3],
-  market: [0, 1, 1, 1, 1, 1, 1, 1], builder: [2, 2, 3, 3, 4, 4, 5, 5],
+  market: [0, 1, 1, 1, 1, 1, 1, 1],
   lab: [0, 1, 1, 1, 1, 1, 1, 1], medbay: [0, 0, 0, 1, 1, 1, 2, 2], spellfactory: [0, 0, 0, 1, 1, 1, 1, 1],
+  amplifier: [0, 0, 1, 1, 1, 2, 2, 2], dome: [0, 0, 0, 1, 1, 1, 2, 2],
 };
-const BUILDER_COSTS = [0, 750, 1500, 3000, 6000]; // price of hut #1..#5 (you start with one)
 const SHOP_TABS = [
-  ['defense', 'DEFENSE', ['cannon', 'archer', 'beacon', 'mortar', 'frost', 'airdef', 'tesla']],
-  ['resource', 'ECONOMY', ['goldmine', 'elixir', 'goldstore', 'elixstore', 'builder', 'market']],
-  ['special', 'ADVANCED', ['lab', 'medbay', 'spellfactory']],
+  ['defense', 'DEFENSE', ['cannon', 'archer', 'beacon', 'landmine', 'mortar', 'frost', 'flamer', 'sniper', 'airdef', 'tesla', 'laser']],
+  ['resource', 'ECONOMY', ['goldmine', 'elixir', 'generator', 'goldstore', 'elixstore', 'market']],
+  ['special', 'ADVANCED', ['lab', 'amplifier', 'dome', 'medbay', 'spellfactory']],
 ];
+
+// ---------- obstacles: rocks, trees and the like that sit on the grid until you pay to clear them ----------
+// cost is [gold, energy]; raiders walk over them, but you can't build on them
+const OBSTACLES = {
+  rock: { name: 'Boulder', size: 2, cost: [600, 0], col: '#9a9ab8', desc: 'A big chunk of rock. Clear it to free up the space.' },
+  tree: { name: 'Glow Tree', size: 2, cost: [0, 500], col: '#5dff9b', desc: 'An old glowing tree. New ones sprout now and then.' },
+  crystal: { name: 'Crystal', size: 1, cost: [0, 250], col: '#c58bff', desc: 'A small crystal growing out of the ground.' },
+  wreck: { name: 'Old Wreck', size: 3, cost: [1500, 0], col: '#ff8a3d', desc: 'The remains of an old machine. Expensive to haul away.' },
+};
 
 // ---------- research: the Research Lab improves whole groups of buildings, one study at a time ----------
 // per = bonus per level; res = what it costs; base = price of level 1 (later levels cost more and take longer)
@@ -145,8 +180,23 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.13.1';
+const GAME_VERSION = '0.14.0';
 const PATCH_NOTES = [
+  { v: '0.14.0', date: 'Dec 9, 2026', notes: [
+    'No more builders: if you have the resources, you can build or upgrade as much as you like at once. Builder\'s Huts are gone and were refunded.',
+    'New buildings: Sniper Tower, Flamethrower, Laser Turret, Land Mine (a hidden trap), Generator (gold and energy), Amplifier (nearby defenses hit harder) and Shield Dome (nearby buildings take less damage).',
+    'Obstacles: boulders, trees, crystals and old wrecks now sit around the village. Tap one to pay to clear it. New trees sprout now and then.',
+    'Easy moving: press and hold any building, then drag it somewhere else. The Arrange button and "pick up all buildings" are gone; any stored buildings were placed back on the map.',
+    'One-thumb controls: every button now sits in one column in the bottom corner, with a zoom slider (0.5x to 8x) right next to it.',
+    'New Settings (gear button): sound, volume, vibration and left-hand mode (moves the buttons to the left), plus the raider guide, village stats and patch notes.',
+    'Research has its own button instead of living in the Build menu.',
+    'Tap a building in the Build menu to preview it, just like tapping one on the map. Tap a raider in the Raider guide, or on the map during a raid, to see it in action.',
+    'Health bars only show during a raid.',
+    'The Exchange has a slider: choose how much to trade. Prices change every day and differ in each direction.',
+    'The Med Bay heals much less: only the two most damaged buildings near it, and more slowly.',
+    'Nights no longer run on a timer: a raid ends when every raider is beaten.',
+    'Building windows no longer have an X: swipe them down to close. Starting an upgrade no longer makes the Build menu bounce.',
+  ] },
   { v: '0.13.1', date: 'Dec 7, 2026', notes: [
     'Mines and pumps produce about a third more at every level.',
     'Raids grow a little more slowly in later nights.',
@@ -306,8 +356,9 @@ let S = null;            // persistent village state
 let units = [], shots = [], fx = [], texts = [], spawnQueue = [], flags = [];
 let raidTime = 0, raidStats = null, speed = 1;
 let buildTimer = 0, lastSpawnAt = 0;
-const DAWN = 120;   // seconds after the last raider arrives before the rest give up
+const STUCK_LIMIT = 600;   // hidden safety net only: a raid that somehow can't finish ends after 10 quiet minutes
 let selectedId = null, placing = null;  // placing: {type, x, y, moveId, ok}
+let lifted = null;        // a building being moved by press-and-hold: {b, x, y, ok}
 let fieldCache = new Map(), fieldVersion = 0;
 let blocked = new Int32Array(N * N);   // 0 free, building id otherwise
 let spellArmed = null, hover = null, spellCd = { lightning: 0, freeze: 0, heal: 0 };
@@ -316,7 +367,7 @@ let spellArmed = null, hover = null, spellCd = { lightning: 0, freeze: 0, heal: 
 function startNewVillage() {
   units = []; shots = []; fx = []; texts = []; spawnQueue = []; flags = [];
   raidTime = 0; buildTimer = 0; speed = 1;
-  selectedId = null; placing = null; spellArmed = null; hover = null;
+  selectedId = null; placing = null; spellArmed = null; hover = null; lifted = null;
   for (const k in spellCd) spellCd[k] = 0;
   canvas.classList.remove('aiming');
   stopInfoAnim();
@@ -326,14 +377,59 @@ function startNewVillage() {
   refreshUI();
 }
 function newGame() {
-  S = { day: 1, phase: 'build', gold: 1000, elixir: 1000, nextId: 1, buildings: [], over: false, spells: { lightning: 0, heal: 0, freeze: 0 }, research: {}, researching: null };
+  S = { day: 1, phase: 'build', gold: 1000, elixir: 1000, nextId: 1, buildings: [], over: false, spells: { lightning: 0, heal: 0, freeze: 0 }, research: {}, researching: null, obstacles: [] };
   add('townhall', 13, 13, 1);
   add('cannon', 9, 14, 1);
   add('archer', 18, 11, 1);
   add('goldmine', 13, 8, 1);
   add('elixir', 8, 9, 1);
-  add('builder', 19, 18, 1);
+  scatterObstacles(14);
+  rollMarket();
   save();
+}
+// ----- obstacles -----
+const obstacleSize = (o) => OBSTACLES[o.kind].size;
+function obstacleAt(tx, ty) {
+  for (const o of S.obstacles || []) { const s = obstacleSize(o); if (tx >= o.x && tx < o.x + s && ty >= o.y && ty < o.y + s) return o; }
+  return null;
+}
+// drop n obstacles on random free spots, keeping a tile of space around buildings
+function scatterObstacles(n, kinds) {
+  S.obstacles = S.obstacles || [];
+  kinds = kinds || ['rock', 'rock', 'tree', 'tree', 'tree', 'crystal', 'crystal', 'wreck'];
+  for (let i = 0, tries = 0; i < n && tries < 400; tries++) {
+    const kind = pick(kinds), s = OBSTACLES[kind].size;
+    const x = Math.floor(rnd(0, GRID - s + 1)), y = Math.floor(rnd(0, GRID - s + 1));
+    if (!areaClear(x - 1, y - 1, s + 2)) continue;
+    S.obstacles.push({ id: 'o' + (S.nextObs = (S.nextObs || 0) + 1), kind, x, y });
+    i++;
+  }
+}
+// is a square of side s at (x, y) clear of buildings and obstacles? (the grid edge doesn't count against it)
+function areaClear(x, y, side) {
+  for (const b of S.buildings) { const t = def(b).size; if (x < b.x + t && x + side > b.x && y < b.y + t && y + side > b.y) return false; }
+  for (const o of S.obstacles || []) { const t = obstacleSize(o); if (x < o.x + t && x + side > o.x && y < o.y + t && y + side > o.y) return false; }
+  return true;
+}
+function clearObstacle(o) {
+  const ob = OBSTACLES[o.kind];
+  if (S.phase !== 'build') { toast('Clear obstacles during the day'); sfx('nope'); return; }
+  if (!canAfford(ob.cost)) { toast(`Not enough ${resName(S.gold < ob.cost[0] ? 'gold' : 'elixir').toLowerCase()}`); sfx('nope'); return; }
+  S.gold -= ob.cost[0]; S.elixir -= ob.cost[1];
+  S.obstacles = S.obstacles.filter((x) => x !== o);
+  const s = ob.size; burst(o.x + s / 2, o.y + s / 2, 10 + s * 5, [ob.col, '#ffffff', '#5f5f75']);
+  sfx('build'); save(); refreshUI();
+  toast(`${ob.name} cleared`);
+}
+// ----- the Exchange's prices: new every morning, different in each direction -----
+function rollMarket() {
+  const r = () => +rnd(-0.25, 0.25).toFixed(2);
+  S.market = { day: S.day, g2e: r(), e2g: r() };   // offsets added to the Exchange's level rate
+}
+function marketRate(from, lvl) {
+  if (!S.market || S.market.day !== S.day) rollMarket();
+  const base = TYPES.market.rateEx[Math.max(1, lvl) - 1];
+  return clamp(base + (from === 'gold' ? S.market.g2e : S.market.e2g), 0.2, 1);
 }
 function add(type, x, y, lvl, cons) {
   const b = { id: S.nextId++, type, x, y, lvl, hp: 0, destroyed: false, cons: cons || null, angle: 0.6, cd: 0 };
@@ -346,17 +442,11 @@ function maxHp(b) { const t = def(b); return Math.round(t.hp[Math.max(0, b.lvl -
 const thLevel = () => (S.buildings.find((b) => b.type === 'townhall') || { lvl: 1 }).lvl;
 // a building works once it is built; while it is being upgraded it keeps working at its current level
 const active = (b) => b.lvl >= 1 && !b.destroyed;
-const countOf = (type) => S.buildings.filter((b) => b.type === type).length + (S.inventory || []).filter((b) => b.type === type).length;
+const countOf = (type) => S.buildings.filter((b) => b.type === type).length;
 const limitOf = (type) => LIMITS[type][thLevel() - 1];
 function levelCap(type) {
   if (type === 'townhall') return TYPES.townhall.max;
   return Math.min(TYPES[type].max, thLevel() + 1);
-}
-function builders() {
-  // a destroyed Builder's Hut gives no builder for the rest of the night
-  const total = S.buildings.filter((b) => b.type === 'builder' && b.lvl >= 1 && !b.destroyed).length;
-  const busy = S.buildings.filter((b) => b.cons).length;
-  return { total, busy, free: Math.max(0, total - busy) };
 }
 // storage space (Compression research adds to all of it)
 const thCap = () => Math.round(TYPES.townhall.cap[thLevel() - 1] * bonus('cap'));
@@ -391,15 +481,11 @@ function storedFrac(b) {
   return b.lvl >= 1 ? clamp(storedIn(b, res) / storeCap(b), 0, 1) : 0;
 }
 function gain(res, amount) { S[res] = clamp(S[res] + amount, 0, capOf(res)); }
-function priceOf(type, lvl) {
-  if (type === 'builder') return [BUILDER_COSTS[countOf('builder')] ?? 99999, 0, 1];
-  return TYPES[type].cost[lvl - 1];
-}
+function priceOf(type, lvl) { return TYPES[type].cost[lvl - 1]; }
 function canAfford(p) { return S.gold >= p[0] && S.elixir >= p[1]; }
 
 function save() {
   if (!S) return;
-  if (placing && (placing.arrange || placing.pickup)) return;   // mid-rearrange layouts are only saved once confirmed
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
 }
 function load() {
@@ -412,14 +498,25 @@ function load() {
     s.spells = Object.assign({ lightning: 0, heal: 0, freeze: 0 }, s.spells || {});
     // walls were removed from the game: refund them (and any stored ones) as gold
     const oldWalls = s.buildings.filter((b) => b.type === 'wall').length + (Array.isArray(s.wallStash) ? s.wallStash.length : 0);
+    // builders were removed from the game too: refund each Builder's Hut (placed or stored) as gold
+    const huts = s.buildings.filter((b) => b.type === 'builder').length + (Array.isArray(s.inventory) ? s.inventory.filter((b) => b.type === 'builder').length : 0);
     s.buildings = s.buildings.filter((b) => TYPES[b.type]);
     if (oldWalls) s.gold = (s.gold || 0) + oldWalls * 50;
+    if (huts) s.gold = (s.gold || 0) + huts * 1000;
     delete s.wallStash;
     s.research = s.research || {}; s.researching = s.researching || null;
-    s.inventory = Array.isArray(s.inventory) ? s.inventory : [];   // buildings picked up and not placed yet
     for (const b of s.buildings) b.destroyed = false;   // older saves could hold damage
-    s.inventory = s.inventory.filter((b) => TYPES[b.type]);
+    const stored = (Array.isArray(s.inventory) ? s.inventory : []).filter((b) => TYPES[b.type]);
+    delete s.inventory;   // the pick-up inventory is gone: stored buildings go back on the map below
     S = s;
+    const hadObstacles = Array.isArray(S.obstacles);
+    S.obstacles = hadObstacles ? S.obstacles.filter((o) => OBSTACLES[o.kind]) : [];
+    for (const b of stored) {
+      const spot = freeSpotFor(b.type, { x: 13, y: 13 });
+      if (spot) { b.x = spot.x; b.y = spot.y; S.buildings.push(b); }
+      else { const p = TYPES[b.type].cost[0]; S.gold += p[0]; S.elixir += p[1]; }   // no room at all: refund it
+    }
+    if (!hadObstacles) scatterObstacles(10);
     for (const b of S.buildings) b.hp = maxHp(b);   // whole again, including any Plating research bonus
     return true;
   } catch (e) { return false; }
@@ -433,7 +530,7 @@ const inField = (x, y) => x >= -MARGIN && y >= -MARGIN && x < GRID + MARGIN && y
 function rebuildBlocked() {
   blocked.fill(0);
   for (const b of S.buildings) {
-    if (b.destroyed) continue;
+    if (b.destroyed || def(b).trap) continue;   // traps lie flat: raiders walk right over them
     const s = def(b).size;
     for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) blocked[cellIndex(b.x + dx, b.y + dy)] = b.id;
   }
@@ -448,6 +545,10 @@ function fits(type, x, y, ignoreId) {
     if (b.id === ignoreId) continue;
     const t = def(b).size;
     if (x < b.x + t && x + s > b.x && y < b.y + t && y + s > b.y) return false;
+  }
+  for (const o of S.obstacles || []) {
+    const t = obstacleSize(o);
+    if (x < o.x + t && x + s > o.x && y < o.y + t && y + s > o.y) return false;
   }
   return true;
 }
@@ -620,7 +721,8 @@ function nightIncome() {
     if (!def(b).prod) continue;
     if (!active(b)) { r.idle++; continue; }
     const amount = Math.round(def(b).prod[b.lvl - 1] * bonus('prod') * clamp(b.hp / maxHp(b), 0, 1));   // damaged mines earn less; Efficiency research earns more
-    if (def(b).res === 'gold') { r.mines++; r.mineGold += amount; } else { r.pumps++; r.pumpElixir += amount; }
+    if (def(b).res === 'both') { r.mineGold += amount; r.pumpElixir += amount; }
+    else if (def(b).res === 'gold') { r.mines++; r.mineGold += amount; } else { r.pumps++; r.pumpElixir += amount; }
   }
   return r;
 }
@@ -674,10 +776,13 @@ function startBuild() {
   S.day++;
   S.phase = 'build';
   units = []; shots = []; texts = []; spawnQueue = []; flags = [];
-  for (const b of S.buildings) {   // every morning the village is whole again (no repairs needed)
+  for (const b of S.buildings) {   // every morning the village is whole again (no repairs needed), and mines are re-armed
     b.destroyed = false; b.hp = maxHp(b);
-    b.cd = 0; b.flash = 0; b.target = null; b.spillAcc = null;
+    b.cd = 0; b.flash = 0; b.target = null; b.spillAcc = null; b.spent = false; b.beamT = 0;
   }
+  rollMarket();
+  // now and then something new grows in a free spot
+  if ((S.obstacles || []).length < 18 && Math.random() < 0.35) scatterObstacles(1, ['tree', 'tree', 'crystal']);
   rebuildBlocked();
   save();
   refreshUI();
@@ -704,10 +809,9 @@ function step(dt) {
   updateFx(dt);
   if (S.phase !== 'raid') return;
   if (!spawnQueue.length && !units.length && raidTime > 3) endRaid(true);
-  else if (!spawnQueue.length && raidTime - lastSpawnAt > DAWN) {   // dawn breaks: the survivors flee
+  else if (!spawnQueue.length && raidTime - lastSpawnAt > STUCK_LIMIT) {   // safety net for a raider that got stuck somewhere
     for (const u of units) fx.push({ kind: 'ghost', x: u.x, y: u.y, t: 0, life: 0.9 });
     units = [];
-    toast('Dawn breaks: the last raiders flee');
     endRaid(true);
   }
 }
@@ -729,7 +833,8 @@ function spill(b, dmg) {
   }
 }
 function hurtBuilding(b, dmg, attacker) {
-  if (b.destroyed) return;
+  if (b.destroyed || def(b).trap) return;   // traps are in the ground: nothing hits them
+  dmg *= 1 - shieldFor(b);                  // a Shield Dome nearby soaks part of it
   b.hp -= dmg;
   b.flash = 0.12;
   if (attacker && attacker.type === 'goblin') steal(b, dmg);
@@ -760,7 +865,7 @@ function steal(b, dmg) {
 function center(b) { const s = def(b).size; return { x: b.x + s / 2, y: b.y + s / 2 }; }
 
 function chooseTarget(u) {
-  const alive = S.buildings.filter((b) => !b.destroyed);
+  const alive = S.buildings.filter((b) => !b.destroyed && !def(b).trap);
   const nonWall = alive;
   let pool = nonWall;
   if (u.d.pref === 'resource') {
@@ -875,7 +980,7 @@ function attack(u, b) {
   const d = u.d;
   if (d.bomb) {
     for (const o of S.buildings) {
-      if (o.destroyed) continue;
+      if (o.destroyed || def(o).trap) continue;
       if (distToRect(u.x, u.y, o) <= 1.2) hurtBuilding(o, d.dmg, u);   // a Sapper's blast hurts everything close by
     }
     fx.push({ kind: 'boom', x: u.x, y: u.y, r: 1.4, t: 0, life: 0.4 });
@@ -897,11 +1002,36 @@ function attack(u, b) {
 
 // a defense's reach and hit, with research bonuses (Optics: range, Firepower: damage)
 const defRange = (t) => t.range * bonus('range');
-const defDmg = (b) => def(b).dmg[b.lvl - 1] * bonus('dmg');
+const defDmg = (b) => def(b).dmg[b.lvl - 1] * bonus('dmg') * (1 + ampFor(b));
+// the strongest working aura of one kind that reaches building b (Amplifier: boost, Shield Dome: shield)
+function auraFor(b, type, key) {
+  let best = 0;
+  const c = center(b);
+  for (const o of S.buildings) {
+    if (o.type !== type || !active(o)) continue;
+    const t = def(o);
+    if (distToRect(c.x, c.y, o) <= t.range) best = Math.max(best, t[key][o.lvl - 1]);
+  }
+  return best;
+}
+const ampFor = (b) => (S.phase === 'raid' || S.phase === 'won' ? auraFor(b, 'amplifier', 'boost') : 0);
+const shieldFor = (b) => auraFor(b, 'dome', 'shield');
 function updateDefense(b, dt) {
   const t = def(b), lvl = b.lvl;
   if (b.type === 'beacon') return;   // the Decoy Beacon doesn't shoot: it pulls raiders in (see updateUnit)
-  const c = center(b), range = defRange(t);
+  const c = center(b);
+  if (t.trap) {   // Land Mine: goes off under the first raider to come close, once a night
+    if (b.spent) return;
+    if (!units.some((u) => u.hp > 0 && distToRect(u.x, u.y, b) <= t.trigger)) return;
+    b.spent = true;
+    const dmg = defDmg(b);
+    for (const u of units) if (u.hp > 0 && Math.hypot(u.x - c.x, u.y - c.y) <= t.splash) hurtUnit(u, dmg);
+    fx.push({ kind: 'boom', x: c.x, y: c.y, r: t.splash, t: 0, life: 0.45, fire: true });
+    burst(c.x, c.y, 16, ['#f8a830', '#f8e070', '#ff3b5c']);
+    sfx('boom');
+    return;
+  }
+  const range = defRange(t);
   b.cd -= dt;
   if (t.aura) {   // Frost Tower: everything in range is slowed, and takes a little damage each second
     let any = false;
@@ -919,16 +1049,18 @@ function updateDefense(b, dt) {
     const dd = Math.hypot(u.x - c.x, u.y - c.y);
     return dd <= range && (!t.minRange || dd >= t.minRange);
   })();
+  if (b.type === 'sniper' && b.cd <= 0) b.target = null;   // the Sniper re-picks the toughest raider before every shot
   if (!valid(b.target)) {
-    b.target = null; let bd = Infinity;
+    b.target = null; b.beamT = 0; let bd = Infinity;
     for (const u of units) {
       if (!valid(u)) continue;
-      const dd = Math.hypot(u.x - c.x, u.y - c.y);
+      const dd = b.type === 'sniper' ? -u.hp : Math.hypot(u.x - c.x, u.y - c.y);
       if (dd < bd) { bd = dd; b.target = u; }
     }
   }
   const u = b.target;
-  if (!u) return;
+  if (!u) { b.beamT = 0; return; }
+  if (t.ramp) b.beamT = (b.beamT || 0) + dt;
   const goal = Math.atan2(u.y - c.y, u.x - c.x);
   let da = goal - b.angle;
   while (da > Math.PI) da -= Math.PI * 2;
@@ -949,6 +1081,27 @@ function updateDefense(b, dt) {
   } else if (b.type === 'airdef') {
     shots.push({ kind: 'rocket', x: c.x, y: c.y, z: 16, target: u, dmg, speed: 9 });
     sfx('rocket');
+  } else if (b.type === 'sniper') {
+    shots.push({ kind: 'snipe', x: c.x, y: c.y, z: 12, target: u, dmg, speed: 32 });
+    b.recoil = 0.15; sfx('snipe');
+  } else if (b.type === 'flamer') {   // scorches everything in a cone in front of it
+    for (const o of units) {
+      if (o.hp <= 0) continue;
+      const dd = Math.hypot(o.x - c.x, o.y - c.y);
+      if (dd > range) continue;
+      let da2 = Math.atan2(o.y - c.y, o.x - c.x) - b.angle;
+      while (da2 > Math.PI) da2 -= TAU; while (da2 < -Math.PI) da2 += TAU;
+      if (Math.abs(da2) <= t.cone || dd < 0.8) hurtUnit(o, dmg);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = b.angle + rnd(-t.cone, t.cone) * 0.8, sp = rnd(4, 7);
+      fx.push({ kind: 'bit', x: c.x + Math.cos(b.angle) * 0.6, y: c.y + Math.sin(b.angle) * 0.6, z: 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rnd(0.25, 0.45), c: pick(['#ff8a3d', '#ffd23f', '#ff3b5c']) });
+    }
+    sfx('flame');
+  } else if (b.type === 'laser') {   // a beam that gets hotter the longer it stays on one raider
+    hurtUnit(u, dmg * Math.min(t.ramp, 1 + b.beamT * 0.6));
+    fx.push({ kind: 'beam', x: c.x, y: c.y, tx: u.x, ty: u.y, heat: Math.min(1, b.beamT / ((t.ramp - 1) / 0.6)), t: 0, life: 0.2 });
+    sfx('laser');
   } else if (b.type === 'tesla') {   // instant lightning that jumps to more raiders, a little weaker each jump
     const hit = [u], pts = [[c.x, c.y], [u.x, u.y]];
     let cur = u, d = dmg;
@@ -963,15 +1116,14 @@ function updateDefense(b, dt) {
     sfx('zap');
   }
 }
-// Med Bay: patches up damaged buildings around it during a raid (it can't bring back destroyed ones)
+// Med Bay: patches up the most damaged buildings around it during a raid (it can't bring back destroyed ones)
 function updateMedbay(b, dt) {
   const t = def(b), c = center(b), heal = t.heal[b.lvl - 1] * dt;
   b.pulse = (b.pulse || 0) - dt;
-  let any = false;
-  for (const o of S.buildings) {
-    if (o.destroyed || o.hp >= maxHp(o) || distToRect(c.x, c.y, o) > t.range) continue;
-    o.hp = Math.min(maxHp(o), o.hp + heal); any = true;
-  }
+  const hurt = S.buildings.filter((o) => !o.destroyed && !def(o).trap && o.hp < maxHp(o) && distToRect(c.x, c.y, o) <= t.range)
+    .sort((a, o) => a.hp / maxHp(a) - o.hp / maxHp(o)).slice(0, t.healTargets);
+  const any = hurt.length > 0;
+  for (const o of hurt) o.hp = Math.min(maxHp(o), o.hp + heal);
   if (any && b.pulse <= 0) { b.pulse = 1.2; fx.push({ kind: 'pulse', x: c.x, y: c.y, r: t.range, c: '#ff7ab8', t: 0, life: 0.9 }); }
 }
 // Shaman: heals raiders near it a little each second
@@ -1088,6 +1240,7 @@ function updateShots(dt) {
       s.dead = true;
       hurtUnit(u, s.dmg);
       if (s.kind === 'rocket') fx.push({ kind: 'boom', x: u.x, y: u.y, r: 0.5, t: 0, life: 0.25, air: u.z });
+      if (s.kind === 'snipe') sparks(u.x, u.y);
     } else {
       s.x += (dx / len) * v; s.y += (dy / len) * v;
       s.z += (tz - s.z) * Math.min(1, v / Math.max(len, 0.001));
@@ -1221,12 +1374,11 @@ function resIcon(key, x, y, r, col, lw) {
 const NEON = { bg: '#07070f', grid: 'rgba(80,80,200,0.12)', major: 'rgba(80,80,220,0.24)', edge: 'rgba(53,240,255,0.55)',
   th: '#ffffff', defense: '#35f0ff', builder: '#c8c8e8', special: '#ff8a3d', enemy: '#ff3b5c', dim: 'rgba(130,130,190,0.55)' };
 // buildings with a colour of their own
-const TYPE_COL = { beacon: '#ff4fd8', frost: '#9be7ff', tesla: '#c58bff', medbay: '#ff7ab8', lab: '#8f8fff', market: '#ffb13d', spellfactory: '#ff8a3d' };
+const TYPE_COL = { beacon: '#ff4fd8', frost: '#9be7ff', tesla: '#c58bff', medbay: '#ff7ab8', lab: '#8f8fff', market: '#ffb13d', spellfactory: '#ff8a3d',
+  sniper: '#7dd3ff', flamer: '#ff8a3d', laser: '#ff5fa2', landmine: '#ffd23f', generator: '#c8ff5a', amplifier: '#f5ff6b', dome: '#6bb8ff' };
 function buildingColor(b) {
   if (b.type === 'townhall') return NEON.th;
   if (TYPE_COL[b.type]) return TYPE_COL[b.type];
-  if (b.type === 'builder') return NEON.builder;
-  if (b.type === 'spellfactory') return NEON.special;
   const t = TYPES[b.type];
   if (t.cat === 'resource') return resCol(t.res);
   return NEON.defense;
@@ -1256,12 +1408,13 @@ function drawBuilding(b, cx, cy, opts) {
     g.restore(); return;
   }
   const blur = sel ? 18 : 8;
+  if (b.spent) g.globalAlpha *= 0.3;   // a Land Mine that already went off tonight
   glow(col, blur, () => {
     rrect(cx - half, cy - half, half * 2, half * 2, 3, sel ? hexA(col, 0.16) : 'rgba(255,255,255,0.025)', col, sel ? 2 : 1.2);
     buildingIcon(b, cx, cy, half, col, sel ? 1.7 : 1.4);
   });
-  // health status along the bottom of the pad
-  if (!opts.ghost && !opts.preview && b.hp != null && b.id) {
+  // health status along the bottom of the pad: only during a fight
+  if (!opts.ghost && !opts.preview && b.hp != null && b.id && S && S.phase === 'raid' && !def(b).trap) {
     const f = clamp(b.hp / maxHp(b), 0, 1), bw = half * 2 - 8, by = cy + half - 4;
     rect(cx - bw / 2, by, bw, 1.6, 'rgba(255,255,255,0.12)');
     glow(hpColor(f), 6, () => rect(cx - bw / 2, by, bw * f, 1.6, hpColor(f)));
@@ -1346,9 +1499,6 @@ function buildingIcon(b, cx, cy, half, col, lw) {
       resIcon(res, 0, 0, 5, col, L);
       break;
     }
-    case 'builder':      // a hammer
-      turned(0, 0, -Math.PI / 4, () => { line(0, 12, 0, -5, col, L); rrect(-7, -11, 14, 6, 1.5, null, col, L); });
-      break;
     case 'spellfactory': // a potion flask with a sparkle
       g.beginPath(); g.moveTo(-3, -12); g.lineTo(-3, -5); g.lineTo(-10, 9); g.quadraticCurveTo(0, 13, 10, 9); g.lineTo(3, -5); g.lineTo(3, -12); g.stroke();
       line(-5, -12, 5, -12, col, L);
@@ -1382,6 +1532,48 @@ function buildingIcon(b, cx, cy, half, col, lw) {
     case 'lab':          // an atom
       for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(0, 0, 12, 4.5, (i * Math.PI) / 3, 0, TAU); g.strokeStyle = col; g.lineWidth = L * 0.9; g.stroke(); }
       disc(0, 0, 2.6, col);
+      break;
+    case 'sniper':       // a scope's crosshair with a long barrel aimed at the target
+      disc(0, 0, 7, null, col, L);
+      line(0, -11, 0, -4, col, L * 0.8); line(0, 4, 0, 11, col, L * 0.8); line(-11, 0, -4, 0, col, L * 0.8);
+      turned(0, 0, ang, () => { line(2, 0, 16 - (b.recoil ? 3 : 0), 0, col, L * 1.3); });
+      disc(0, 0, 1.6, col);
+      break;
+    case 'flamer':       // a fuel tank with a nozzle and a flame
+      rrect(-11, -6, 10, 12, 3, null, col, L);
+      turned(0, 0, ang, () => {
+        line(-1, 0, 6, 0, col, L * 1.2);
+        poly([[6, 0], [10, -5], [15, -2], [13, 0], [15, 2], [10, 5]], null, col, L * 0.9);
+      });
+      break;
+    case 'laser':        // a crystal prism firing a beam
+      poly([[0, -10], [8, 0], [0, 10], [-8, 0]], null, col, L);
+      turned(0, 0, ang, () => { line(4, 0, 15, 0, col, L * 0.8); });
+      disc(0, 0, 2.2, col);
+      break;
+    case 'landmine':     // a flat disc with spikes
+      disc(0, 0, 9, null, col, L);
+      disc(0, 0, 3, col);
+      for (let i = 0; i < 4; i++) turned(0, 0, i * Math.PI / 2 + Math.PI / 4, () => line(9, 0, 13, 0, col, L));
+      break;
+    case 'generator': {  // a gear with gold and energy inside
+      for (let i = 0; i < 8; i++) turned(0, 0, i * Math.PI / 4, () => rrect(9, -2.5, 4, 5, 1, null, col, L * 0.8));
+      disc(0, 0, 10, null, col, L);
+      resIcon('gold', -4, 0, 3.4, resCol('gold'), L * 0.7); resIcon('elixir', 4, 0, 3.4, resCol('elixir'), L * 0.7);
+      break;
+    }
+    case 'amplifier':    // a core sending out waves to both sides
+      disc(0, 0, 3.5, col);
+      for (const r of [7, 12]) {
+        g.beginPath(); g.arc(0, 0, r, -0.7, 0.7); g.stroke();
+        g.beginPath(); g.arc(0, 0, r, Math.PI - 0.7, Math.PI + 0.7); g.stroke();
+      }
+      line(0, -13, 0, -7, col, L * 0.8); line(-2.5, -10, 2.5, -10, col, L * 0.8);   // a little "+"
+      break;
+    case 'dome':         // a shield dome over the ground
+      g.beginPath(); g.arc(0, 7, 13, Math.PI, 0); g.stroke();
+      line(-15, 7, 15, 7, col, L);
+      g.setLineDash([2, 3]); g.beginPath(); g.arc(0, 7, 7.5, Math.PI, 0); g.stroke(); g.setLineDash([]);
       break;
     case 'market':       // two arrows trading places, gold for energy
       line(-10, -5, 9, -5, col, L); poly([[9, -9], [13, -5], [9, -1]], null, col, L, true);
@@ -1448,13 +1640,19 @@ function render(now) {
   drawGroundNeon();
   for (const d of decor) disc(sx(d.x), sy(0, d.y), 0.8 + d.v, 'rgba(93,255,155,0.22)');
   const sel = selectedId && byId(selectedId);
+  for (const o of S.obstacles || []) drawObstacle(o);
   for (const p of placingSpots()) {
     const s = TYPES[p.type].size;
     sq(sx(p.x + s / 2), sy(0, p.y + s / 2), s, p.ok ? 'rgba(61,255,168,0.18)' : 'rgba(255,59,92,0.25)');
   }
-  const hi = placing && placing.arrange ? byId(placing.sel) : !placing ? sel : null;
+  const hi = !placing ? sel : null;
+  // traps first, so anything standing on them is drawn on top
   for (const b of S.buildings) {
-    if (placing && placing.moveId === b.id) continue;
+    if (!def(b).trap || (placing && placing.moveId === b.id) || (lifted && lifted.b === b)) continue;
+    drawBuildingAt(b, hi === b);
+  }
+  for (const b of S.buildings) {
+    if (def(b).trap || (placing && placing.moveId === b.id) || (lifted && lifted.b === b)) continue;
     drawBuildingAt(b, hi === b);
   }
   for (const p of placingSpots()) {
@@ -1466,10 +1664,10 @@ function render(now) {
   for (const f of flags) drawFlag(f, now);
   const order = units.slice().sort((a, b) => (a.d.air ? 1 : 0) - (b.d.air ? 1 : 0));
   for (const u of order) drawUnit(u, now);
-  if (sel && !placing) drawReach(sel.type, center(sel), sel.lvl);
-  if (placing && placing.type && !placing.arrange && !(placing.pickup && !placing.cur)) {
-    const s = TYPES[placing.type].size;
-    drawReach(placing.type, { x: placing.x + s / 2, y: placing.y + s / 2 }, placing.lvl || 1);
+  if (sel && !placing && !lifted) drawReach(sel.type, center(sel), sel.lvl);
+  for (const p of placingSpots()) {
+    const s = TYPES[p.type].size;
+    drawReach(p.type, { x: p.x + s / 2, y: p.y + s / 2 }, p.lvl || 1);
   }
   for (const s of shots) drawShot(s);
   for (const e of fx) drawFx(e);
@@ -1488,7 +1686,8 @@ function render(now) {
 function drawReach(type, c, lvl) {
   const t = TYPES[type], x = sx(c.x), y = sy(0, c.y), L = Math.max(1, lvl);
   if (type === 'beacon') { const r = t.taunt[L - 1] * T + (t.size * T) / 2; ring(x, y, r, r, 'rgba(255,79,216,0.7)', true); return; }
-  if (type === 'medbay') { const r = t.range * T + (t.size * T) / 2; ring(x, y, r, r, 'rgba(255,122,184,0.7)', true); return; }
+  if (type === 'medbay' || type === 'amplifier' || type === 'dome') { const r = t.range * T + (t.size * T) / 2; ring(x, y, r, r, hexA(TYPE_COL[type], 0.7), true); return; }
+  if (t.trap) { const r = t.splash * T; ring(x, y, r, r, 'rgba(255,210,63,0.7)', true); return; }
   if (!t.range) return;
   const r = defRange(t) * T;
   ring(x, y, r, r, type === 'frost' ? 'rgba(155,231,255,0.7)' : 'rgba(53,240,255,0.6)', true);
@@ -1499,6 +1698,26 @@ function drawBuildingAt(b, selected) {
   const cx = sx(c.x), cy = sy(0, c.y);
   if (cx < -50 || cx > W + 50 || cy < -40 || cy > H + 40) return;
   drawBuilding(b, cx, cy, { selected });
+}
+// obstacles: dim, dashed outlines so they read as scenery, not buildings
+function drawObstacle(o, cx, cy) {
+  const ob = OBSTACLES[o.kind], s = ob.size, half = (s * T) / 2 - 2;
+  if (cx == null) { cx = sx(o.x + s / 2); cy = sy(0, o.y + s / 2); }
+  if (cx < -60 || cx > W + 60 || cy < -60 || cy > H + 60) return;
+  const col = hexA(ob.col, 0.75), k = half / 21.5;
+  g.save(); g.translate(cx, cy);
+  g.setLineDash([2, 3]); rrect(-half, -half, half * 2, half * 2, 4, 'rgba(255,255,255,0.02)', hexA(ob.col, 0.3), 1); g.setLineDash([]);
+  g.scale(k, k); g.lineJoin = 'round'; g.lineCap = 'round';
+  const L = 1.3 / k;
+  glow(ob.col, 4, () => {
+    switch (o.kind) {
+      case 'rock': poly([[-14, 8], [-11, -5], [-3, -12], [8, -10], [14, -1], [12, 9]], null, col, L); line(-3, -12, 0, -2, col, L * 0.7); line(0, -2, 12, 9, col, L * 0.7); break;
+      case 'tree': disc(0, -5, 10, null, col, L); disc(-5, -7, 3, null, col, L * 0.6); line(0, 5, 0, 14, col, L); line(-5, 14, 5, 14, col, L); break;
+      case 'crystal': poly([[0, -15], [6, -3], [3, 13], [-3, 13], [-6, -3]], null, col, L); line(0, -15, 0, 13, col, L * 0.6); break;
+      case 'wreck': rrect(-14, -6, 22, 12, 2, null, col, L); disc(-9, 9, 4, null, col, L); disc(4, 9, 4, null, col, L); line(8, -6, 15, -13, col, L); line(-4, -6, -1, -12, col, L * 0.7); break;
+    }
+  });
+  g.restore();
 }
 function drawUnit(u, now) {
   const cx = sx(u.x), cy = sy(0, u.y);
@@ -1523,6 +1742,7 @@ function drawShot(s) {
     glow(c, 4, () => line(x - Math.cos(a) * 5, y - Math.sin(a) * 5, x, y, c, 1));
   } else if (s.kind === 'shell') glow('#35f0ff', 8, () => circ(x, y, 2.4, '#bff9ff'));
   else if (s.kind === 'rocket') glow('#ffd23f', 6, () => circ(x, y, 1.6, '#fff3b0'));
+  else if (s.kind === 'snipe') { const a = Math.atan2(s.target.y - s.y, s.target.x - s.x); glow('#7dd3ff', 6, () => line(x - Math.cos(a) * 9, y - Math.sin(a) * 9, x, y, '#e8f7ff', 1.4)); }
   else if (s.kind === 'fire') glow('#ff8a3d', 8, () => circ(x, y, 2.6, '#ffb070'));
 }
 function drawFx(e) {
@@ -1559,6 +1779,11 @@ function drawFx(e) {
         line(x0, y0, mx, my, '#f0e0ff', 1.3); line(mx, my, x1, y1, '#f0e0ff', 1.3);
       }
     });
+    g.globalAlpha = 1;
+  } else if (e.kind === 'beam') {   // Laser Turret: pink, turning white-hot
+    const c = mixHex('#ff5fa2', '#ffffff', e.heat || 0);
+    g.globalAlpha = 1 - k;
+    glow(c, 10, () => line(x, y, sx(e.tx), sy(0, e.ty), c, 1.2 + (e.heat || 0) * 1.2));
     g.globalAlpha = 1;
   } else if (e.kind === 'pulse') {
     const r = e.r * T * Math.min(1, k * 1.6);
@@ -1603,10 +1828,9 @@ function resize() {
   g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   g.imageSmoothingEnabled = true;
 }
-// zoom is continuous: from "the whole map fills a good part of the screen" up to 4x
-const MAX_ZOOM = 4;
-function minZoom() { return Math.max(0.3, (0.6 * Math.min(window.innerWidth, window.innerHeight)) / (N * T)); }
-function clampZoom(z) { return clamp(z, minZoom(), MAX_ZOOM); }
+// zoom is continuous, from 0.5x to 8x (1x = one tile is 16 screen pixels)
+const MIN_ZOOM = 0.5, MAX_ZOOM = 8;
+function clampZoom(z) { return clamp(z, MIN_ZOOM, MAX_ZOOM); }
 function autoScale() {
   const vw = window.innerWidth, vh = window.innerHeight;
   return clampZoom(Math.min(vw / 480, vh / 360));
@@ -1630,6 +1854,11 @@ function buildingAt(tx, ty) {
   }
   return null;
 }
+function unitAt(tx, ty) {
+  let best = null, bd = 0.9;
+  for (const u of units) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - tx, u.y - ty); if (d < bd) { bd = d; best = u; } }
+  return best;
+}
 function clampCam() {
   // keep the village on screen; when zoomed far out, the whole map just sits in the middle
   const mid = (GRID * T) / 2;
@@ -1643,25 +1872,42 @@ const pointers = new Map();
 let drag = null, pinch = null;
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic or already-ended pointer */ }
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) {
     const [p1, p2] = [...pointers.values()];
     pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), scale };
-    drag = null; return;
+    if (drag && drag.hold) clearTimeout(drag.hold);
+    lifted = null; drag = null; return;
   }
   const t = screenToTile(e.clientX, e.clientY);
-  let mode = 'pan', grab = null;
-  if (placing && placing.arrange) {
-    grab = buildingAt(t.x, t.y);
-    if (grab) { mode = 'arrange'; placing.sel = grab.id; }
-  } else if (placing && (!placing.pickup || placing.cur)) {
+  let mode = 'pan';
+  if (placing) {
     const s = TYPES[placing.type].size;
     if (t.x >= placing.x - 0.5 && t.x < placing.x + s + 0.5 && t.y >= placing.y - 0.5 && t.y < placing.y + s + 0.5) mode = 'ghost';
   }
-  drag = { mode, grab, bx: grab ? grab.x : 0, by: grab ? grab.y : 0, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false, gx: placing ? placing.x : 0, gy: placing ? placing.y : 0, tx: t.x, ty: t.y };
+  drag = { mode, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false, gx: placing ? placing.x : 0, gy: placing ? placing.y : 0, tx: t.x, ty: t.y, hold: 0 };
+  // press and hold a building (by day) to pick it up and drag it somewhere else
+  const b = !placing && !spellArmed && S.phase === 'build' ? buildingAt(t.x, t.y) : null;
+  if (b) drag.hold = setTimeout(() => liftBuilding(b), 330);
   canvas.classList.add('dragging');
 });
+function liftBuilding(b) {
+  if (!drag || drag.moved || pinch || placing || S.phase !== 'build') return;
+  drag.hold = 0; drag.mode = 'lift';
+  deselect();
+  lifted = { b, x: b.x, y: b.y, ok: true, bx: b.x, by: b.y };
+  drag.tx0 = drag.tx; drag.ty0 = drag.ty;
+  sfx('click'); buzz(12);
+}
+function dropLifted() {
+  const l = lifted; lifted = null;
+  if (!l) return;
+  if (l.x === l.b.x && l.y === l.b.y) return;
+  if (!l.ok) { toast("Can't go there: it overlaps something"); sfx('nope'); return; }
+  l.b.x = l.x; l.b.y = l.y;
+  rebuildBlocked(); save(); sfx('build');
+}
 canvas.addEventListener('pointermove', (e) => {
   hover = screenToTile(e.clientX, e.clientY);
   if (!pointers.has(e.pointerId)) return;
@@ -1675,13 +1921,12 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (!drag) return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-  if (Math.hypot(dx, dy) > 6) drag.moved = true;
-  if (drag.mode === 'arrange') {
-    const t = screenToTile(e.clientX, e.clientY), b = drag.grab, sz = def(b).size;
-    const nx = clamp(Math.round(drag.bx + (t.x - drag.tx)), 0, GRID - sz), ny = clamp(Math.round(drag.by + (t.y - drag.ty)), 0, GRID - sz);
-    if (fits(b.type, nx, ny, b.id)) { if (b.x !== nx || b.y !== ny) { b.x = nx; b.y = ny; rebuildBlocked(); } placing.bad = null; }
-    else placing.bad = { type: b.type, x: nx, y: ny, lvl: b.lvl };
-
+  if (Math.hypot(dx, dy) > 6) { drag.moved = true; if (drag.hold) { clearTimeout(drag.hold); drag.hold = 0; } }
+  if (drag.mode === 'lift' && lifted) {
+    const t = screenToTile(e.clientX, e.clientY), b = lifted.b, sz = def(b).size;
+    lifted.x = clamp(Math.round(lifted.bx + (t.x - drag.tx0)), 0, GRID - sz);
+    lifted.y = clamp(Math.round(lifted.by + (t.y - drag.ty0)), 0, GRID - sz);
+    lifted.ok = fits(b.type, lifted.x, lifted.y, b.id);
   } else if (drag.mode === 'ghost') {
     const t = screenToTile(e.clientX, e.clientY);
     placing.x = clamp(Math.round(drag.gx + (t.x - drag.tx)), 0, GRID - TYPES[placing.type].size);
@@ -1697,21 +1942,20 @@ const endPointer = (e) => {
   if (pointers.size < 2) pinch = null;
   if (!drag) return;
   const d = drag; drag = null;
+  if (d.hold) clearTimeout(d.hold);
   canvas.classList.remove('dragging');
-  if (placing && placing.arrange) placing.bad = null;
+  if (d.mode === 'lift') { if (e.type === 'pointercancel') lifted = null; else dropLifted(); return; }
   if (d.moved || e.type === 'pointercancel') return;
   // a tap; two quick taps in the same spot zoom in there (or back out when already close)
   const t = screenToTile(e.clientX, e.clientY);
   const now = performance.now();
   if (!placing && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
     lastTap.t = 0;
-    zoomAt(e.clientX, e.clientY, scale < MAX_ZOOM * 0.85 ? scale * 1.8 : autoScale());
+    zoomAt(e.clientX, e.clientY, scale < autoScale() * 2.5 ? scale * 1.8 : autoScale());
     return;
   }
   lastTap = { t: now, x: e.clientX, y: e.clientY };
   if (spellArmed && S.phase === 'raid') { castSpell(spellArmed, t.x, t.y); return; }
-  if (placing && placing.arrange) return;   // a tap just picks the building (done on press)
-  if (placing && placing.pickup && !placing.cur) return;
   if (placing) {
     const s = TYPES[placing.type].size;
     placing.x = clamp(Math.floor(t.x - s / 2 + 0.5), 0, GRID - s);
@@ -1720,8 +1964,13 @@ const endPointer = (e) => {
     updatePlaceTip();
     return;
   }
+  const u = S.phase === 'raid' ? unitAt(t.x, t.y) : null;
+  if (u) { sfx('click'); showRaiderInfo(u.type); return; }
   const b = buildingAt(t.x, t.y);
-  if (b) { select(b.id); sfx('click'); } else deselect();
+  if (b) { select(b.id); sfx('click'); return; }
+  const o = obstacleAt(t.x, t.y);
+  if (o) { sfx('click'); showObstacle(o); return; }
+  deselect();
 };
 canvas.addEventListener('pointerleave', () => { hover = null; });
 canvas.addEventListener('pointerup', endPointer);
@@ -1742,28 +1991,38 @@ window.addEventListener('keydown', (e) => {
   if ((e.key === '-' || e.key === '_') && $('modal').hidden) zoomBy(-1);
   if (S && S.phase === 'raid' && !e.repeat && $('modal').hidden) { const k = ['1', '2', '3'].indexOf(e.key); if (k >= 0) armSpell(Object.keys(SPELLS)[k]); }
 });
-function setScale(s) { scale = s; resize(); clampCam(); }
+function setScale(s) { scale = s; resize(); clampCam(); updateZoomSlider(); }
 function zoomBy(d) { zoomAt(window.innerWidth / 2, window.innerHeight / 2, scale * (d > 0 ? 1.25 : 0.8)); }
-// the zoom button: press and drag left/right to zoom out/in; a plain tap goes back to the normal zoom
-(function zoomButton() {
-  const btn = $('zoomBtn'), label = $('zoomLabel');
-  let start = null;
-  const show = () => { label.textContent = Math.round((scale / autoScale()) * 100) + '%'; };
-  btn.addEventListener('pointerdown', (e) => { btn.setPointerCapture(e.pointerId); start = { x: e.clientX, z: scale, moved: false }; btn.classList.add('dragging'); show(); });
-  btn.addEventListener('pointermove', (e) => {
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    if (Math.abs(dx) > 4) start.moved = true;
-    zoomAt(window.innerWidth / 2, window.innerHeight / 2, start.z * Math.exp(dx / 110));
-    show();
-  });
-  const end = () => {
-    if (!start) return;
-    if (!start.moved) { zoomAt(window.innerWidth / 2, window.innerHeight / 2, autoScale()); sfx('click'); }
-    start = null; btn.classList.remove('dragging');
-    setTimeout(() => { if (!start) label.textContent = 'Zoom'; }, 700);
+// the zoom slider: a vertical track from 0.5x (bottom) to 8x (top), on a log scale. Double-tap it to reset.
+const zoomFrac = (z) => Math.log(z / MIN_ZOOM) / Math.log(MAX_ZOOM / MIN_ZOOM);
+function updateZoomSlider() {
+  const el = $('zoomSlider');
+  if (!el) return;
+  const f = zoomFrac(scale);
+  el.style.setProperty('--zf', f.toFixed(4));
+  $('zoomLabel').textContent = (scale < 1 ? scale.toFixed(2).replace(/0$/, '') : scale < 10 ? scale.toFixed(1) : Math.round(scale)) + 'x';
+  el.setAttribute('aria-valuenow', scale.toFixed(2));
+}
+(function zoomSlider() {
+  const el = $('zoomSlider'), track = el.querySelector('.zs-track');
+  let active = false, lastTap = 0;
+  const set = (clientY) => {
+    const r = track.getBoundingClientRect();
+    const f = clamp(1 - (clientY - r.top) / r.height, 0, 1);
+    zoomAt(window.innerWidth / 2, window.innerHeight / 2, MIN_ZOOM * Math.pow(MAX_ZOOM / MIN_ZOOM, f));
   };
-  btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+  el.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    const now = performance.now();
+    if (now - lastTap < 320) { lastTap = 0; zoomAt(window.innerWidth / 2, window.innerHeight / 2, autoScale()); sfx('click'); return; }
+    lastTap = now;
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+    active = true; el.classList.add('dragging'); set(e.clientY);
+  });
+  el.addEventListener('pointermove', (e) => { if (active) set(e.clientY); });
+  const end = () => { active = false; el.classList.remove('dragging'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') zoomBy(1); if (e.key === 'ArrowDown') zoomBy(-1); });
 })();
 
 /* =====================================================================
@@ -1771,7 +2030,7 @@ function zoomBy(d) { zoomAt(window.innerWidth / 2, window.innerHeight / 2, scale
    ===================================================================== */
 // HUD icons: small neon line drawings on a 24x24 grid (drawn at 2x for sharpness)
 const ICON_COL = { sword: '#ff3b5c', sun: '#ffd23f', moon: '#c8c8ff', hammer: '#e0e0ff', shop: '#35f0ff', shield: '#35f0ff',
-  clock: '#e0e0ff', wall: '#7d7dff', move: '#c8c8ff', zoom: '#35f0ff', check: '#07070f', cross: '#07070f', bolt: '#a8e0ff', snow: '#7cd8f8', heart: '#3dffa8', stats: '#35f0ff' };
+  clock: '#e0e0ff', wall: '#7d7dff', move: '#c8c8ff', zoom: '#35f0ff', check: '#07070f', cross: '#07070f', bolt: '#a8e0ff', snow: '#7cd8f8', heart: '#3dffa8', stats: '#35f0ff', gear: '#c8c8e8', atom: '#8f8fff', fast: '#c8c8ff' };
 function drawIcon(c, name) {
   c.width = 48; c.height = 48; c.dataset.icon = name;
   const prev = g; g = c.getContext('2d'); g.scale(2, 2);
@@ -1797,6 +2056,9 @@ function drawIcon(c, name) {
       case 'check': poly([[5, 12], [10, 17], [19, 6]], null, col, 2.6, true); break;
       case 'cross': line(6, 6, 18, 18, col, 2.6); line(18, 6, 6, 18, col, 2.6); break;
       case 'stats': line(5, 19, 19, 19, col, L); line(7, 19, 7, 12, col, 2.6); line(12, 19, 12, 6, col, 2.6); line(17, 19, 17, 10, col, 2.6); break;
+      case 'gear': for (let i = 0; i < 8; i++) turned(12, 12, i * Math.PI / 4, () => line(6.5, 0, 9.5, 0, col, 2.6)); disc(12, 12, 6.5, null, col, L); disc(12, 12, 2.4, null, col, L); break;
+      case 'atom': for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(12, 12, 9.5, 3.6, (i * Math.PI) / 3, 0, TAU); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); } disc(12, 12, 2, col); break;
+      case 'fast': poly([[4, 6], [11, 12], [4, 18]], null, col, L); poly([[12, 6], [19, 12], [12, 18]], null, col, L); break;
     }
   });
   g = prev;
@@ -1835,8 +2097,8 @@ function refreshUI() {
   document.body.classList.toggle('night', !building);
   drawIcon($('phaseIcon'), building ? 'sun' : 'moon');
   $('phaseTitle').textContent = (building ? 'DAY ' : 'NIGHT ') + S.day;
-  const bl = builders();
-  $('phaseSub').innerHTML = building ? `<span data-ico="hammer" data-px="14"></span>Builders ${bl.free}/${bl.total}` : `<span data-ico="shield" data-px="14"></span>Defend!`;
+  const busy = S.buildings.filter((b) => b.cons).length;
+  $('phaseSub').innerHTML = building ? `<span data-ico="hammer" data-px="14"></span>${busy ? `${busy} in progress` : 'Town Hall ' + thLevel()}` : `<span data-ico="shield" data-px="14"></span>Defend!`;
   hydrateCosts($('phaseSub'));
   for (const res of ['gold', 'elixir']) {
     const cap = capOf(res);
@@ -1844,13 +2106,15 @@ function refreshUI() {
     $(res + 'Cap').textContent = 'Max ' + fmt(cap);
     $(res + 'Fill').style.width = clamp((S[res] / cap) * 100, 0, 100) + '%';
   }
-  $('arrangeBtn').hidden = !building || !!placing;
   document.body.classList.toggle('placing', !!placing);
-  $('defendBtn').hidden = !building || !!placing;
+  $('dock').hidden = !!placing;
+  $('defendBtn').hidden = !building;
   $('defendBtn').title = `Start night ${S.day}: the raid begins`;
+  $('researchBtn').hidden = !building;
+  $('researchBadge').hidden = !(labLevel() && !S.researching && Object.keys(RESEARCH).some((k) => !researchBlock(k)));
   $('wave').hidden = S.phase !== 'raid';
   $('speedBtn').hidden = S.phase !== 'raid';
-  $('speedBtn').textContent = 'x' + speed;
+  $('speedLabel').textContent = 'x' + speed;
   $('placeBar').hidden = !placing;
   updatePlaceTip();
   updateBuildBtn();
@@ -1930,7 +2194,27 @@ function startResearch(key) {
   toast(`Researching ${RESEARCH[key].name}: ${daysLabel(p[2])}`);
   sfx('build'); save(); refreshUI();
   if (selectedId) renderSel(true);
-  if ($('buildList')) openBuild(true);
+  if ($('researchList')) openResearch();
+}
+// the Research button: its own sheet, refreshed in place (no slide-out and back in)
+function openResearch() {
+  if (S.phase !== 'build') return;
+  const body = labLevel()
+    ? researchHTML().replace('<div class="shop-section">RESEARCH</div>', '')
+      + `<p class="sheet-note">${S.researching ? `Studying ${RESEARCH[S.researching.key].name}: ${daysLabel(S.researching.days)} left.` : 'The lab is idle. Pick something to study.'} One study at a time.</p>`
+    : `<p class="sheet-note">Research makes whole groups of buildings stronger. Build a Research Lab first${limitOf('lab') ? '' : ' (it unlocks at Town Hall 2)'}.</p>
+       <div class="rep-list">${newRowHTML(shopEntry('lab'))}</div>`;
+  const list = $('researchList');
+  if (list) { list.innerHTML = body; hydrateCosts(list); wireBuildRows(list); return; }
+  deselect();
+  const m = $('modal');
+  m.innerHTML = `<div class="window popup research-window" role="dialog" aria-label="Research">
+    <div class="window-head"><div class="window-title">RESEARCH</div></div>
+    <div class="popup-body sheet-scroll" id="researchList">${body}</div></div>`;
+  m.hidden = false;
+  const l2 = $('researchList');
+  hydrateCosts(l2); wireBuildRows(l2);
+  makeSheet(m.querySelector('.window'), closeModal);
 }
 // one row per research track: current bonus, the next level's bonus, and the price
 function researchHTML() {
@@ -1948,22 +2232,55 @@ function researchHTML() {
   }).join('');
   return `<div class="shop-section">RESEARCH</div><div class="rep-list">${rows}</div>`;
 }
-// ----- Exchange: trade gold for energy and back -----
-function exchangeHTML(b) {
-  const rate = TYPES.market.rateEx[b.lvl - 1], amt = 1000;
-  const row = (from, to) => {
-    const get = Math.floor(amt * rate), why = S.phase !== 'build' ? 'Trade during the day' : S[from] < amt ? `Not enough ${resName(from).toLowerCase()}` : S[to] >= capOf(to) ? `No room for more ${resName(to).toLowerCase()}` : '';
-    return `<div class="rep-row"><span class="rep-pic" data-ico="${to}" data-px="26"></span>
-      <div class="rep-info"><div class="rep-name">${fmt(amt)} ${resName(from)} → ${fmt(get)} ${resName(to)}</div><div class="rep-hp">${Math.round(rate * 100)}% rate</div></div>
-      <button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : `data-trade="${from}"`}>Trade</button></div>`;
-  };
-  return `<div class="rep-list">${row('gold', 'elixir')}${row('elixir', 'gold')}</div>`;
+// ----- Exchange: pick a direction, slide how much to give, see what you get -----
+let exFrom = 'gold', exPct = 0.5;   // remembered while the game runs
+function exchangeMax(b, from) {
+  const to = from === 'gold' ? 'elixir' : 'gold', rate = marketRate(from, b.lvl);
+  const room = Math.max(0, capOf(to) - S[to]);
+  return Math.floor(Math.min(S[from], room / rate));
 }
-function trade(b, from) {
-  const to = from === 'gold' ? 'elixir' : 'gold', amt = 1000, rate = TYPES.market.rateEx[b.lvl - 1];
-  if (S[from] < amt) { toast(`Not enough ${resName(from).toLowerCase()}`); sfx('nope'); return; }
-  S[from] -= amt; gain(to, Math.floor(amt * rate));
-  sfx('build'); save(); refreshUI(); renderSel(true);
+function exchangeHTML(b) {
+  const dirBtn = (from) => {
+    const to = from === 'gold' ? 'elixir' : 'gold', r = marketRate(from, b.lvl);
+    const good = r >= TYPES.market.rateEx[b.lvl - 1];
+    return `<button class="ex-dir${exFrom === from ? ' on' : ''}" data-exdir="${from}"><span data-ico="${from}" data-px="16"></span>→<span data-ico="${to}" data-px="16"></span>
+      <b class="${good ? 'up' : 'down'}">${Math.round(r * 100)}%</b></button>`;
+  };
+  return `<div class="exchange">
+    <div class="ex-dirs">${dirBtn('gold')}${dirBtn('elixir')}</div>
+    <input type="range" class="ex-slider" id="exSlider" min="0" max="1000" step="1" value="${Math.round(exPct * 1000)}" aria-label="How much to trade">
+    <div class="ex-readout" id="exReadout"></div>
+    <button class="btn go ex-go" id="exGo">Trade</button>
+    <div class="ex-note">Today's prices. They change every morning.</div>
+  </div>`;
+}
+function wireExchange(b, root) {
+  const slider = root.querySelector('#exSlider');
+  if (!slider) return;
+  const amounts = () => {
+    const max = exchangeMax(b, exFrom), give = Math.floor((max * slider.value) / 1000 / 10) * 10 || (slider.value > 0 ? Math.min(max, 10) : 0);
+    return { max, give: Math.min(give, max), get: Math.floor(Math.min(give, max) * marketRate(exFrom, b.lvl)) };
+  };
+  const show = () => {
+    const a = amounts(), to = exFrom === 'gold' ? 'elixir' : 'gold';
+    const out = $('exReadout');
+    out.innerHTML = a.max <= 0 ? `<span class="bad">${S[exFrom] < 1 ? `No ${resName(exFrom).toLowerCase()} to trade` : `No room for more ${resName(to).toLowerCase()}`}</span>`
+      : `Give <span class="cost" data-cost="${exFrom}">${fmt(a.give)}</span> → get <span class="cost" data-cost="${to}">${fmt(a.get)}</span>`;
+    hydrateCosts(out);
+    $('exGo').classList.toggle('is-disabled', a.give <= 0 || S.phase !== 'build');
+    slider.style.setProperty('--p', slider.value / 10 + '%');
+  };
+  slider.oninput = () => { exPct = slider.value / 1000; show(); };
+  root.querySelectorAll('[data-exdir]').forEach((bt) => { bt.onclick = () => { sfx('click'); exFrom = bt.dataset.exdir; renderSel(true); }; });
+  $('exGo').onclick = () => {
+    const a = amounts(), to = exFrom === 'gold' ? 'elixir' : 'gold';
+    if (S.phase !== 'build') { toast('Trade during the day'); sfx('nope'); return; }
+    if (a.give <= 0) { toast(a.max <= 0 ? 'Nothing to trade right now' : 'Slide to choose how much to trade'); sfx('nope'); return; }
+    S[exFrom] -= a.give; gain(to, a.get);
+    toast(`Traded ${fmt(a.give)} ${resName(exFrom).toLowerCase()} for ${fmt(a.get)} ${resName(to).toLowerCase()}`);
+    sfx('build'); save(); refreshUI(); renderSel(true);
+  };
+  show();
 }
 
 // ----- the Build menu's upgrade rows -----
@@ -1982,13 +2299,16 @@ function upgradesHTML() {
   return rows.length ? `<div class="shop-section">UPGRADES</div><div class="rep-list">${rows.join('')}</div>` : '';
 }
 function wireBuildRows(root) {
+  const back = $('buildList') ? () => openBuild() : $('researchList') ? openResearch : null;   // where swiping a preview away returns to
   root.querySelectorAll('.rep-row[data-id] .rep-pic').forEach((pic) => pic.appendChild(buildingThumb(byId(+pic.parentNode.dataset.id), 36)));
   root.querySelectorAll('.rep-row[data-type] .rep-pic').forEach((pic) => pic.appendChild(buildingThumb({ type: pic.parentNode.dataset.type, lvl: 1, x: 0, y: 0, angle: -0.5 }, 36)));
-  root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
-  root.querySelectorAll('[data-up]').forEach((bt) => { bt.onclick = () => { upgrade(byId(+bt.dataset.up)); openBuild(true); }; });
-  root.querySelectorAll('[data-new]').forEach((bt) => { bt.onclick = () => { sfx('click'); beginPlace(bt.dataset.new); }; });
-  root.querySelectorAll('[data-research]').forEach((bt) => { bt.onclick = () => startResearch(bt.dataset.research); });
-  root.querySelectorAll('[data-stored]').forEach((bt) => { bt.onclick = () => { sfx('click'); closeModal(); beginPickup(false); }; });
+  root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = (e) => { e.stopPropagation(); toast(bt.dataset.why); sfx('nope'); }; });
+  root.querySelectorAll('[data-up]').forEach((bt) => { bt.onclick = (e) => { e.stopPropagation(); upgrade(byId(+bt.dataset.up)); if ($('buildList')) openBuild(true); }; });
+  root.querySelectorAll('[data-new]').forEach((bt) => { bt.onclick = (e) => { e.stopPropagation(); sfx('click'); beginPlace(bt.dataset.new); }; });
+  root.querySelectorAll('[data-research]').forEach((bt) => { bt.onclick = (e) => { e.stopPropagation(); startResearch(bt.dataset.research); }; });
+  // tap anywhere else on a row to preview it: a new building's info sheet, or the real building's
+  root.querySelectorAll('.rep-row[data-type]').forEach((row) => { row.classList.add('tappable'); row.onclick = () => { sfx('click'); showTypePreview(row.dataset.type, back); }; });
+  root.querySelectorAll('.rep-row[data-id]').forEach((row) => { row.classList.add('tappable'); row.onclick = () => { sfx('click'); select(+row.dataset.id, back); }; });
 }
 // the Build button: by day only. Its green badge counts upgrades you can start right now.
 function updateBuildBtn() {
@@ -2002,11 +2322,11 @@ function updateBuildBtn() {
 }
 
 // ----- building info: tap a building for a sheet with a little animation of what it does, its description and stats -----
-let selKey = '';
-function select(id) { selectedId = id; selKey = ''; renderSel(true); }
+let selKey = '', selBack = null;   // selBack: what swiping the sheet away goes back to (the Build menu, say)
+function select(id, back) { selectedId = id; selKey = ''; selBack = back || null; renderSel(true); }
 function deselect() {
   const wasOpen = !!$('infoSheet');
-  selectedId = null; selKey = '';
+  selectedId = null; selKey = ''; selBack = null;
   stopInfoAnim();
   if (wasOpen) closeModal();
 }
@@ -2030,10 +2350,36 @@ function upgradeBlock(b) {
   if (next > levelCap(b.type)) return `Needs Town Hall ${next - 1}`;
   if (S.phase !== 'build') return 'Upgrades start during the day';
   if (!canAfford(p)) return `Not enough ${resName(S.gold < p[0] ? 'gold' : 'elixir').toLowerCase()}`;
-  if (p[2] > 0 && builders().free <= 0) return 'All builders are busy';
   return '';
 }
 // the part of the info sheet that changes: gauges, brewing and buttons
+// a building type's stat gauges at level L (with the next level's values when `next` is given). Used by the
+// info sheet of a real building and by the preview of a new one, so both always show the same stats.
+function statRings(type, L, next) {
+  const t = TYPES[type], col = buildingColor({ type }), rings = [];
+  const nx = (arr) => (next && arr ? arr[next - 1] : null);
+  const dB = bonus('dmg');
+  if (t.dmg) {
+    rings.push(ringHTML('', t.dmg[L - 1] / t.dmg[t.max - 1], col, Math.round(t.dmg[L - 1] * dB), t.aura || t.ramp ? 'Damage/tick' : t.trap ? 'Blast' : 'Damage', nx(t.dmg) && Math.round(nx(t.dmg) * dB)));
+    if (t.trap) rings.push(ringHTML('', t.splash / 3, col, t.splash, 'Blast size'));
+    else rings.push(ringHTML('', defRange(t) / 14, col, +defRange(t).toFixed(1), 'Range'));
+    if (!t.aura && !t.trap) rings.push(ringHTML('', clamp(1 / t.rate / 5, 0, 1), col, (1 / t.rate).toFixed(1), t.ramp || t.cone ? 'Ticks/s' : 'Shots/s'));
+  }
+  if (t.ramp) rings.push(ringHTML('', 1, col, t.ramp + 'x', 'Max heat'));
+  if (t.slow) rings.push(ringHTML('', t.slow[L - 1], col, Math.round(t.slow[L - 1] * 100) + '%', 'Slow', nx(t.slow) && Math.round(nx(t.slow) * 100) + '%'));
+  if (t.chain) rings.push(ringHTML('', t.chain[L - 1] / 4, col, t.chain[L - 1], 'Jumps', nx(t.chain)));
+  if (t.taunt) rings.push(ringHTML('', t.taunt[L - 1] / 6, col, t.taunt[L - 1], 'Pull range', nx(t.taunt)));
+  if (t.heal) { rings.push(ringHTML('', t.heal[L - 1] / 11, col, t.heal[L - 1], 'Heal/s', nx(t.heal))); rings.push(ringHTML('', t.healTargets / 4, col, t.healTargets, 'At once')); rings.push(ringHTML('', t.range / 6, col, t.range, 'Range')); }
+  if (t.boost) { rings.push(ringHTML('', t.boost[L - 1] / 0.3, col, '+' + Math.round(t.boost[L - 1] * 100) + '%', 'Damage', nx(t.boost) && '+' + Math.round(nx(t.boost) * 100) + '%')); rings.push(ringHTML('', t.range / 6, col, t.range, 'Range')); }
+  if (t.shield) { rings.push(ringHTML('', t.shield[L - 1] / 0.35, col, '-' + Math.round(t.shield[L - 1] * 100) + '%', 'Damage taken', nx(t.shield) && '-' + Math.round(nx(t.shield) * 100) + '%')); rings.push(ringHTML('', t.range / 6, col, t.range, 'Range')); }
+  if (t.rateEx) rings.push(ringHTML('', t.rateEx[L - 1], col, Math.round(t.rateEx[L - 1] * 100) + '%', 'Avg. rate', nx(t.rateEx) && Math.round(nx(t.rateEx) * 100) + '%'));
+  if (t.prod) {
+    const pc = t.res === 'both' ? col : resCol(t.res), per = (v) => short(Math.round(v * bonus('prod')));
+    rings.push(ringHTML('', t.prod[L - 1] / t.prod[t.max - 1], pc, per(t.prod[L - 1]), t.res === 'both' ? 'Each / night' : 'Per night', nx(t.prod) && per(nx(t.prod))));
+  }
+  if (t.slots) rings.push(ringHTML('', t.slots[L - 1] / 5, '#ff8a3d', t.slots[L - 1], 'Spell slots', nx(t.slots)));
+  return rings;
+}
 function infoDynHTML(b) {
   const t = def(b), lvl = b.lvl, building = S.phase === 'build';
   const L = Math.max(1, lvl), next = lvl + 1;
@@ -2042,24 +2388,13 @@ function infoDynHTML(b) {
   const rings = [];
   if (b.cons) rings.push(ringHTML('', consProgress(b), '#ffd23f', `${b.cons.days}d`, lvl < 1 ? 'Building' : `To Lv ${b.cons.to}`));
   if (lvl >= 1) {
-    rings.push(ringHTML('hp', 1, '#3dffa8', '', 'Health', nx(t.hp) && short(Math.round(nx(t.hp) * bonus('hp')))));
+    if (!t.trap) rings.push(ringHTML('hp', 1, '#3dffa8', '', 'Health', nx(t.hp) && short(Math.round(nx(t.hp) * bonus('hp')))));
     rings.push(ringHTML('', L / t.max, '#ffd23f', `${L}/${t.max}`, 'Level'));
-    const dB = bonus('dmg'), col = buildingColor(b);
-    if (t.dmg) {
-      rings.push(ringHTML('', t.dmg[L - 1] / t.dmg[t.max - 1], col, Math.round(t.dmg[L - 1] * dB), t.aura ? 'Damage/s' : 'Damage', nx(t.dmg) && Math.round(nx(t.dmg) * dB)));
-      rings.push(ringHTML('', defRange(t) / 12, col, +defRange(t).toFixed(1), 'Range'));
-      if (!t.aura) rings.push(ringHTML('', clamp(1 / t.rate / 2, 0, 1), col, (1 / t.rate).toFixed(1), 'Shots/s'));
-    }
-    if (t.slow) rings.push(ringHTML('', t.slow[L - 1], col, Math.round(t.slow[L - 1] * 100) + '%', 'Slow', nx(t.slow) && Math.round(nx(t.slow) * 100) + '%'));
-    if (t.chain) rings.push(ringHTML('', t.chain[L - 1] / 4, col, t.chain[L - 1], 'Jumps', nx(t.chain)));
-    if (t.taunt) rings.push(ringHTML('', t.taunt[L - 1] / 6, col, t.taunt[L - 1], 'Pull range', nx(t.taunt)));
-    if (t.heal) { rings.push(ringHTML('', t.heal[L - 1] / 23, col, t.heal[L - 1], 'Heal/s', nx(t.heal))); rings.push(ringHTML('', t.range / 6, col, t.range, 'Range')); }
-    if (t.rateEx) rings.push(ringHTML('', t.rateEx[L - 1], col, Math.round(t.rateEx[L - 1] * 100) + '%', 'Rate', nx(t.rateEx) && Math.round(nx(t.rateEx) * 100) + '%'));
+    rings.push(...statRings(b.type, L, canUp ? next : 0).filter((r) => !t.slots || !r.includes('Spell slots')));
+    const col = buildingColor(b);
     if (t.resCap) rings.push(ringHTML('', S.researching ? 1 - S.researching.days / S.researching.total : 0, col, S.researching ? S.researching.days + 'd' : 'Idle', S.researching ? RESEARCH[S.researching.key].name : 'Research'));
-    if (t.prod) rings.push(ringHTML('', t.prod[L - 1] / t.prod[t.max - 1], resCol(t.res), short(Math.round(t.prod[L - 1] * bonus('prod'))), 'Per night', nx(t.prod) && short(Math.round(nx(t.prod) * bonus('prod')))));
     if (t.store) rings.push(ringHTML('store-' + t.res, 0, resCol(t.res), '', 'Stored', nx(t.store) && short(Math.round(nx(t.store) * bonus('cap')))));
     if (t.cap) for (const r of ['gold', 'elixir']) rings.push(ringHTML('store-' + r, 0, resCol(r), '', resName(r), nx(t.cap) && short(Math.round(nx(t.cap) * bonus('cap')))));
-    if (b.type === 'builder') { const bl = builders(); rings.push(ringHTML('', bl.total ? bl.free / bl.total : 0, '#c8c8e8', `${bl.free}/${bl.total}`, 'Free')); }
     if (t.slots) rings.push(ringHTML('', spellSlots() ? spellsStored() / spellSlots() : 0, '#ff8a3d', `${spellsStored()}/${spellSlots()}`, 'Spells', nx(t.slots)));
   }
   let brewHTML = '';
@@ -2075,13 +2410,15 @@ function infoDynHTML(b) {
     const p = t.cost[next - 1], why = upgradeBlock(b);
     actions.push(`<button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : 'id="upBtn"'}>Upgrade ${costHTML(p)} · ${daysLabel(p[2])}</button>`);
   } else if (lvl >= 1 && !b.cons && t.max > 1) actions.push('<button class="btn mini is-disabled" data-why="This building is at its highest level">Max level</button>');
-  const extra = b.type === 'lab' && lvl >= 1 ? researchHTML() : b.type === 'market' && lvl >= 1 && !b.cons ? exchangeHTML(b) : '';
+  if (building) actions.push('<button class="btn mini wood" id="moveBtn"><span data-ico="move" data-px="16"></span>Move</button>');
+  if (b.type === 'lab' && lvl >= 1) actions.unshift('<button class="btn mini shop" id="labResearch"><span data-ico="atom" data-px="16"></span>Research</button>');
+  const extra = b.type === 'market' && lvl >= 1 && !b.cons ? exchangeHTML(b) : '';
   return `<div class="rings">${rings.join('')}</div>${brewHTML}${extra}${actions.length ? `<div class="sel-actions">${actions.join('')}</div>` : ''}`;
 }
 function renderSel(force) {
   const b = byId(selectedId);
   if (!b) { if (selectedId) deselect(); return; }
-  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, b.type === 'spellfactory' ? JSON.stringify(S.spells) : '', b.type === 'lab' ? JSON.stringify([S.research, S.researching, S.gold, S.elixir]) : '', b.type === 'market' ? S.gold + '|' + S.elixir : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
+  const key = [b.id, b.lvl, b.cons ? b.cons.days : '-', b.destroyed, S.phase, b.type === 'spellfactory' ? JSON.stringify(S.spells) : '', b.type === 'lab' ? JSON.stringify([S.research, S.researching]) : '', b.type === 'market' ? S.gold + '|' + S.elixir + '|' + exFrom : '', b.lvl >= 1 && !b.cons && b.lvl < def(b).max ? upgradeBlock(b) : ''].join('|');
   const sheet = $('infoSheet');
   if (sheet && +sheet.dataset.id === b.id) {
     if (!force && key === selKey) { updateSelLive(b); return; }
@@ -2095,16 +2432,15 @@ function renderSel(force) {
   selKey = key;
   const t = def(b), m = $('modal');
   m.innerHTML = `<div class="window popup info" id="infoSheet" data-id="${b.id}" role="dialog" aria-label="${t.name}">
-    <div class="window-head"><div class="window-title">${t.name.toUpperCase()}${b.lvl >= 1 ? ` <span class="lvl">Lv ${b.lvl}</span>` : ''}</div>
-      <button class="btn no close-x" id="infoClose" aria-label="Close">&#x2716;</button></div>
+    <div class="window-head"><div class="window-title">${t.name.toUpperCase()}${b.lvl >= 1 ? ` <span class="lvl">Lv ${b.lvl}</span>` : ''}</div></div>
     <div class="popup-body sheet-scroll">
       <canvas class="info-anim" id="infoAnim" aria-hidden="true"></canvas>
       <p class="info-desc">${t.desc}</p>
       <div class="info-dyn" id="infoDyn">${infoDynHTML(b)}</div>
     </div></div>`;
   m.hidden = false;
-  makeSheet(m.querySelector('.window'), () => { deselect(); closeModal(); });
-  $('infoClose').onclick = () => dismissSheet(() => { deselect(); closeModal(); });
+  const back = selBack;
+  makeSheet(m.querySelector('.window'), () => { deselect(); closeModal(); if (back) back(); });
   wireInfo(b, $('infoDyn'));
   startInfoAnim($('infoAnim'), b);
 }
@@ -2112,11 +2448,11 @@ function wireInfo(b, root) {
   hydrateCosts(root);
   updateSelLive(b);
   root.querySelectorAll('[data-brew]').forEach((bt) => { bt.onclick = () => brew(bt.dataset.brew); });
-  root.querySelectorAll('[data-research]').forEach((bt) => { bt.onclick = () => startResearch(bt.dataset.research); });
-  root.querySelectorAll('[data-trade]').forEach((bt) => { bt.onclick = () => trade(b, bt.dataset.trade); });
   root.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
   const up = root.querySelector('#upBtn'); if (up) up.onclick = () => upgrade(b);
-  const sl = root.querySelector('#sellBtn'); if (sl) sl.onclick = () => { S.buildings = S.buildings.filter((o) => o !== b); rebuildBlocked(); deselect(); save(); refreshUI(); sfx('click'); };
+  const mv = root.querySelector('#moveBtn'); if (mv) mv.onclick = () => { sfx('click'); beginMove(b); };
+  const rs = root.querySelector('#labResearch'); if (rs) rs.onclick = () => { sfx('click'); openResearch(); };
+  if (b.type === 'market') wireExchange(b, root);
 }
 function updateSelLive(b) {
   const el = $('infoDyn');
@@ -2133,7 +2469,6 @@ function updateSelLive(b) {
 function upgrade(b) {
   const t = def(b), next = b.lvl + 1, p = t.cost[next - 1];
   if (!canAfford(p)) { toast(`Not enough ${resName(S.gold < p[0] ? 'gold' : 'elixir').toLowerCase()}`); sfx('nope'); return; }
-  if (p[2] > 0 && builders().free <= 0) { toast('All builders are busy'); sfx('nope'); return; }
   S.gold -= p[0]; S.elixir -= p[1];
   if (p[2] === 0) { b.lvl = next; b.hp = maxHp(b); toast(`${t.name} upgraded to level ${next}!`); }
   else { b.cons = { to: next, days: p[2], total: p[2] }; toast(`Upgrade started: ${daysLabel(p[2])}`); }
@@ -2256,6 +2591,35 @@ function infoScene(b, st, dt, now, SW, SH) {
       if (p.out) { p.x += p.vx * dt; p.y += p.vy * dt; }
       if (p.fly) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
     }
+  } else if (t.trap) {   // Land Mine: a raider walks over it and it goes off
+    walkIn(['barbarian', 'goblin', 'brute'], 1, 1.6);
+    if (st.spentT) { st.spentT = Math.max(0, st.spentT - dt); g.globalAlpha = 0.3; }
+    drawB(); g.globalAlpha = 1;
+    for (const r of st.raiders) { r.x -= r.speed * dt; if (!st.spentT && Math.abs(r.x - bx) < 8) { r.dead = true; st.spentT = 1.4; boom(bx, by, '#ffd23f'); boom(bx, by, '#ff3b5c'); st.pops.push({ x: bx, y: by, life: 0.4, ring: true, r: 26, c: '#ffd23f' }); } }
+    for (const r of st.raiders) if (r.dead && !r.gone) r.gone = true;
+    st.raiders = st.raiders.filter((r) => !r.gone && r.x > -10);
+    drawRaiders();
+  } else if (type === 'flamer' || type === 'laser') {   // short-range fire / a beam that heats up
+    walkIn(['barbarian', 'goblin', 'giant'], 3, 1.1);
+    const stopX = type === 'flamer' ? bx + 40 : bx + 70;
+    for (const r of st.raiders) { r.flash = Math.max(0, r.flash - dt); if (r.x > stopX) r.x -= r.speed * dt; }
+    const tgt = st.raiders.filter((r) => r.x < (type === 'flamer' ? bx + 56 : bx + 120)).sort((a, c) => a.x - c.x)[0];
+    if (tgt) {
+      st.angle = Math.atan2(tgt.y - by, tgt.x - bx);
+      st.heat = tgt === st.lastT ? Math.min(1, (st.heat || 0) + dt * 0.5) : 0; st.lastT = tgt;
+      tgt.hp -= dt * (type === 'flamer' ? 1.6 : 0.6 + st.heat * 1.8); tgt.flash = 0.05;
+      if (type === 'flamer') for (let i = 0; i < 2; i++) { const a = st.angle + rnd(-0.5, 0.5), sp = rnd(70, 110); st.bits.push({ x: bx + Math.cos(st.angle) * 12, y: by + Math.sin(st.angle) * 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.25, 0.4), c: pick(['#ff8a3d', '#ffd23f', '#ff3b5c']) }); }
+    }
+    for (const r of st.raiders) if (r.hp <= 0 && !r.gone) { r.gone = true; boom(r.x, r.y, '#ff3b5c'); }
+    st.raiders = st.raiders.filter((r) => !r.gone);
+    drawB(); drawRaiders();
+    if (tgt && type === 'laser') { const c = mixHex('#ff5fa2', '#ffffff', st.heat); glow(c, 10, () => line(bx + Math.cos(st.angle) * 10, by + Math.sin(st.angle) * 10, tgt.x, tgt.y, c, 1.2 + st.heat * 1.4)); }
+  } else if (t.boost || t.shield) {   // Amplifier / Shield Dome: an aura spreading over a cannon next door
+    st.cd -= dt;
+    if (st.cd <= 0) { st.cd = 1.1; st.pops.push({ x: bx, y: by, life: 0.8, ring: true, r: 70, c: buildingColor(b) }); }
+    drawB();
+    g.save(); g.translate(140, by); g.scale(0.9, 0.9); drawBuilding({ type: 'cannon', lvl: 1, x: 0, y: 0, angle: Math.PI, hp: 1, flash: 0 }, 0, 0, { preview: true }); g.restore();
+    worldText(t.boost ? '+' + Math.round(t.boost[Math.max(1, b.lvl) - 1] * 100) + '% dmg' : '-' + Math.round(t.shield[Math.max(1, b.lvl) - 1] * 100) + '% dmg', 140, by + 22 + Math.sin(st.t * 3) * 1.5, buildingColor(b), 7);
   } else if (t.dmg) {   // defenses: raiders walk in from the right and get shot
     st.spawnCd -= dt;
     if (st.spawnCd <= 0 && st.raiders.length < 3) { st.raiders.push(raider(['barbarian', 'goblin', 'giant', 'archer'], rnd(16, 26))); st.spawnCd = rnd(0.8, 1.6); }
@@ -2284,7 +2648,7 @@ function infoScene(b, st, dt, now, SW, SH) {
           for (const r of st.raiders) if (Math.hypot(r.x - s.tx, r.y - s.ty) < 16) { r.hp -= 2; r.flash = 0.12; }
         }
       } else {
-        const sp = type === 'archer' ? 220 : type === 'airdef' ? 110 : 160;
+        const sp = type === 'archer' || type === 'sniper' ? 260 : type === 'airdef' ? 110 : 160;
         const dx = s.target.x - s.x, dy = s.target.y - s.y, d = Math.hypot(dx, dy);
         if (d < sp * dt || s.target.hp <= 0) { s.dead = true; s.target.hp -= type === 'airdef' ? 3 : 1; s.target.flash = 0.12; if (type === 'airdef') st.pops.push({ x: s.target.x, y: s.target.y, life: 0.3, ring: true }); }
         else { s.x += (dx / d) * sp * dt; s.y += (dy / d) * sp * dt; if (type === 'airdef') st.bits.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.3, c: 'rgba(200,200,255,0.6)' }); }
@@ -2295,29 +2659,18 @@ function infoScene(b, st, dt, now, SW, SH) {
     st.raiders = st.raiders.filter((r) => !r.dead);
     drawB(); drawRaiders();
     for (const s of st.shots) {
-      if (type === 'archer') { const a = Math.atan2(s.target.y - s.y, s.target.x - s.x); glow('#bff9ff', 4, () => line(s.x - Math.cos(a) * 6, s.y - Math.sin(a) * 6, s.x, s.y, '#bff9ff', 1)); }
+      if (type === 'archer' || type === 'sniper') { const a = Math.atan2(s.target.y - s.y, s.target.x - s.x), c = type === 'sniper' ? '#e8f7ff' : '#bff9ff'; glow(c, 4, () => line(s.x - Math.cos(a) * (type === 'sniper' ? 10 : 6), s.y - Math.sin(a) * (type === 'sniper' ? 10 : 6), s.x, s.y, c, type === 'sniper' ? 1.4 : 1)); }
       else glow(type === 'airdef' ? '#ffd23f' : '#35f0ff', 8, () => circ(s.x, s.y, type === 'mortar' ? 2.6 : 1.8, type === 'airdef' ? '#fff3b0' : '#bff9ff'));
     }
   } else if (t.prod) {   // mines and pumps: the resource pops out
     drawB();
     st.cd -= dt;
-    if (st.cd <= 0) { st.cd = 0.55; st.pops.push({ x: bx + rnd(-10, 10), y: by - 10, life: 1.2, res: t.res, vy: -22 }); }
+    if (st.cd <= 0) { st.cd = 0.55; st.pops.push({ x: bx + rnd(-10, 10), y: by - 10, life: 1.2, res: t.res === 'both' ? pick(['gold', 'elixir']) : t.res, vy: -22 }); }
   } else if (t.store || type === 'townhall') {   // storages and the Town Hall: resources fly in and fill it up
     drawB();
     st.cd -= dt;
     if (st.cd <= 0) { st.cd = 0.45; const res = t.store ? t.res : pick(['gold', 'elixir']); st.pops.push({ x: SW + 6, y: rnd(14, SH - 14), life: 3, res, fly: true }); }
     for (const p of st.pops) if (p.fly) { const dx = (p.tx ?? bx + 8) - p.x, dy = (p.ty ?? by) - p.y, d = Math.hypot(dx, dy); if (d < 6) p.life = 0; else { p.x += (dx / d) * 90 * dt; p.y += (dy / d) * 90 * dt; } }
-  } else if (type === 'builder') {   // a builder hammering away at a new building
-    drawB();
-    st.prog = (st.prog + dt * 0.25) % 1;
-    const px = 140, py = by;
-    g.save(); g.setLineDash([2, 3]); rrect(px - 20, py - 20, 40, 40, 3, null, '#ffd23f', 1); g.restore();
-    drawProgressRing(px, py, 11, st.prog, Math.ceil((1 - st.prog) * 3) + 'd');
-    const swing = Math.sin(st.t * 10) * 0.6;
-    g.save(); g.translate(px - 30, py - 10); g.rotate(-0.8 + swing);
-    glow('#e0e0ff', 6, () => { line(0, 0, 0, 12, '#e0e0ff', 1.6); rrect(-5, -4, 10, 4, 1, null, '#e0e0ff', 1.4); });
-    g.restore();
-    if (Math.sin(st.t * 10) > 0.95) for (let i = 0; i < 2; i++) st.bits.push({ x: px - 22, y: py - 12, vx: rnd(-20, 20), vy: rnd(-30, 0), life: 0.25, c: '#fff4a0' });
   } else if (type === 'spellfactory') {   // bubbling potions and spells
     drawB();
     st.cd -= dt;
@@ -2361,96 +2714,23 @@ function beginPlace(type, near) {
   placing = { type, x: spot.x, y: spot.y, ok: true, moveId: null };
   refreshUI();
 }
-// ----- move mode: drag any building to a new spot -----
-function beginArrange() {
+// ----- moving one building (the Move button in its sheet; press-and-hold on the map does the same faster) -----
+function beginMove(b) {
   if (S.phase !== 'build' || placing) return;
   closeModal(); deselect();
-  placing = { arrange: true, type: 'townhall', orig: new Map(S.buildings.map((b) => [b.id, { x: b.x, y: b.y }])), sel: null, bad: null };
+  placing = { type: b.type, x: b.x, y: b.y, ok: true, moveId: b.id, lvl: Math.max(1, b.lvl) };
   refreshUI();
-}
-// ----- one Arrange button: move buildings, or pick up all buildings and place them again -----
-function showArrangeMenu() {
-  if (S.phase !== 'build' || placing) return;
-  const inv = (S.inventory || []).length;
-  const opts = [
-    ['move', 'Move buildings', 'Drag any building to a new spot'],
-    ['all', 'Pick up all buildings', 'Place them back one by one'],
-  ];
-  if (inv) opts.push(['inv', `Place stored buildings (${inv})`, 'Put down what you picked up earlier']);
-  popup('ARRANGE', `<div class="menu-list">${opts.map(([id, t, d]) => `<button class="menu-item" data-opt="${id}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`, [['Close', 'wood', closeModal]], 'arrange');
-  $('modal').querySelectorAll('[data-opt]').forEach((bt) => {
-    bt.onclick = () => { sfx('click'); closeModal(); ({ move: beginArrange, all: () => beginPickup(true), inv: () => beginPickup(false) })[bt.dataset.opt](); };
-  });
-}
-// ----- picking buildings up into an inventory and placing them back -----
-function beginPickup(liftAll) {
-  if (S.phase !== 'build' || placing) return;
-  closeModal(); deselect();
-  const backup = { buildings: S.buildings.slice(), inventory: (S.inventory || []).slice() };
-  const pos = new Map([...backup.buildings, ...backup.inventory].map((b) => [b, { x: b.x, y: b.y }]));
-  let inv = backup.inventory.slice();
-  if (liftAll) { inv = S.buildings.concat(inv); S.buildings = []; }
-  if (!inv.length) { toast('Nothing to place'); return; }
-  S.inventory = [];
-  // the Town Hall first, then bigger buildings
-  inv.sort((a, b) => (b.type === 'townhall') - (a.type === 'townhall') || def(b).size - def(a).size);
-  placing = { pickup: true, inv, cur: null, type: 'townhall', x: 0, y: 0, ok: false, backup, pos, moveId: null };
-  rebuildBlocked();
-  pickFromInventory(0);
-  refreshUI();
-}
-function pickFromInventory(i) {
-  const b = placing.inv[i];
-  if (!b) { placing.cur = null; return; }
-  const spot = freeSpotFor(b.type);
-  if (!spot) { toast('No room left for that one'); return; }
-  placing.cur = b; placing.type = b.type; placing.lvl = Math.max(1, b.lvl); placing.x = spot.x; placing.y = spot.y; placing.ok = true;
-  updatePlaceTip();
-}
-function finishPickup() {
-  const p = placing;
-  if (p.inv.some((b) => b.type === 'townhall')) { toast('Place your Town Hall first'); sfx('nope'); return; }
-  S.inventory = p.inv;   // anything left waits in storage (the shop and the Arrange menu can place it later)
-  placing = null; rebuildBlocked(); save(); refreshUI(); sfx('build');
-  toast(S.inventory.length ? `${S.inventory.length} building${S.inventory.length > 1 ? 's' : ''} stored for later` : 'All buildings placed');
 }
 // every square being placed right now, for drawing
 function placingSpots() {
+  if (lifted) return [{ type: lifted.b.type, x: lifted.x, y: lifted.y, ok: lifted.ok, lvl: Math.max(1, lifted.b.lvl) }];
   if (!placing) return [];
-  if (placing.pickup) return placing.cur ? [{ type: placing.type, x: placing.x, y: placing.y, ok: placing.ok, lvl: placing.lvl }] : [];
-  if (placing.arrange) return placing.bad ? [{ type: placing.bad.type, x: placing.bad.x, y: placing.bad.y, ok: false, lvl: placing.bad.lvl }] : [];
   return [{ type: placing.type, x: placing.x, y: placing.y, ok: placing.ok, lvl: placing.lvl }];
 }
-function cancelPlace() {
-  if (placing && placing.pickup) {
-    if (placing.cur) { placing.cur = null; updatePlaceTip(); return; }   // ✖ first just puts the current one back in the bar
-    for (const [b, o] of placing.pos) { b.x = o.x; b.y = o.y; }        // then it undoes everything
-    S.buildings = placing.backup.buildings; S.inventory = placing.backup.inventory;
-    placing = null; rebuildBlocked(); refreshUI();
-    return;
-  }
-  if (placing && placing.arrange) {   // put every building back where it was
-    for (const b of S.buildings) { const o = placing.orig.get(b.id); if (o) { b.x = o.x; b.y = o.y; } }
-    placing = null; rebuildBlocked(); refreshUI();
-    return;
-  }
-  placing = null; refreshUI();
-}
+function cancelPlace() { placing = null; refreshUI(); }
 function confirmPlace() {
   if (!placing) return;
   const p = placing;
-  if (p.pickup) {
-    if (!p.cur) { finishPickup(); return; }
-    if (!p.ok) { toast("Can't go here"); sfx('nope'); return; }
-    const b = p.cur; b.x = p.x; b.y = p.y;
-    S.buildings.push(b); p.inv.splice(p.inv.indexOf(b), 1); p.cur = null;
-    rebuildBlocked(); sfx('build');
-    if (!p.inv.length) { finishPickup(); return; }
-    pickFromInventory(0);
-    refreshUI();
-    return;
-  }
-  if (p.arrange) { placing = null; rebuildBlocked(); save(); refreshUI(); sfx('build'); toast('Layout saved'); return; }
   if (!p.ok) { toast("Can't build there"); sfx('nope'); return; }
   if (p.moveId) {
     const b = byId(p.moveId); b.x = p.x; b.y = p.y;
@@ -2458,7 +2738,6 @@ function confirmPlace() {
   }
   const t = TYPES[p.type], price = priceOf(p.type, 1);
   if (!canAfford(price)) { toast(`Not enough ${resName(S.gold < price[0] ? 'gold' : 'elixir').toLowerCase()}`); sfx('nope'); return; }
-  if (price[2] > 0 && builders().free <= 0) { toast('All builders are busy'); sfx('nope'); return; }
   if (countOf(p.type) >= limitOf(p.type)) { toast('Upgrade the Town Hall to build more'); return; }
   S.gold -= price[0]; S.elixir -= price[1];
   if (price[2] === 0) add(p.type, p.x, p.y, 1);
@@ -2476,13 +2755,7 @@ function updatePlaceTip() {
   if (!placing) { tip.hidden = true; return; }
   const t = TYPES[placing.type];
   let html;
-  if (placing.pickup) {
-    const c = placing.cur;
-    html = c ? `<div class="tip-title">${def(c).name}${placing.ok ? '' : " · <span class='bad'>blocked</span>"}</div><div class="tip-help">Drag or tap a spot · ${placing.inv.length} left</div>`
-      : `<div class="tip-title">${placing.inv.length} to place</div><div class="tip-help">Pick one below, or ✔ to store the rest</div>`;
-  } else if (placing.arrange) {
-    html = `<div class="tip-title">Move buildings</div><div class="tip-help">Drag any building</div>`;
-  } else if (placing.moveId) {
+  if (placing.moveId) {
     html = `<div class="tip-title">Moving ${t.name}</div><div class="tip-help">${placing.ok ? 'Drag it or tap a spot, then tap ✔' : "<span class='bad'>Can't go here: it overlaps something</span>"}</div>`;
   } else {
     const price = priceOf(placing.type, 1);
@@ -2492,25 +2765,6 @@ function updatePlaceTip() {
   tip.innerHTML = html;
   hydrateCosts(tip);
   tip.hidden = false;
-  renderInventory();
-}
-// the inventory bar while placing picked-up buildings: one button per kind and level, with a count
-function renderInventory() {
-  const bar = $('invBar');
-  if (!placing || !placing.pickup) { bar.hidden = true; return; }
-  const groups = new Map();
-  placing.inv.forEach((b, i) => { const k = b.type + ':' + b.lvl; if (!groups.has(k)) groups.set(k, { i, b, n: 0 }); groups.get(k).n++; });
-  bar.innerHTML = '';
-  for (const { i, b, n } of groups.values()) {
-    const bt = document.createElement('button');
-    bt.className = 'inv-item' + (placing.cur && placing.cur.type === b.type && placing.cur.lvl === b.lvl ? ' on' : '');
-    bt.title = `${def(b).name} (level ${Math.max(1, b.lvl)})`;
-    bt.appendChild(buildingThumb(b, 38));
-    if (n > 1) bt.insertAdjacentHTML('beforeend', `<span class="inv-count">${n}</span>`);
-    bt.onclick = () => { sfx('click'); pickFromInventory(i); };
-    bar.appendChild(bt);
-  }
-  bar.hidden = !groups.size;
 }
 $('placeOk').onclick = confirmPlace;
 $('placeNo').onclick = cancelPlace;
@@ -2529,7 +2783,7 @@ function newRowHTML(e) {
   let why = '';
   if (e.maxed) why = e.nextTh > 0 ? `Needs Town Hall ${e.nextTh}` : 'You have built all of these';
   else if (!canAfford(e.price)) why = `Not enough ${resName(S.gold < e.price[0] ? 'gold' : 'elixir').toLowerCase()}`;
-  else if (e.price[2] > 0 && builders().free <= 0) why = 'All builders are busy';
+  else if (S.phase !== 'build') why = 'Build during the day';
   const sub = e.maxed ? (e.nextTh > 0 ? `Town Hall ${e.nextTh}` : 'All built') : `${e.have}/${e.lim} · ${e.stored ? e.stored + ' stored' : daysLabel(e.price[2])}`;
   const label = e.maxed ? (e.nextTh > 0 ? `TH ${e.nextTh}` : 'Max') : e.stored ? 'Free' : costHTML(e.price);
   return thumbRow({ type: e.type }, `<div class="rep-name">${t.name}</div><div class="rep-hp">${sub}</div>`,
@@ -2539,15 +2793,8 @@ function openShop() { openBuild(); }
 function openBuild(keepScroll) {
   if (S.phase !== 'build') return;
   const m = $('modal');
-  const old = $('buildList'), scrollTop = keepScroll && old ? old.scrollTop : 0;
-  deselect();
-  let html = upgradesHTML() + researchHTML();
-  // buildings picked up earlier and not placed yet
-  const inv = (S.inventory || []).length;
-  if (inv) {
-    html += `<div class="shop-section">STORED</div><div class="rep-list">${thumbRow({ type: S.inventory[0].type },
-      `<div class="rep-name">Stored buildings</div><div class="rep-hp">${inv} waiting to be placed</div>`, '<button class="btn mini go" data-stored="1">Place</button>')}</div>`;
-  }
+  const old = $('buildList');
+  let html = upgradesHTML();
   const locked = [];
   for (const [, label, types] of SHOP_TABS) {
     const entries = types.map(shopEntry);
@@ -2559,15 +2806,136 @@ function openBuild(keepScroll) {
     locked.sort((a, b) => (a.nextTh || 99) - (b.nextTh || 99));
     html += `<div class="shop-section">LOCKED</div><div class="rep-list">${locked.map(newRowHTML).join('')}</div>`;
   }
+  html += `<p class="sheet-note">Tap a row to preview it.</p>`;
+  // already open: just refresh the rows in place, keeping the scroll position (no slide down and back up)
+  if (old && keepScroll) { const st = old.scrollTop; old.innerHTML = html; hydrateCosts(old); wireBuildRows(old); old.scrollTop = st; return; }
+  deselect();
   m.innerHTML = `<div class="window shop-window" role="dialog" aria-label="Build">
-    <div class="window-head"><div class="window-title">BUILD</div><button class="btn no close-x" id="shopClose" aria-label="Close">&#x2716;</button></div>
+    <div class="window-head"><div class="window-title">BUILD</div></div>
     <div class="shop-list sheet-scroll" id="buildList">${html}</div></div>`;
   m.hidden = false;
-  $('shopClose').onclick = () => dismissSheet(closeModal);
   const list = $('buildList');
   hydrateCosts(list); wireBuildRows(list);
   makeSheet(m.querySelector('.window'), closeModal);
-  list.scrollTop = scrollTop;
+}
+// ----- preview a building you haven't built yet: the same sheet as tapping one on the map -----
+function showTypePreview(type, back) {
+  const t = TYPES[type], e = shopEntry(type), m = $('modal');
+  const fake = { type, lvl: 1, x: 0, y: 0, angle: -0.5, id: 0, hp: 1, cons: null };
+  const rings = (t.trap ? [] : [ringHTML('', 1, '#3dffa8', short(Math.round(t.hp[0] * bonus('hp'))), 'Health')])
+    .concat([ringHTML('', 1 / t.max, '#ffd23f', `1/${t.max}`, 'Max level')], statRings(type, 1, 0));
+  if (t.store) rings.push(ringHTML('', 1, resCol(t.res), short(Math.round(t.store[0] * bonus('cap'))), 'Holds'));
+  let why = '';
+  if (e.maxed) why = e.nextTh > 0 ? `Needs Town Hall ${e.nextTh}` : 'You have built all of these';
+  else if (S.phase !== 'build') why = 'Build during the day';
+  else if (!canAfford(e.price)) why = `Not enough ${resName(S.gold < e.price[0] ? 'gold' : 'elixir').toLowerCase()}`;
+  const label = e.maxed ? (e.nextTh > 0 ? `Unlocks at Town Hall ${e.nextTh}` : 'All built') : `Build ${costHTML(e.price)} · ${daysLabel(e.price[2])}`;
+  stopInfoAnim();
+  m.innerHTML = `<div class="window popup info" id="previewSheet" role="dialog" aria-label="${t.name}">
+    <div class="window-head"><div class="window-title">${t.name.toUpperCase()} <span class="lvl">${e.have}/${e.lim} built</span></div></div>
+    <div class="popup-body sheet-scroll">
+      <canvas class="info-anim" id="infoAnim" aria-hidden="true"></canvas>
+      <p class="info-desc">${t.desc}</p>
+      <div class="info-dyn"><div class="rings">${rings.join('')}</div>
+        <div class="sel-actions"><button class="btn mini go${why ? ' is-disabled' : ''}" ${why ? `data-why="${why}"` : 'id="pvBuild"'}>${label}</button></div></div>
+    </div></div>`;
+  m.hidden = false;
+  hydrateCosts(m);
+  m.querySelectorAll('[data-why]').forEach((bt) => { bt.onclick = () => { toast(bt.dataset.why); sfx('nope'); }; });
+  const go = $('pvBuild'); if (go) go.onclick = () => { sfx('click'); stopInfoAnim(); beginPlace(type); };
+  makeSheet(m.querySelector('.window'), () => { stopInfoAnim(); closeModal(); if (back) back(); });
+  startInfoAnim($('infoAnim'), fake);
+}
+// ----- tap an obstacle: what it is and what clearing it costs -----
+function showObstacle(o) {
+  const ob = OBSTACLES[o.kind];
+  const why = S.phase !== 'build' ? 'Clear obstacles during the day' : !canAfford(ob.cost) ? `Not enough ${resName(S.gold < ob.cost[0] ? 'gold' : 'elixir').toLowerCase()}` : '';
+  popup(ob.name.toUpperCase(), `<div class="obs-pic" id="obsPic"></div><p>${ob.desc}</p>`,
+    [[`Clear ${costHTML([ob.cost[0], ob.cost[1]])}`, 'go' + (why ? ' is-disabled' : ''), () => { if (why) { toast(why); sfx('nope'); return; } dismissSheet(() => { closeModal(); clearObstacle(o); }); }]], 'obstacle');
+  const k = 3, size = 64, c = document.createElement('canvas');
+  c.width = c.height = size * k; c.style.width = c.style.height = size + 'px';
+  const prev = g; g = c.getContext('2d'); g.scale(k, k);
+  const z = Math.min(1.6, (size - 6) / (ob.size * T)); g.translate(size / 2, size / 2); g.scale(z, z);
+  try { drawObstacle(o, 0, 0); } finally { g = prev; }
+  $('obsPic').appendChild(c);
+}
+// ----- a raider's sheet: a little scene of it attacking, what it does and its stats -----
+function showRaiderInfo(type, back) {
+  const d = UNITS[type], m = $('modal');
+  const dps = d.bomb ? d.dmg : +(d.dmg / d.rate).toFixed(1);
+  const rings = [
+    ringHTML('', d.hp / 800, NEON.enemy, short(d.hp), 'Health'),
+    ringHTML('', d.bomb ? 1 : Math.min(1, dps / 40), NEON.enemy, d.bomb ? short(d.dmg) : dps, d.bomb ? 'Blast' : 'Damage/s'),
+    ringHTML('', d.speed / 2.6, NEON.enemy, d.speed, 'Speed'),
+    ringHTML('', Math.min(1, d.range / 3.4), NEON.enemy, d.range < 1 ? 'Melee' : d.range, 'Range'),
+    ringHTML('', 1, '#ffd23f', type === 'dragon' ? '10+' : d.first, 'From night'),
+  ];
+  if (d.healer) rings.push(ringHTML('', 1, '#3dffa8', d.healer, 'Heals/s'));
+  m.innerHTML = `<div class="window popup info" id="raiderSheet" role="dialog" aria-label="${d.name}">
+    <div class="window-head"><div class="window-title raider-title">${d.name.toUpperCase()}</div></div>
+    <div class="popup-body sheet-scroll">
+      <canvas class="info-anim raider-anim" id="infoAnim" aria-hidden="true"></canvas>
+      <p class="info-desc">${d.desc}</p>
+      <div class="chips"><span>Goes for <b>${d.goes}</b></span></div>
+      <div class="info-dyn"><div class="rings">${rings.join('')}</div></div>
+    </div></div>`;
+  m.hidden = false;
+  makeSheet(m.querySelector('.window'), () => { stopInfoAnim(); closeModal(); if (back) back(); });
+  startRaiderAnim($('infoAnim'), type);
+}
+function startRaiderAnim(cv, type) {
+  stopInfoAnim();
+  const SW = 200, SH = 80, cssW = cv.clientWidth || 360, k = cssW / SW, dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(SH * k * dpr); cv.style.height = SH * k + 'px';
+  const ctx = cv.getContext('2d'), d = UNITS[type];
+  const bx = 42, by = SH / 2, stopX = bx + 24 + d.range * 14;
+  const st = { last: performance.now(), t: 0, x: SW + 10, cd: 0.5, shots: [], bits: [], hp: 1, flash: 0, boom: 0, pal: [] };
+  const pals = type === 'shaman' ? [{ x: SW + 30, y: by - 18 }, { x: SW + 40, y: by + 18 }] : [];
+  const frame = (now) => {
+    if (!cv.isConnected) { stopInfoAnim(); return; }
+    const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now; st.t += dt;
+    const prev = g; g = ctx;
+    try {
+      g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+      rect(0, 0, SW, SH, '#07070f');
+      g.fillStyle = 'rgba(80,80,200,0.14)';
+      for (let x = 0; x <= SW; x += 10) g.fillRect(x, 0, 0.4, SH);
+      for (let y = 0; y <= SH; y += 10) g.fillRect(0, y, SW, 0.4);
+      const speed = 14 + d.speed * 10;
+      if (st.boom > 0) { st.boom -= dt; if (st.boom <= 0) { st.x = SW + 10; st.hp = 1; } }
+      else if (st.x > stopX) st.x -= speed * dt;
+      else {
+        st.cd -= dt;
+        if (st.cd <= 0) {
+          st.cd = Math.max(0.5, d.rate);
+          if (d.bomb) { st.boom = 1.2; for (let i = 0; i < 16; i++) st.bits.push({ x: st.x, y: by, vx: rnd(-50, 50), vy: rnd(-50, 50), life: rnd(0.3, 0.7), c: pick(['#f8a830', '#f8e070', '#ff3b5c']) }); st.flash = 0.2; }
+          else if (d.ranged) st.shots.push({ x: st.x, y: by, fire: !!d.fire });
+          else { st.flash = 0.1; for (let i = 0; i < 3; i++) st.bits.push({ x: bx + 22, y: by + rnd(-4, 4), vx: rnd(-25, 25), vy: rnd(-25, 25), life: 0.25, c: '#fff4a0' }); }
+          st.hp -= 0.12; if (st.hp <= 0.1) st.hp = 1;
+        }
+      }
+      for (const s of st.shots) { s.x -= (s.fire ? 90 : 160) * dt; if (s.x < bx + 22) { s.dead = true; st.flash = 0.1; if (s.fire) for (let i = 0; i < 6; i++) st.bits.push({ x: bx + 20, y: by + rnd(-8, 8), vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.35, c: '#ff8a3d' }); } }
+      st.shots = st.shots.filter((s) => !s.dead);
+      st.flash = Math.max(0, st.flash - dt);
+      g.save(); g.translate(bx, by); g.scale(0.85, 0.85);
+      drawBuilding({ type: 'cannon', lvl: 1, x: 0, y: 0, angle: 0, hp: 1, flash: st.flash > 0 ? 1 : 0 }, 0, 0, { preview: true });
+      g.restore();
+      rect(bx - 18, by + 26, 36, 2, 'rgba(255,255,255,0.12)'); rect(bx - 18, by + 26, 36 * st.hp, 2, hpColor(st.hp));
+      for (const p of pals) { if (p.x > stopX + 22) p.x -= speed * dt; drawUnitShape({ type: 'barbarian', d: UNITS.barbarian, heading: Math.PI, flash: 0, frozen: 0 }, p.x, p.y, now); }
+      if (type === 'shaman' && Math.sin(st.t * 3) > 0.9) st.bits.push({ x: st.x, y: by, vx: 0, vy: 0, life: 0.5, ring: true });
+      if (st.boom <= 0) drawUnitShape({ type, d, heading: Math.PI, flash: 0, frozen: 0 }, st.x, by + Math.abs(Math.sin(st.t * 8)) * -1, now);
+      for (const s of st.shots) glow(s.fire ? '#ff8a3d' : '#ff8aa0', 6, () => (s.fire ? circ(s.x, s.y, 2.6, '#ffb070') : line(s.x, s.y, s.x + 5, s.y, '#ff8aa0', 1)));
+      for (const p of st.bits) {
+        p.life -= dt;
+        if (p.ring) { g.globalAlpha = clamp(p.life * 2, 0, 1); glow('#3dffa8', 8, () => disc(p.x, p.y, (0.5 - p.life) * 60 + 4, null, '#3dffa8', 1.2)); g.globalAlpha = 1; continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        g.globalAlpha = clamp(p.life * 2, 0, 1); rect(p.x - 0.8, p.y - 0.8, 1.6, 1.6, p.c); g.globalAlpha = 1;
+      }
+      st.bits = st.bits.filter((p) => p.life > 0);
+    } finally { g = prev; }
+    infoAnimRAF = requestAnimationFrame(frame);
+  };
+  infoAnimRAF = requestAnimationFrame(frame);
 }
 function closeModal() {
   if ($('infoSheet')) { selectedId = null; selKey = ''; stopInfoAnim(); }   // closing the info sheet also clears the selection
@@ -2618,7 +2986,7 @@ function makeSheet(win, onDismiss) {
   // the content drags it too, when it is scrolled to the top and you pull down
   let ty = null;
   win.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.sheet-grab, .window-head')) { ty = null; return; }
+    if (e.target.closest('.sheet-grab, .window-head, input')) { ty = null; return; }
     const sc = e.target.closest('.sheet-scroll');
     ty = !sc || sc.scrollTop <= 0 ? e.touches[0].clientY : null;
   }, { passive: true });
@@ -2660,10 +3028,10 @@ function showTitle() {
   const best = bestDay();
   popup('<span class="logo">CLASH</span>', `
     <div class="how">
-      <div><span data-ico="sun" data-px="18"></span><span><b>Day:</b> build, upgrade and research. Your builders need a day or more for each project.</span></div>
+      <div><span data-ico="sun" data-px="18"></span><span><b>Day:</b> build, upgrade and research as much as you can afford. Most projects take a day or more.</span></div>
       <div><span data-ico="moon" data-px="18"></span><span><b>Night:</b> raiders attack. Your defenses fight on their own; Decoy Beacons pull raiders where you want them.</span></div>
       <div><span data-ico="stats" data-px="18"></span><span><b>Grow:</b> 8 Town Hall levels, a Research Lab that makes whole groups of buildings stronger, and spells from Town Hall 4.</span></div>
-      <div><span data-ico="hammer" data-px="18"></span><span>Tap a building to see what it does and upgrade it. Damage costs you resources, but everything is rebuilt each morning.</span></div>
+      <div><span data-ico="hammer" data-px="18"></span><span>Tap a building to see what it does and upgrade it. Press and hold one to move it. Damage costs you resources, but everything is rebuilt each morning.</span></div>
       <div><span data-ico="shield" data-px="18"></span><span>If your Town Hall falls, the game is over. How many nights can you last?</span></div>
     </div>
     ${best ? `<div class="loot"><div>BEST: ${best} NIGHTS</div></div>` : ''}`,
@@ -2677,7 +3045,7 @@ function showRaiders() {
     const upcoming = S.day < d.first;
     const range = d.range < 1 ? 'Melee' : d.range + ' tiles';
     const dps = d.bomb ? 'Blows up' : (d.dmg / d.rate).toFixed(d.dmg / d.rate < 10 ? 1 : 0) + '/s';
-    return `<div class="guide-row${upcoming ? ' upcoming' : ''}">
+    return `<div class="guide-row tappable${upcoming ? ' upcoming' : ''}" data-unit-row="${type}">
       <canvas class="guide-pic" data-unit="${type}" aria-hidden="true"></canvas>
       <div class="guide-info">
         <div class="guide-name">${d.name} <span class="guide-when">${type === 'dragon' ? 'Nights 10, 14, 18…' : 'From night ' + d.first}</span></div>
@@ -2685,7 +3053,8 @@ function showRaiders() {
         <div class="chips"><span>Health <b>${d.hp}</b></span><span>Damage <b>${dps}</b></span><span>Speed <b>${d.speed}</b></span><span>Range <b>${range}</b></span><span>Goes for <b>${d.goes}</b></span></div>
       </div></div>`;
   }).join('');
-  popup('RAIDERS', `<div class="guide-list">${rows}</div>`, [['Close', 'go', () => dismissSheet(closeModal)]], 'guide');
+  popup('RAIDERS', `<p class="sheet-note">Tap a raider to see it in action.</p><div class="guide-list">${rows}</div>`, [], 'guide');
+  document.querySelectorAll('[data-unit-row]').forEach((row) => { row.onclick = () => { sfx('click'); showRaiderInfo(row.dataset.unitRow, showRaiders); }; });
   // one animation loop for every picture in the guide; it stops by itself when the sheet closes
   const dpr = Math.min(3, window.devicePixelRatio || 1), size = 56, world = 26;
   const pics = [...document.querySelectorAll('.guide-pic')].map((cv) => {
@@ -2714,7 +3083,6 @@ function showRaiders() {
 }
 function showStats() {
   const count = (f) => S.buildings.filter(f).length;
-  const bl = builders();
   const r = nightIncome();
   const row = (label, val) => `<div class="stat-row"><span>${label}</span><b>${val}</b></div>`;
   const defenses = count((b) => def(b).cat === 'defense' && b.lvl >= 1);
@@ -2724,18 +3092,61 @@ function showStats() {
       ${row('Best run', fmt(Math.max(bestDay(), S.day - 1)) + ' nights')}
       ${row('Town Hall', 'Level ' + thLevel())}
       ${row('Defenses', defenses)}
-      ${row('Builders free', `${bl.free} / ${bl.total}`)}
+      ${row('In progress', count((b) => b.cons))}
+      ${row('Obstacles', (S.obstacles || []).length)}
       ${row(`<span data-ico="gold" data-px="16"></span>${resName('gold')}`, `${fmt(S.gold)} / ${fmt(capOf('gold'))}`)}
       ${row(`<span data-ico="elixir" data-px="16"></span>${resName('elixir')}`, `${fmt(S.elixir)} / ${fmt(capOf('elixir'))}`)}
       ${row('Earned each night', `+${fmt(r.mineGold)} ${resName('gold').toLowerCase()} · +${fmt(r.pumpElixir)} ${resName('elixir').toLowerCase()}`)}
       ${spellSlots() ? row('Spells ready', spellsStored() + ' / ' + spellSlots()) : ''}
       ${labLevel() ? row('Research', Object.keys(RESEARCH).filter((k) => rlvl(k)).map((k) => RESEARCH[k].name + ' ' + rlvl(k)).join(' · ') || 'None yet') : ''}
-    </div>
-    <button class="btn mini wood guide-btn" id="statsGuide"><canvas class="ico" data-icon="sword" width="12" height="12" style="width:16px;height:16px"></canvas>Raider guide</button>
-    <button class="version-link" id="statsVersion">Clash v${GAME_VERSION} · patch notes</button>`, [['Close', 'go', closeModal]], 'stats');
-  drawIcon($('statsGuide').querySelector('canvas'), 'sword');
-  $('statsGuide').onclick = () => { sfx('click'); showRaiders(); };
-  $('statsVersion').onclick = () => { sfx('click'); showPatchNotes(); };
+    </div>`, [], 'stats');
+}
+// ----- settings: sound, vibration, left-hand mode, and the guide / stats / patch notes -----
+const SETTINGS_KEY = 'clash-settings-v1';
+const settings = Object.assign({ sound: true, volume: 0.8, haptics: true, lefty: false }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })());
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } applySettings(); }
+function applySettings() {
+  document.body.classList.toggle('lefty', !!settings.lefty);
+  if (masterGain) masterGain.gain.value = settings.sound ? settings.volume : 0;
+}
+function openSettings() {
+  const tog = (key, label, sub) => `<button class="set-row" data-set="${key}" role="switch" aria-checked="${!!settings[key]}">
+      <span class="set-text"><b>${label}</b><span>${sub}</span></span><span class="switch${settings[key] ? ' on' : ''}"><i></i></span></button>`;
+  const link = (id, ico, label) => `<button class="set-row link" id="${id}"><span class="set-text"><b><span data-ico="${ico}" data-px="16"></span>${label}</b></span><span class="chev">›</span></button>`;
+  popup('SETTINGS', `<div class="settings">
+      <div class="set-group">
+        ${tog('sound', 'Sound', 'Effects for shots, building and spells')}
+        <div class="set-row slider-row${settings.sound ? '' : ' off'}"><span class="set-text"><b>Volume</b></span>
+          <input type="range" class="ex-slider" id="volSlider" min="0" max="100" value="${Math.round(settings.volume * 100)}" style="--p:${Math.round(settings.volume * 100)}%" aria-label="Volume"></div>
+        ${tog('haptics', 'Vibration', 'Little buzzes on phones that support it')}
+        ${tog('lefty', 'Left-hand mode', 'Moves the buttons and zoom slider to the left side')}
+      </div>
+      <div class="set-group">
+        ${link('setGuide', 'sword', 'Raider guide')}
+        ${link('setStats', 'stats', 'Village stats')}
+        ${link('setNotes', 'clock', `Patch notes · v${GAME_VERSION}`)}
+      </div>
+      <button class="btn mini no new-village" id="setNew">Start a new village</button>
+    </div>`, [], 'settings-window');
+  const m = $('modal');
+  m.querySelectorAll('[data-set]').forEach((bt) => {
+    bt.onclick = () => {
+      const k = bt.dataset.set; settings[k] = !settings[k]; saveSettings(); unlockAudio(); sfx('click');
+      bt.setAttribute('aria-checked', settings[k]); bt.querySelector('.switch').classList.toggle('on', settings[k]);
+      if (k === 'sound') m.querySelector('.slider-row').classList.toggle('off', !settings.sound);
+    };
+  });
+  const vol = $('volSlider');
+  vol.oninput = () => { settings.volume = vol.value / 100; vol.style.setProperty('--p', vol.value + '%'); applySettings(); };
+  vol.onchange = () => { saveSettings(); unlockAudio(); sfx('click'); };
+  $('setGuide').onclick = () => { sfx('click'); showRaiders(); };
+  $('setStats').onclick = () => { sfx('click'); showStats(); };
+  $('setNotes').onclick = () => { sfx('click'); showPatchNotes(); };
+  $('setNew').onclick = () => {
+    sfx('click');
+    popup('NEW VILLAGE?', `<p>This throws away your village (day ${S.day}) and starts over from day 1. It can't be undone.</p>`,
+      [['Keep playing', 'wood', () => openSettings()], ['Start over', 'no', () => { closeModal(); startNewVillage(); }]], '', { dismiss: openSettings });
+  };
 }
 function showPatchNotes() {
   const body = PATCH_NOTES.map((p) => `<section class="patch">
@@ -2743,12 +3154,13 @@ function showPatchNotes() {
       <div class="patch-date">${p.date}</div>
       <ul>${p.notes.map((n) => `<li>${n}</li>`).join('')}</ul>
     </section>`).join('');
-  popup('PATCH NOTES', `<div class="patch-list">${body}</div>`, [['CLOSE', 'go', closeModal]], 'notes');
+  popup('PATCH NOTES', `<div class="patch-list">${body}</div>`, [], 'notes');
 }
 $('phase').onclick = () => { unlockAudio(); sfx('click'); showStats(); };
-$('arrangeBtn').onclick = () => { unlockAudio(); sfx('click'); showArrangeMenu(); };
 $('wave').onclick = () => { unlockAudio(); sfx('click'); showRaiders(); };
-// swipe up on Build or Arrange to pull its menu up (a tap works too)
+$('settingsBtn').onclick = () => { unlockAudio(); sfx('click'); openSettings(); };
+$('researchBtn').onclick = () => { unlockAudio(); sfx('click'); openResearch(); };
+// swipe up on Build to pull its menu up (a tap works too)
 function swipeUpOpens(btn, open) {
   let st = null;
   btn.addEventListener('pointerdown', (e) => { st = { y: e.clientY, done: false }; btn.setPointerCapture(e.pointerId); });
@@ -2761,20 +3173,23 @@ function swipeUpOpens(btn, open) {
   btn.addEventListener('click', (e) => { if (btn.suppressClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
 swipeUpOpens($('buildBtn'), () => openBuild());
-swipeUpOpens($('arrangeBtn'), showArrangeMenu);
 buildSpellBar();
 $('buildBtn').onclick = () => { unlockAudio(); sfx('click'); openBuild(); };
 $('defendBtn').onclick = () => { unlockAudio(); startRaid(); };
-$('speedBtn').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; refreshUI(); };
+$('speedBtn').onclick = () => { sfx('click'); speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; refreshUI(); };
 document.querySelectorAll('canvas[data-icon]').forEach((c) => drawIcon(c, c.dataset.icon));
 
 /* =====================================================================
    SOUND: tiny square-wave effects, made on the fly
    ===================================================================== */
-let actx = null, lastSfx = {};
+let actx = null, lastSfx = {}, masterGain = null;
 function unlockAudio() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
-  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = actx.createGain(); masterGain.connect(actx.destination);   // the Volume setting
+    applySettings();
+  } catch (e) { actx = null; }
 }
 function tone(freq, dur, type, vol, slide, delay) {
   const t0 = actx.currentTime + (delay || 0);
@@ -2782,17 +3197,20 @@ function tone(freq, dur, type, vol, slide, delay) {
   o.type = type || 'square'; o.frequency.setValueAtTime(freq, t0);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t0 + dur);
   gn.gain.setValueAtTime(vol || 0.05, t0); gn.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
-  o.connect(gn).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(gn).connect(masterGain); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noise(dur, vol, delay) {
   const t0 = actx.currentTime + (delay || 0);
   const len = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
   const src = actx.createBufferSource(), gn = actx.createGain();
-  src.buffer = buf; gn.gain.value = vol || 0.08; src.connect(gn).connect(actx.destination); src.start(t0);
+  src.buffer = buf; gn.gain.value = vol || 0.08; src.connect(gn).connect(masterGain); src.start(t0);
 }
 // short vibrations on phones that support it (Android, and app wrappers)
 function buzz(pattern) {
+  if (!settings.haptics) return;
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic;
+  if (native) { try { native.postMessage('click'); } catch (e) { /* ignore */ } return; }
   if (!navigator.vibrate) return;
   try { navigator.vibrate(pattern); } catch (e) { /* not allowed here */ }
 }
@@ -2802,14 +3220,18 @@ function sfx(name) {
   lastSfx[name] = now;
   // inside the iOS app, ask it for a native haptic instead of vibrating
   const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic;
-  if (native && ['boom', 'build', 'nope', 'lose', 'win', 'click'].includes(name)) { try { native.postMessage(name); } catch (e) { /* ignore */ } }
+  if (!settings.haptics) { /* vibration switched off in Settings */ }
+  else if (native && ['boom', 'build', 'nope', 'lose', 'win', 'click'].includes(name)) { try { native.postMessage(name); } catch (e) { /* ignore */ } }
   else if (name === 'boom') buzz(18);
   else if (name === 'build') buzz(10);
   else if (name === 'nope') buzz([20, 40, 20]);
   else if (name === 'lose') buzz([60, 60, 160]);
   else if (name === 'win') buzz([30, 50, 30]);
-  if (!actx || actx.state !== 'running') return;
+  if (!actx || actx.state !== 'running' || !settings.sound) return;
   switch (name) {
+    case 'snipe': tone(1200, 0.08, 'square', 0.035, 0.3); noise(0.06, 0.05); break;
+    case 'flame': noise(0.12, 0.025); break;
+    case 'laser': tone(1800, 0.06, 'sine', 0.012, 1.1); break;
     case 'cannon': tone(140, 0.12, 'square', 0.05, 0.4); noise(0.08, 0.04); break;
     case 'arrow': tone(900, 0.05, 'triangle', 0.025, 0.6); break;
     case 'mortar': tone(90, 0.2, 'square', 0.05, 0.5); break;
@@ -2849,10 +3271,12 @@ function frame(now) {
 // boot
 scale = autoScale();
 applyResStyle();
+applySettings();
 resize();
+updateZoomSlider();
 makeDecor();
 showTitle();
 requestAnimationFrame(frame);
 
 // hooks for automated tests
-window.ClashDebug = { get fx() { return fx; }, get shots() { return shots; }, get texts() { return texts; }, hurtBuilding, researchBlock, startResearch, upgradeBlock, labLevel, RESEARCH, LIMITS, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, builders, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes };
+window.ClashDebug = { get fx() { return fx; }, get shots() { return shots; }, get texts() { return texts; }, hurtBuilding, researchBlock, startResearch, upgradeBlock, labLevel, RESEARCH, LIMITS, get S() { return S; }, get units() { return units; }, spawnUnit, get spawnQueue() { return spawnQueue; }, step, startRaid, startBuild, waveFor, fits, getField, rebuildBlocked, endRaid, priceOf, newGame, add, limitOf, countOf, levelCap, canAfford, freeSpotFor, thLevel, closeModal, TYPES, previewCanvas, refreshUI, get placing() { return placing; }, tileToScreen: (x, y) => ({ x: (x * T - cam.x + W / 2) * scale, y: (y * T - cam.y + H / 2) * scale }), maxHpOf: maxHp, castSpell, armSpell, get spellCd() { return spellCd; }, SPELLS, GAME_VERSION, showPatchNotes, openBuild, openResearch, openSettings, showTypePreview, showRaiderInfo, showObstacle, OBSTACLES, settings, get lifted() { return lifted; }, get scale() { return scale; }, marketRate, select };
