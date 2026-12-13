@@ -10,6 +10,8 @@
       svg: '<path d="M3 24C10 24 8 8 16 8s6 16 13 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.2" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="currentColor"/>' },
     { id: 'orbit', name: 'Orbit Hop', sub: 'One tap: fly a rocket from planet to planet', url: url('orbit.html'), col: '#6fe3ff',
       svg: '<circle cx="16" cy="16" r="6" fill="currentColor"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-25 16 16)"/>' },
+    { id: 'wander', name: 'Wanderblade', sub: 'One thumb RPG: your knight fights, you cast', url: url('wander.html'), col: '#e8b65a',
+      svg: '<path d="M24 4l4 0 0 4-12 12-4-4z" fill="currentColor"/><path d="M9 17l6 6-2.5 2.5-6-6z" fill="currentColor"/><path d="M8.5 22.5l1 1-4 4-1-1z" fill="currentColor"/>' },
   ];
 
   const KEY = 'clash-settings-v1';

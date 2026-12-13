@@ -180,8 +180,14 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.18.0';
+const GAME_VERSION = '0.19.0';
 const PATCH_NOTES = [
+  { v: '0.19.0', date: 'Dec 13, 2026', notes: [
+    'New game: Wanderblade, a one thumb RPG. Your knight walks the dungeon and fights on his own. You only cast his abilities from the buttons under your thumb.',
+    'Red circles warn of big hits. Dash or Guard in time to avoid them.',
+    'Find ability scrolls on elites and in chests, pick a blessing every level, and spend gold at camp between floors to upgrade, buy and swap abilities.',
+    'A boss guards every 5th floor. How deep can you go?',
+  ] },
   { v: '0.18.0', date: 'Dec 13, 2026', notes: [
     'Neon Siege has mods: team-wide buffs for every tower, like +20% damage, faster fire, interest on your cash or exploding enemies. Hold up to 5 at once.',
     'Neon Siege: buy mods in the shop between waves (new stock every wave, or reroll), buy a mod pack and pick 1 of 3, and get a free pack every 5 waves.',

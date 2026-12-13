@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wanderblade</title>
+<meta name="theme-color" content="#050407">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="arcade.css">
+<link rel="stylesheet" href="wander.css">
+</head>
+<body>
+<canvas id="c" aria-label="The dungeon"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <button class="menu-btn" id="menuBtn" aria-label="Games and settings"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="bars">
+    <div class="hp"><i id="hpFill"></i><b id="hpText">100 / 100</b></div>
+    <div class="xprow"><span class="lvl" id="lvl">1</span><div class="xp"><i id="xpFill"></i></div></div>
+  </div>
+  <div class="side">
+    <div class="gold"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="9" fill="#ffd23f"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b8860b" stroke-width="2"/></svg><b id="gold">0</b></div>
+    <div class="floor"><span id="floorLbl">Floor 1</span><div class="prog"><i id="prog"></i></div></div>
+  </div>
+</div>
+<div class="bossbar" id="bossBar" hidden><b id="bossName">Boss</b><div class="track"><i id="bossFill"></i></div></div>
+
+<div class="pad" id="pad" hidden>
+  <button class="pot" id="pot" aria-label="Drink a potion"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="currentColor"/></svg><b id="potN">2</b></button>
+</div>
+
+<div class="banner" id="banner"></div>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast"></div>
+<div class="overlay" id="overlay" hidden></div>
+<div class="screen" id="screen" hidden></div>
+
+<script src="arcade.js"></script>
+<script src="wander.js"></script>
+</body>
+</html>
