@@ -8,7 +8,7 @@
       svg: '<path d="M6 26V12l4 3V9l6-5 6 5v6l4-3v14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 26v-6h6v6" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
     { id: 'siege', name: 'Neon Siege', sub: 'Tower defense: hold the lane for 40 waves', url: url('siege.html'), col: '#ff8a3d',
       svg: '<path d="M3 24C10 24 8 8 16 8s6 16 13 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="9" cy="10" r="3.2" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="currentColor"/>' },
-    { id: 'orbit', name: 'Orbit Hop', sub: 'One tap: help Blip hop from planet to planet', url: url('orbit.html'), col: '#ffb3d9',
+    { id: 'orbit', name: 'Orbit Hop', sub: 'One tap: fly a rocket from planet to planet', url: url('orbit.html'), col: '#6fe3ff',
       svg: '<circle cx="16" cy="16" r="6" fill="currentColor"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-25 16 16)"/>' },
   ];
 

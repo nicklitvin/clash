@@ -180,8 +180,15 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.16.0';
+const GAME_VERSION = '0.17.0';
 const PATCH_NOTES = [
+  { v: '0.17.0', date: 'Dec 13, 2026', notes: [
+    'Orbit Hop now has a rocket instead of Blip, and a raccoon pilot who runs over and jumps into it at the start of every flight.',
+    'Orbit Hop has a new look: ocean worlds, cratered rock, ringed gas giants, cracked ice, sulfur haze, crystal worlds and molten lava planets that collapse if you stay too long.',
+    'Orbit Hop: a ring around your rocket shows how much oxygen is left between planets. Run out and the flight is over.',
+    'Orbit Hop has a shop. Spend crystals on power-ups (Afterburner, Tractor beam, Shield, Oxygen tank, Time warp), permanent upgrades and paint jobs. Power-ups sit in the bottom right corner during a flight.',
+    'Orbit Hop is sharper: it now draws at your screen\'s full resolution.',
+  ] },
   { v: '0.16.0', date: 'Dec 10, 2026', notes: [
     'Neon Drift is gone, so the app now holds three games.',
     'Neon Siege is now full screen, and every game is played on a new map with a different lane. Map selection is gone.',
