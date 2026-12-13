@@ -180,8 +180,15 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.17.0';
+const GAME_VERSION = '0.18.0';
 const PATCH_NOTES = [
+  { v: '0.18.0', date: 'Dec 13, 2026', notes: [
+    'Neon Siege has mods: team-wide buffs for every tower, like +20% damage, faster fire, interest on your cash or exploding enemies. Hold up to 5 at once.',
+    'Neon Siege: buy mods in the shop between waves (new stock every wave, or reroll), buy a mod pack and pick 1 of 3, and get a free pack every 5 waves.',
+    'Neon Siege: drag a tower you have built to move it somewhere else. Dragging from the tray onto the map is easier too.',
+    'Neon Siege: the tower panel is cleaner, with short stats and one-line upgrades.',
+    'Neon Siege has no difficulty levels any more: just New game or Continue.',
+  ] },
   { v: '0.17.0', date: 'Dec 13, 2026', notes: [
     'Orbit Hop now has a rocket instead of Blip, and a raccoon pilot who runs over and jumps into it at the start of every flight.',
     'Orbit Hop has a new look: ocean worlds, cratered rock, ringed gas giants, cracked ice, sulfur haze, crystal worlds and molten lava planets that collapse if you stay too long.',
