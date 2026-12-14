@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.19.0';
+const GAME_VERSION = '0.20.0';
 const PATCH_NOTES = [
+  { v: '0.20.0', date: 'Dec 14, 2026', notes: [
+    'Wanderblade: swipe left or right anywhere to make your knight sidestep. He can\'t be hit mid-step, so use it on red circles, arrows and big swings. Dash is gone; the swipe replaces it.',
+    'Wanderblade: you now start with no spells and carry at most 3. The first floors always have a chest with a spell scroll. Find a 4th and you choose which one to swap out, or keep yours for gold.',
+    'Wanderblade: a cleaner screen. A single health bar up top and a row of 3 spell buttons plus a potion along the bottom.',
+  ] },
   { v: '0.19.0', date: 'Dec 13, 2026', notes: [
     'New game: Wanderblade, a one thumb RPG. Your knight walks the dungeon and fights on his own. You only cast his abilities from the buttons under your thumb.',
     'Red circles warn of big hits. Dash or Guard in time to avoid them.',

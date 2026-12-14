@@ -17,13 +17,10 @@
 
 <div class="hud" id="hud" hidden>
   <button class="menu-btn" id="menuBtn" aria-label="Games and settings"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-  <div class="bars">
-    <div class="hp"><i id="hpFill"></i><b id="hpText">100 / 100</b></div>
-    <div class="xprow"><span class="lvl" id="lvl">1</span><div class="xp"><i id="xpFill"></i></div></div>
-  </div>
+  <div class="hp"><i id="hpFill"></i><b id="hpText">100 / 100</b><span class="xp"><i id="xpFill"></i></span></div>
   <div class="side">
     <div class="gold"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="9" fill="#ffd23f"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b8860b" stroke-width="2"/></svg><b id="gold">0</b></div>
-    <div class="floor"><span id="floorLbl">Floor 1</span><div class="prog"><i id="prog"></i></div></div>
+    <span class="floor" id="floorLbl">Floor 1</span>
   </div>
 </div>
 <div class="bossbar" id="bossBar" hidden><b id="bossName">Boss</b><div class="track"><i id="bossFill"></i></div></div>

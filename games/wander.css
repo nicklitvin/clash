@@ -6,49 +6,46 @@ body { position: fixed; inset: 0; font: 500 15px/1.35 "Inter", system-ui, sans-s
 button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
 #c { position: fixed; inset: 0; display: block; }
 
-/* top bar: health, experience, gold, floor */
+/* top bar: health (with a thin experience line), gold, floor */
 .hud { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; pointer-events: none;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 14px; background: linear-gradient(rgba(5,4,7,.9), rgba(5,4,7,.55) 70%, rgba(5,4,7,0)); }
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 14px; background: linear-gradient(rgba(5,4,7,.85), rgba(5,4,7,0)); }
 .hud > * { pointer-events: auto; }
-.menu-btn { flex: none; width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.14); background: rgba(26,22,32,.9); display: grid; place-items: center; }
-.bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.hp { position: relative; height: 20px; border-radius: 7px; background: #2a0f14; border: 1.5px solid rgba(255,255,255,.14); overflow: hidden; }
-.hp i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ff6a72, #c8243a); transition: width .15s; }
-.hp b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px "Exo 2", sans-serif; text-shadow: 0 1px 2px #000; }
-.xprow { display: flex; align-items: center; gap: 6px; }
-.lvl { flex: none; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 6px; background: #3a2c6a; border: 1.5px solid #8a6aff; font: 800 11px/17px "Exo 2", sans-serif; text-align: center; }
-.xp { flex: 1; height: 6px; border-radius: 3px; background: #1d1830; overflow: hidden; }
-.xp i { display: block; height: 100%; background: linear-gradient(90deg, #8a6aff, #c9a2ff); transition: width .2s; }
-.side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.menu-btn { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.14); background: rgba(26,22,32,.9); display: grid; place-items: center; }
+.hp { flex: 1; min-width: 0; position: relative; height: 24px; border-radius: 8px; background: #2a0f14; border: 1.5px solid rgba(255,255,255,.14); overflow: hidden; }
+#hpFill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ff6a72, #c8243a); transition: width .15s; }
+.hp b { position: absolute; inset: 0 0 3px; display: grid; place-items: center; font: 800 12.5px "Exo 2", sans-serif; text-shadow: 0 1px 2px #000; }
+.hp .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.45); }
+#xpFill { display: block; height: 100%; background: #b48cff; transition: width .2s; }
+.side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .gold { display: flex; align-items: center; gap: 5px; font: 800 16px "Exo 2", sans-serif; color: var(--gold); }
-.floor { font: 700 11.5px "Exo 2", sans-serif; color: var(--muted); letter-spacing: .04em; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.prog { width: 64px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
-.prog i { display: block; height: 100%; background: #c9b48a; }
-.bossbar { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 70px); z-index: 10; padding: 6px 10px 8px; border-radius: 12px;
+.floor { font: 700 11.5px "Exo 2", sans-serif; color: var(--muted); letter-spacing: .04em; }
+.bossbar { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 60px); z-index: 10; padding: 6px 10px 8px; border-radius: 12px;
   background: rgba(20,8,12,.88); border: 1.5px solid rgba(255,74,90,.6); box-shadow: 0 0 16px rgba(255,74,90,.3); }
 .bossbar b { display: block; text-align: center; font: 800 12px "Exo 2", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ff8a8a; margin-bottom: 4px; }
 .bossbar .track { height: 8px; border-radius: 4px; background: #3a1018; overflow: hidden; }
 .bossbar .track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b4a, #ff8a3d); transition: width .15s; }
 
-/* the ability arc under your thumb */
-.pad { position: fixed; inset: auto 0 0 0; height: 0; z-index: 12; }
-.ab, .pot { position: fixed; width: 66px; height: 66px; border-radius: 50%; padding: 0; display: grid; place-items: center; touch-action: none;
+/* spell buttons in a row along the bottom; the potion sits at the thumb's end */
+.pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center; align-items: center; gap: 14px; pointer-events: none;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+.pad > * { pointer-events: auto; }
+.ab, .pot { position: relative; flex: none; width: 68px; height: 68px; border-radius: 50%; padding: 0; display: grid; place-items: center; touch-action: none;
   border: 2px solid var(--c); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 30%, #1a1620), #120f16 70%); color: var(--c);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), 0 4px 10px rgba(0,0,0,.5); transition: transform .08s; overflow: hidden; }
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), 0 4px 10px rgba(0,0,0,.5); transition: transform .08s; overflow: hidden; order: 1; }
 .ab svg { width: 32px; height: 32px; filter: drop-shadow(0 0 5px var(--c)); position: relative; z-index: 1; }
 .ab::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(5,4,7,.78) calc(var(--p, 0) * 360deg), transparent 0); z-index: 2; }
 .ab s { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; text-decoration: none; font: 800 20px "Exo 2", sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
-.ab em { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10px; line-height: 1; letter-spacing: -1px; z-index: 3; color: #fff; opacity: .85; }
 .ab.cool { box-shadow: 0 4px 10px rgba(0,0,0,.5); border-color: color-mix(in srgb, var(--c) 45%, #333); }
 .ab.cool svg { filter: none; opacity: .6; }
-.ab.empty { --c: rgba(255,255,255,.18); border-style: dashed; background: rgba(18,15,22,.6); box-shadow: none; pointer-events: none; }
-.ab.empty span { font-size: 24px; color: rgba(255,255,255,.25); }
+.ab.empty { --c: rgba(255,255,255,.16); border-style: dashed; background: rgba(18,15,22,.55); box-shadow: none; }
+.ab.empty span { font: 800 22px "Exo 2", sans-serif; color: rgba(255,255,255,.22); }
 .ab:active, .pot:active { transform: scale(.9); }
 .ab.fire { animation: fire .3s ease-out; }
 @keyframes fire { 0% { box-shadow: 0 0 0 0 var(--c); } 100% { box-shadow: 0 0 0 18px transparent; } }
-.pot { --c: #ff4a6a; width: 58px; height: 58px; }
-.pot svg { width: 28px; height: 28px; }
-.pot b { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ff4a6a; color: #1a0b10; font: 800 11px/18px "Exo 2", sans-serif; text-align: center; }
+.pot { --c: #ff4a6a; width: 54px; height: 54px; order: 2; margin-left: 4px; }
+.pad.lefty .pot { order: 0; margin: 0 4px 0 0; }
+.pot svg { width: 26px; height: 26px; }
+.pot b { position: absolute; right: 3px; top: 3px; min-width: 17px; height: 17px; border-radius: 9px; background: #ff4a6a; color: #1a0b10; font: 800 11px/17px "Exo 2", sans-serif; text-align: center; }
 .pot.off { opacity: .4; }
 
 /* messages */
@@ -59,10 +56,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .banner svg { width: 34px; height: 34px; color: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
 .banner small { display: block; font: 700 11px "Exo 2", sans-serif; letter-spacing: .14em; color: var(--c); }
 .banner b { font: 800 22px "Exo 2", sans-serif; }
-.tip { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); z-index: 13; padding: 10px 14px; border-radius: 14px;
+.tip { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); z-index: 13; padding: 10px 14px; border-radius: 14px; pointer-events: none;
   background: rgba(12,10,16,.95); border: 1.5px solid var(--c); font-size: 13.5px; color: var(--muted); animation: tipin .3s ease-out; }
 .tip b { display: block; font: 800 16px "Exo 2", sans-serif; color: var(--c); }
-@keyframes tipin { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes tipin { from { opacity: 0; transform: translateY(12px); } }
 .toast { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(.9); z-index: 50; pointer-events: none; opacity: 0;
   padding: 9px 15px; border-radius: 12px; background: rgba(12,10,16,.95); border: 1.5px solid rgba(255,255,255,.16); font-weight: 700; transition: .18s; text-align: center; }
 .toast.on { opacity: 1; transform: translate(-50%, -50%); }
@@ -81,6 +78,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .perks button span { color: var(--text); font-size: 14px; }
 .perks button i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 800 14px "Exo 2", sans-serif; font-style: normal; color: var(--muted); }
 .perks button:active { transform: scale(.97); }
+/* swap a spell out for a new one */
+.swap .newab { display: flex; align-items: center; gap: 14px; text-align: left; margin: 6px 0 4px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, #17131d), #17131d); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); }
+.swap .newab > span { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--c); background: #120f16; border: 2px solid var(--c); }
+.swap .newab svg { width: 28px; height: 28px; filter: drop-shadow(0 0 5px var(--c)); }
+.swap .newab h2 { margin: 0; font-size: 24px; text-shadow: none; color: var(--c); }
+.swap .newab p { margin: 0; color: var(--text); }
+.swap > p { margin: 12px 0 10px; }
+.perks.sw button { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; border-width: 1.5px; box-shadow: none; }
+.perks.sw button svg { flex: none; width: 28px; height: 28px; color: var(--c); }
+.perks.sw button div { display: flex; flex-direction: column; }
+.perks.sw button b { font-size: 17px; }
+.perks.sw button span { color: var(--muted); font-size: 13px; }
+.swap .go.alt { margin-top: 12px; }
 
 /* title, death and camp */
 .screen { position: fixed; inset: 0; z-index: 20; overflow-y: auto; touch-action: pan-y; box-sizing: border-box;
@@ -116,7 +127,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   border: 2px dashed color-mix(in srgb, var(--c) 45%, transparent); background: #120f16; }
 .eq svg { width: 24px; height: 24px; }
 .eq.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, #120f16); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 40%, transparent); }
-.eq i { position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--c); color: #120f16; font: 800 11px/18px "Exo 2", sans-serif; font-style: normal; }
+.row.empty { border-style: dashed; border-color: rgba(255,255,255,.12); background: none; }
+.row.empty .eq { --c: rgba(255,255,255,.3); }
+.row.empty .eq b { font: 800 18px "Exo 2", sans-serif; color: rgba(255,255,255,.3); }
+.row.empty .txt b { color: var(--muted); }
 .eq.dot::after { content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--c); transform: rotate(45deg); }
 .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .txt b { font: 800 15px "Exo 2", sans-serif; display: flex; align-items: center; gap: 8px; }
@@ -129,3 +143,5 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .max { flex: none; font: 800 12px "Exo 2", sans-serif; letter-spacing: .1em; color: var(--muted); padding: 0 8px; }
 .how p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 .how b { color: var(--text); }
+/* while a choice is open, the spell row and tips step aside */
+body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { visibility: hidden; }

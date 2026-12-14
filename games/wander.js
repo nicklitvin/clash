@@ -1,6 +1,6 @@
 // Wanderblade: a dungeon RPG for one thumb. Your knight walks, picks fights and swings his sword
-// on his own. You never steer him: you play through his abilities (dash him out of danger, shield
-// him from a big hit, drop a fireball on a pack), and you build him up between floors.
+// on his own. You never steer him: swipe left or right to sidestep him out of danger, and cast
+// the (up to 3) abilities he finds along the way. Build him up between floors.
 'use strict';
 Arcade.enter('wander');
 const $ = (id) => document.getElementById(id);
@@ -17,16 +17,15 @@ function markSeen(k) { if (seen.has(k)) return false; seen.add(k); try { localSt
 
 // ---------------------------------------------------------------- abilities
 const ABIL = {
-  fireball: { n: 'Fireball', col: '#ff7a3d', cd: 5, d: 'Blasts the biggest group', price: 120 },
-  dash: { n: 'Dash', col: '#7fd8ff', cd: 6, d: 'Leaps out of danger or through a foe. Can\'t be hit mid-dash', price: 120 },
-  guard: { n: 'Guard', col: '#ffd76a', cd: 12, d: 'Blocks every hit for 3s and strikes back', price: 150 },
-  mend: { n: 'Mend', col: '#6dff9e', cd: 16, d: 'Heals 30% health', price: 140 },
-  nova: { n: 'Frost Nova', col: '#a8e6ff', cd: 11, d: 'Freezes enemies around you', price: 180 },
-  chain: { n: 'Chain Lightning', col: '#c9a2ff', cd: 7, d: 'Jumps between 4 enemies', price: 180 },
-  whirl: { n: 'Whirlwind', col: '#ff5f6d', cd: 10, d: 'Spin and slash everything near you', price: 200 },
-  cry: { n: 'War Cry', col: '#ffb13d', cd: 18, d: 'Attack 60% faster for 6s', price: 200 },
-  wolf: { n: 'Spirit Wolf', col: '#7dffe0', cd: 20, d: 'A ghost wolf fights at your side', price: 240 },
-  meteor: { n: 'Meteor', col: '#ff4a2e', cd: 24, d: 'A huge blast that stuns', price: 300 },
+  fireball: { n: 'Fireball', col: '#ff7a3d', cd: 5, d: 'Blasts the biggest group', price: 90 },
+  guard: { n: 'Guard', col: '#ffd76a', cd: 12, d: 'Blocks every hit for 3s', price: 110 },
+  mend: { n: 'Mend', col: '#6dff9e', cd: 16, d: 'Heals 30% health', price: 100 },
+  nova: { n: 'Frost Nova', col: '#a8e6ff', cd: 11, d: 'Freezes enemies around you', price: 130 },
+  chain: { n: 'Chain Lightning', col: '#c9a2ff', cd: 7, d: 'Zaps 4 enemies in a row', price: 130 },
+  whirl: { n: 'Whirlwind', col: '#ff5f6d', cd: 10, d: 'Slashes everything nearby', price: 150 },
+  cry: { n: 'War Cry', col: '#ffb13d', cd: 18, d: 'Attack 60% faster for 6s', price: 150 },
+  wolf: { n: 'Spirit Wolf', col: '#7dffe0', cd: 20, d: 'A ghost wolf fights with you', price: 180 },
+  meteor: { n: 'Meteor', col: '#ff4a2e', cd: 24, d: 'A huge blast that stuns', price: 220 },
 };
 const ICO = {
   fireball: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor"/>',
@@ -41,7 +40,8 @@ const ICO = {
   meteor: '<circle cx="15" cy="15" r="6.5" fill="currentColor"/><path d="M3 3l7 7M8 2l4.5 4.5M2 8l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>',
   potion: '<path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="currentColor"/><path d="M7 15h10" stroke="#1a0b10" stroke-width="1.4" opacity=".35"/>',
 };
-const MAX_RANK = 5, SLOTS = 4;
+const MAX_RANK = 5, SLOTS = 3;
+const DODGE = { dist: 2.1, cd: 0.45, inv: 0.38 };
 const upCost = (rank) => Math.round(50 * Math.pow(rank, 1.6) / 5) * 5;
 const rankOf = (id) => R.owned[id] || 0;
 const power = (id) => (1 + 0.3 * (rankOf(id) - 1)) * (1 + R.arcana);
@@ -65,11 +65,11 @@ const PERKS = [
 
 // ---------------------------------------------------------------- foes
 // kind: melee walks up and hits; ranged keeps its distance and shoots; slam winds up a big
-// circle hit (dash or guard!); caster drops a burning circle where you stand.
+// circle hit (swipe out of it!); caster drops a burning circle where you stand.
 const FOES = {
   slime: { n: 'Slime', hp: 20, dmg: 4, spd: 0.85, r: 0.34, col: '#7ee05a', kind: 'melee', rate: 1.4, xp: 3, gold: 1 },
   bat: { n: 'Bat', hp: 11, dmg: 3, spd: 2.5, r: 0.26, col: '#b48cff', kind: 'melee', fly: true, rate: 1, xp: 2, gold: 1 },
-  skel: { n: 'Skeleton', hp: 34, dmg: 7, spd: 1.2, r: 0.36, col: '#e8e2cf', kind: 'melee', rate: 1.2, xp: 5, gold: 2 },
+  skel: { n: 'Skeleton', hp: 34, dmg: 6, spd: 1.2, r: 0.36, col: '#e8e2cf', kind: 'melee', rate: 1.2, xp: 5, gold: 2 },
   archer: { n: 'Goblin Archer', hp: 22, dmg: 6, spd: 1.1, r: 0.33, col: '#d9a35a', kind: 'ranged', range: 4.6, rate: 2.4, xp: 5, gold: 2 },
   brute: { n: 'Ogre', hp: 110, dmg: 24, spd: 0.75, r: 0.6, col: '#c46a4a', kind: 'slam', slamR: 1.7, wind: 1.05, rate: 3.3, xp: 14, gold: 5 },
   cultist: { n: 'Cultist', hp: 38, dmg: 17, spd: 1, r: 0.36, col: '#d14a8c', kind: 'caster', range: 5.2, castR: 1.25, wind: 1.25, rate: 4.4, xp: 9, gold: 3 },
@@ -91,16 +91,24 @@ const THEMES = [
 let R = null;      // the run: your knight's stats, abilities and gold (saved at camp)
 let F = null;      // the floor being played
 let state = 'title';
-const hero = { x: 5, y: 0, r: 0.38, face: -Math.PI / 2, swing: 0, atkCd: 0, inv: 0, guard: 0, cry: 0, whirl: 0, whirlTick: 0, dash: null, hurtT: 0, target: null, walk: 0, moving: false, dead: 0 };
+const hero = { x: 5, y: 0, r: 0.38, face: -Math.PI / 2, swing: 0, atkCd: 0, inv: 0, guard: 0, cry: 0, whirl: 0, whirlTick: 0, dash: null, dodgeCd: 0, hurtT: 0, target: null, walk: 0, moving: false, dead: 0 };
 const cds = {};
 function newRunState() {
-  return { floor: 1, gold: 0, potions: 2, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 10, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
-    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, owned: { fireball: 1, dash: 1 }, slots: ['fireball', 'dash', null, null], perks: {}, buys: { stone: 0, amulet: 0 }, camp: null };
+  return { floor: 1, gold: 0, potions: 2, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 12, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
+    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, owned: {}, slots: [null, null, null], perks: {}, buys: { stone: 0, amulet: 0 }, camp: null };
 }
 const xpNeed = (l) => 16 + 14 * (l - 1) + 2 * (l - 1) * (l - 1);
 function save() { try { if (R) localStorage.setItem(SAVE_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
-function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.owned ? Object.assign(newRunState(), d) : null; } catch (e) { return null; } }
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.owned ? fixRun(Object.assign(newRunState(), d)) : null; } catch (e) { return null; } }
+// older runs could carry 4 abilities (and Dash): keep the first 3 that still exist
+function fixRun(r) {
+  const keep = (r.slots || []).filter((id) => id && ABIL[id] && r.owned[id]).slice(0, SLOTS), owned = {};
+  keep.forEach((id) => { owned[id] = r.owned[id]; });
+  r.owned = owned; r.slots = [...keep, ...Array(SLOTS - keep.length).fill(null)];
+  if (r.camp) r.camp.offers = (r.camp.offers || []).filter((id) => ABIL[id]);
+  return r;
+}
 
 // ---------------------------------------------------------------- the floor
 function pathX(y) { return clamp(5 + 2.1 * Math.sin(y * 0.11 + F.ph) + 0.7 * Math.sin(y * 0.27 + F.ph2), 2.4, 7.6); }
@@ -121,8 +129,9 @@ function genFloor(n) {
   const lastY = -len + (boss ? 17 : 9);
   while (y > lastY) {
     const px = pathX(y);
-    if (k > 1 && rng() < 0.17) {
-      F.chests.push({ x: clamp(px + (rng() < 0.5 ? -1 : 1) * (1.3 + rng() * 1.4), 1.4, 8.6), y, open: false });
+    const first = n <= 3 && k === 1;     // the first floors always hand you a spell early
+    if (first || (k > 1 && rng() < 0.17)) {
+      F.chests.push({ x: clamp(px + (rng() < 0.5 ? -1 : 1) * (1.3 + rng() * 1.4), 1.4, 8.6), y, open: false, scroll: first });
       if (rng() < 0.5) spawnPack(pool, px, y - 1.5, 2, rng);
     } else {
       const size = Math.min(7, 2 + Math.floor(n / 3) + Math.floor(rng() * 2));
@@ -553,7 +562,7 @@ function killFoe(e) {
   const coins = Math.min(e.boss ? 14 : 5, Math.max(1, Math.round(gold / 2)));
   for (let i = 0; i < coins; i++) dropLoot('coin', e.x, e.y, { val: gold / coins });
   const roll = Math.random();
-  if (e.boss || (e.elite && Math.random() < 0.55)) dropLoot('scroll', e.x, e.y, { ab: scrollPick() });
+  if (e.boss || (e.elite && Math.random() < 0.7)) dropLoot('scroll', e.x, e.y, { ab: scrollPick() });
   else if (roll < 0.04) dropLoot('potion', e.x, e.y);
   else if (roll < 0.12) dropLoot('heart', e.x, e.y);
   if (e.boss) {
@@ -564,10 +573,10 @@ function killFoe(e) {
   if (hero.target === e) hero.target = null;
 }
 function scrollPick() {
-  // a new ability if there's one left to find, otherwise a rank up for one you have
-  const fresh = Object.keys(ABIL).filter((k) => !R.owned[k]);
-  if (fresh.length && Math.random() < (Object.keys(R.owned).length < 4 ? 0.8 : 0.4)) return pick(fresh);
-  const up = Object.keys(R.owned).filter((k) => R.owned[k] < MAX_RANK);
+  // mostly new abilities while you have a free slot; once you carry 3, often a rank up instead
+  const fresh = Object.keys(ABIL).filter((k) => !R.owned[k]), up = Object.keys(R.owned).filter((k) => R.owned[k] < MAX_RANK);
+  const full = R.slots.every(Boolean);
+  if (fresh.length && (!up.length || Math.random() < (full ? 0.45 : 0.85))) return pick(fresh);
   return up.length ? pick(up) : pick(Object.keys(ABIL));
 }
 function dropLoot(kind, x, y, o = {}) {
@@ -616,10 +625,10 @@ function nearestFoe(range, from = hero, skip = null) {
   for (const e of awakeFoes()) { if (skip && skip.includes(e)) continue; const d = d2(e, from); if (d < bd) { bd = d; best = e; } }
   return best;
 }
-function threatened() {
-  // the danger circle you're standing in, if any
-  for (const z of F.tele) if (!z.friendly && Math.hypot(z.x - hero.x, z.y - hero.y) < z.r + hero.r) return z;
-  return null;
+function inDanger(x, y) {
+  // inside a red circle that's about to land?
+  for (const z of F.tele) if (!z.friendly && Math.hypot(z.x - x, z.y - y) < z.r + hero.r * 0.4) return true;
+  return false;
 }
 function cast(id) {
   if (state !== 'play' || R.hp <= 0 || !rankOf(id) || (cds[id] || 0) > 0) return false;
@@ -630,18 +639,6 @@ function cast(id) {
       if (!e) return noTarget();
       F.shots.push({ kind: 'fireball', x: hero.x, y: hero.y, tx: e.x, ty: e.y, sp: 12, dmg: atk * 2.4 * p, r: 1.35 + 0.08 * rankOf(id) });
       Arcade.tone(300, 0.25, 'sawtooth', 0.08, 900); break;
-    }
-    case 'dash': {
-      const z = threatened(); let ax, ay, len = 3;
-      if (z) { const a = z.x === hero.x && z.y === hero.y ? -Math.PI / 2 : Math.atan2(hero.y - z.y, hero.x - z.x); ax = Math.cos(a); ay = Math.sin(a); len = Math.max(2.4, z.r + hero.r + 0.6 - Math.hypot(z.x - hero.x, z.y - hero.y) + 0.6); }
-      else {
-        const e = hero.target && !hero.target.dead ? hero.target : nearestFoe(6);
-        if (e) { const a = Math.atan2(e.y - hero.y, e.x - hero.x); ax = Math.cos(a); ay = Math.sin(a); len = Math.min(3.4, d2(e, hero) + 1.2); }
-        else { ax = 0; ay = -1; }
-      }
-      hero.dash = { ax, ay, left: len, hit: new Set(), dmg: atk * 1.6 * p }; hero.inv = 0.45;
-      hero.face = Math.atan2(ay, ax);
-      Arcade.noise(0.15, 0.12, 900); break;
     }
     case 'guard': hero.guard = 3 + 0.3 * (rankOf(id) - 1); Arcade.tone(500, 0.2, 'triangle', 0.12, 900); F.fx.push({ kind: 'ring', x: hero.x, y: hero.y, r: 1.2, col: '#ffd76a', t: 0, life: 0.4 }); break;
     case 'mend': healHero(R.maxHp * (0.28 + 0.05 * (rankOf(id) - 1))); sparks(hero.x, hero.y, '#6dff9e', 16, 2, 0.6); Arcade.tone(520, 0.3, 'sine', 0.12, 1040); break;
@@ -675,6 +672,13 @@ function cast(id) {
   Arcade.buzz('click');
   return true;
 }
+function dodge(dir) {
+  // the one thing you steer: a quick sidestep that can't be hit
+  if (state !== 'play' || R.hp <= 0 || hero.dash || hero.dodgeCd > 0) return false;
+  hero.dash = { ax: dir, ay: 0, left: DODGE.dist }; hero.inv = DODGE.inv; hero.dodgeCd = DODGE.cd;
+  Arcade.noise(0.12, 0.1, 1400); Arcade.buzz('click');
+  return true;
+}
 function noTarget() { toast('No enemies in reach'); Arcade.buzz('nope'); return false; }
 function drinkPotion() {
   if (state !== 'play' || R.hp <= 0) return;
@@ -698,11 +702,16 @@ function step(dt) {
   if (state === 'dead') { hero.dead = Math.min(1, hero.dead + dt); stepWorld(dt); return; }
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
   if (hero.inv > 0) hero.inv -= dt;
+  if (hero.dodgeCd > 0) hero.dodgeCd -= dt;
   if (hero.guard > 0) hero.guard -= dt;
   if (hero.cry > 0) hero.cry -= dt;
   if (R.regen) healHero(R.regen * dt, true);
   stepHero(dt);
   stepWorld(dt);
+  if (swapQ.length && state === 'play' && $('overlay').hidden) {
+    const id = swapQ.shift();
+    if (R.owned[id] || R.slots.includes(null)) learn(id, false); else offerSwap(id);   // things may have changed since it was found
+  }
   if (pendingPerks > 0 && state === 'play' && $('overlay').hidden) showPerks();
 }
 function stepHero(dt) {
@@ -717,10 +726,9 @@ function stepHero(dt) {
     if (!F.fx.some((f) => f.kind === 'spin')) F.fx.push({ kind: 'spin', r: 1.3, col: 'rgba(255,140,150,.6)', t: 0, life: Math.max(0.1, hero.whirl) });
   }
   if (hero.dash) {
-    const d = hero.dash, mv = Math.min(d.left, 15 * dt);
+    const d = hero.dash, mv = Math.min(d.left, 16 * dt);
     hero.x += d.ax * mv; hero.y += d.ay * mv; d.left -= mv;
     F.fx.push({ kind: 'ghost', x: hero.x, y: hero.y, face: hero.face, t: 0, life: 0.25 });
-    for (const e of awakeFoes()) if (!d.hit.has(e) && d2(e, hero) < e.r + hero.r + 0.3) { d.hit.add(e); hitFoe(e, d.dmg, { mine: true, col: '#7fd8ff', kb: 0.4 }); }
     if (d.left <= 0.001) hero.dash = null;
     clampHero(); return;
   }
@@ -756,8 +764,8 @@ function stepHero(dt) {
   }
   if (goal) {
     const a = Math.atan2(goal.y - hero.y, goal.x - hero.x), dd = Math.hypot(goal.x - hero.x, goal.y - hero.y);
-    const mv = Math.min(dd, spd * dt);
-    if (mv > 0.001) { hero.x += Math.cos(a) * mv; hero.y += Math.sin(a) * mv; hero.moving = true; hero.walk += dt; if (!tg) hero.face = turn(hero.face, a, dt * 8); }
+    const mv = Math.min(dd, spd * dt), nx = hero.x + Math.cos(a) * mv, ny = hero.y + Math.sin(a) * mv;
+    if (mv > 0.001 && (!inDanger(nx, ny) || inDanger(hero.x, hero.y))) { hero.x += Math.cos(a) * mv; hero.y += Math.sin(a) * mv; hero.moving = true; hero.walk += dt; if (!tg) hero.face = turn(hero.face, a, dt * 8); }
   }
   clampHero();
 }
@@ -768,7 +776,7 @@ function openChest(c) {
   const n = F.n;
   for (let i = 0; i < 6; i++) dropLoot('coin', c.x, c.y - 0.2, { val: (18 + n * 6) * R.goldMul / 6 });
   if (Math.random() < 0.4) dropLoot('potion', c.x, c.y - 0.2);
-  if (Math.random() < 0.25) dropLoot('scroll', c.x, c.y - 0.2, { ab: scrollPick() });
+  if (c.scroll || Math.random() < 0.4) dropLoot('scroll', c.x, c.y - 0.2, { ab: scrollPick() });
   else dropLoot('heart', c.x, c.y - 0.2);
   sparks(c.x, c.y - 0.3, '#ffd23f', 18, 2.5, 0.6);
   Arcade.tone(660, 0.1, 'triangle', 0.12); Arcade.tone(990, 0.15, 'triangle', 0.12, 0, 0.1); Arcade.buzz('build');
@@ -898,7 +906,7 @@ function stepWorld(dt) {
 function slamWarn(e, r, dmg, wind) {
   F.tele.push({ x: e.x + Math.cos(e.face) * r * 0.35, y: e.y + Math.sin(e.face) * r * 0.35, r, t: 0, wind, dmg, from: e });
   Arcade.tone(160, wind, 'sawtooth', 0.05, 90);
-  if (markSeen('tip-red')) tip('Red circle!', 'A big hit is coming. Tap Dash to leap out, or Guard to block it.', '#ff3b4a');
+  if (markSeen('tip-red')) tip('Red circle!', 'A big hit is coming. Swipe left or right to step out of it.', '#ff3b4a');
 }
 function blink(e) {
   sparks(e.x, e.y, '#ff7a3d', 14);
@@ -918,14 +926,45 @@ function collect(l) {
 }
 function learn(id, found) {
   const a = ABIL[id];
-  if (!R.owned[id]) {
-    R.owned[id] = 1;
+  if (R.owned[id]) {
+    if (R.owned[id] < MAX_RANK) { R.owned[id]++; banner(`${a.n} rank ${R.owned[id]}`, 'UPGRADED', a.col, id); }
+    else { const g = swapGold(); R.gold += g; banner(`+${g} gold`, `${a.n} is maxed`, '#ffd23f', id); }
+  } else {
     const free = R.slots.indexOf(null);
-    if (free >= 0) { R.slots[free] = id; buildPad(); banner(a.n, 'NEW ABILITY', a.col, id); }
-    else banner(a.n, 'LEARNED: EQUIP IT AT CAMP', a.col, id);
-  } else if (R.owned[id] < MAX_RANK) { R.owned[id]++; banner(`${a.n} rank ${R.owned[id]}`, 'ABILITY UPGRADED', a.col, id); buildPad(); }
-  else { R.gold += 60; banner('+60 gold', `${a.n} is maxed`, '#ffd23f', id); }
+    if (free < 0) { swapQ.push(id); return; }     // hands full: you choose what to drop
+    R.slots[free] = id; R.owned[id] = 1; banner(a.n, 'NEW ABILITY', a.col, id);
+    if (markSeen('tip-cast')) setTimeout(() => tip('Tap to cast', `${a.n} is on the button below. It aims itself.`, a.col), 900);
+  }
+  buildPad(); hudDirty = true;
   if (found) { Arcade.tone(523, 0.1, 'triangle', 0.14); Arcade.tone(784, 0.1, 'triangle', 0.14, 0, 0.1); Arcade.tone(1046, 0.2, 'triangle', 0.14, 0, 0.2); Arcade.buzz('win'); }
+}
+const swapGold = () => Math.round((30 + 10 * R.floor) / 5) * 5;
+let swapQ = [];
+// a 4th ability: swap one of yours out for it, or pass. In camp, o.pay charges for it first.
+function offerSwap(id, o = {}) {
+  const a = ABIL[id], ov = $('overlay'), keep = o.pay ? 0 : swapGold();
+  ov.innerHTML = `<div class="lvlup swap"><small style="color:${a.col}">${o.pay ? 'BUY' : 'NEW ABILITY'}</small>
+    <div class="newab" style="--c:${a.col}"><span><svg viewBox="0 0 24 24">${ICO[id]}</svg></span><div><h2>${a.n}</h2><p>${a.d}</p></div></div>
+    <p>You can carry 3. Swap one out?</p>
+    <div class="perks sw">${R.slots.map((s, i) => `<button data-s="${i}" style="--c:${ABIL[s].col}"><svg viewBox="0 0 24 24">${ICO[s]}</svg><div><b>${ABIL[s].n}</b><span>Swap out · rank ${R.owned[s]}</span></div></button>`).join('')}</div>
+    <button class="go alt" id="keepBtn">${o.pay ? 'Cancel' : `Keep mine · +${keep} gold`}</button></div>`;
+  ov.hidden = false;
+  Arcade.tone(523, 0.1, 'triangle', 0.14); Arcade.tone(784, 0.15, 'triangle', 0.14, 0, 0.1); Arcade.buzz('win');
+  const opened = performance.now(), close = (took) => { ov.hidden = true; ov.innerHTML = ''; hudDirty = true; buildPad(); if (o.done) o.done(took); };
+  ov.querySelectorAll('[data-s]').forEach((b) => {
+    b.onclick = () => {
+      if (performance.now() - opened < 350) return;   // don't let a spell tap land here by accident
+      if (o.pay && !o.pay()) return;
+      const i = +b.dataset.s; delete R.owned[R.slots[i]]; delete cds[R.slots[i]];
+      R.slots[i] = id; R.owned[id] = 1;
+      Arcade.buzz('click'); close(true); banner(a.n, 'NEW ABILITY', a.col, id);
+    };
+  });
+  $('keepBtn').onclick = () => {
+    if (performance.now() - opened < 350) return;
+    if (keep) { R.gold += keep; Arcade.tone(1300, 0.05, 'square', 0.05); }
+    Arcade.buzz('click'); close(false);
+  };
 }
 function die() {
   state = 'dead'; R.hp = 0; hero.dead = 0; hudDirty = true;
@@ -951,7 +990,6 @@ function updateHud() {
   $('hpFill').style.width = (Math.max(0, R.hp / R.maxHp) * 100).toFixed(1) + '%';
   $('hpText').textContent = `${Math.max(0, Math.ceil(R.hp))} / ${R.maxHp}`;
   $('xpFill').style.width = (R.xp / xpNeed(R.level) * 100).toFixed(1) + '%';
-  $('lvl').textContent = R.level;
   $('gold').textContent = R.gold;
   $('floorLbl').textContent = 'Floor ' + R.floor;
   $('potN').textContent = R.potions;
@@ -959,7 +997,6 @@ function updateHud() {
   hudDirty = false;
 }
 function updatePad() {
-  if (F) $('prog').style.width = (clamp(-hero.y / F.len, 0, 1) * 100).toFixed(1) + '%';
   document.querySelectorAll('.ab[data-id]').forEach((b) => {
     const id = b.dataset.id, left = cds[id] || 0, k = left > 0 ? left / abCd(id) : 0;
     b.style.setProperty('--p', k.toFixed(3));
@@ -969,20 +1006,8 @@ function updatePad() {
   });
   if (F && F.bossFoe && !$('bossBar').hidden) $('bossFill').style.width = (Math.max(0, F.bossFoe.hp / F.bossFoe.maxHp) * 100).toFixed(1) + '%';
 }
-// the ability buttons sit on an arc around the corner under your thumb, with the potion in the corner
-const ARC = { cx: 46, cy: 52, r: 140 };
-function placePad() {
-  const lefty = Arcade.settings.lefty, side = lefty ? 'left' : 'right', other = lefty ? 'right' : 'left';
-  document.querySelectorAll('.ab').forEach((b, i) => {
-    const a = (i / (SLOTS - 1)) * Math.PI / 2, s = 66;
-    b.style[other] = 'auto';
-    b.style[side] = `calc(env(safe-area-inset-${side}, 0px) + ${ARC.cx + Math.cos(a) * ARC.r - s / 2}px)`;
-    b.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${ARC.cy + Math.sin(a) * ARC.r - s / 2}px)`;
-  });
-  const p = $('pot'); p.style[other] = 'auto';
-  p.style[side] = `calc(env(safe-area-inset-${side}, 0px) + ${ARC.cx - 29}px)`;
-  p.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${ARC.cy - 29}px)`;
-}
+// a row of 3 spell buttons along the bottom, the potion at the thumb's end
+function placePad() { $('pad').classList.toggle('lefty', !!Arcade.settings.lefty); }
 function buildPad() {
   const pad = $('pad');
   pad.querySelectorAll('.ab').forEach((b) => b.remove());
@@ -992,10 +1017,10 @@ function buildPad() {
     if (id) {
       const a = ABIL[id];
       b.dataset.id = id; b.style.setProperty('--c', a.col);
-      b.innerHTML = `<svg viewBox="0 0 24 24">${ICO[id]}</svg><s></s><em>${'•'.repeat(rankOf(id))}</em>`;
+      b.innerHTML = `<svg viewBox="0 0 24 24">${ICO[id]}</svg><s></s>`;
       b.setAttribute('aria-label', a.n);
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (cast(id)) { b.classList.remove('fire'); void b.offsetWidth; b.classList.add('fire'); } });
-    } else b.innerHTML = '<span>+</span>';
+    } else { b.innerHTML = '<span>?</span>'; b.setAttribute('aria-label', 'Empty slot'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); toast('Find scrolls in chests to learn spells'); }); }
     pad.appendChild(b);
   });
   placePad();
@@ -1005,7 +1030,19 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const n = +e.key; if (n >= 1 && n <= SLOTS && R && R.slots[n - 1]) cast(R.slots[n - 1]);
   if (e.key === 'q' || e.key === 'Q') drinkPotion();
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') dodge(-1);
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') dodge(1);
 });
+// swipe left or right anywhere on the dungeon to sidestep (and swipe back the other way in the same drag)
+let sw = null;
+cv.addEventListener('pointerdown', (e) => { sw = { id: e.pointerId, x: e.clientX, y: e.clientY, last: 0 }; });
+cv.addEventListener('pointermove', (e) => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dir = Math.sign(dx);
+  if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.1 && dir !== sw.last) { sw.last = dir; sw.x = e.clientX; sw.y = e.clientY; dodge(dir); }
+});
+const swEnd = (e) => { if (sw && e.pointerId === sw.id) sw = null; };
+cv.addEventListener('pointerup', swEnd); cv.addEventListener('pointercancel', swEnd);
 let toastT = 0;
 function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1200); }
 let bannerT = 0;
@@ -1026,7 +1063,8 @@ function tip(title, text, col) {
 // ---------------------------------------------------------------- level up
 function showPerks() {
   pendingPerks--;
-  const opts = [...PERKS].sort(() => Math.random() - 0.5).slice(0, 3), ov = $('overlay');
+  const spells = R.slots.some(Boolean);
+  const opts = PERKS.filter((p) => spells || (p.id !== 'arcana' && p.id !== 'focus')).sort(() => Math.random() - 0.5).slice(0, 3), ov = $('overlay');
   ov.innerHTML = `<div class="lvlup"><small>LEVEL UP</small><h2>Level ${R.level}</h2><p>Choose a blessing</p>
     <div class="perks">${opts.map((p, i) => `<button data-p="${i}" style="--c:${p.col}"><b>${p.n}</b><span>${p.d}</span>${R.perks[p.id] ? `<i>×${R.perks[p.id] + 1}</i>` : ''}</button>`).join('')}</div></div>`;
   ov.hidden = false;
@@ -1050,41 +1088,37 @@ function showCamp() {
   const scr = $('screen'); scr.hidden = false; scr.className = 'screen camp';
   $('pad').hidden = true; $('hud').hidden = true; $('bossBar').hidden = true;
   const c = R.camp || (R.camp = { rest: 0, offers: campOffers(), sold: [] });
-  const owned = Object.keys(ABIL).filter((k) => R.owned[k]);
-  const eqCount = R.slots.filter(Boolean).length;
   const abRow = (id) => {
-    const a = ABIL[id], rk = R.owned[id], slot = R.slots.indexOf(id), cost = upCost(rk);
-    return `<div class="row" style="--c:${a.col}"><button class="eq${slot >= 0 ? ' on' : ''}" data-eq="${id}" aria-label="Equip ${a.n}"><svg viewBox="0 0 24 24">${ICO[id]}</svg>${slot >= 0 ? `<i>${slot + 1}</i>` : ''}</button>
+    if (!id) return `<div class="row empty"><span class="eq"><b>?</b></span><div class="txt"><b>Empty slot</b><span>Find scrolls, or buy a spell below</span></div></div>`;
+    const a = ABIL[id], rk = R.owned[id], cost = upCost(rk);
+    return `<div class="row" style="--c:${a.col}"><span class="eq on"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span>
       <div class="txt"><b>${a.n} <span class="pips">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= rk ? 'on' : ''}"></i>`).join('')}</span></b><span>${a.d}</span></div>
       ${rk >= MAX_RANK ? '<span class="max">MAX</span>' : `<button class="buy${R.gold < cost ? ' poor' : ''}" data-up="${id}">$${cost}</button>`}</div>`;
   };
-  const offer = (id) => { const a = ABIL[id], sold = c.sold.includes(id); return `<div class="row" style="--c:${a.col}"><span class="eq"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span>
+  const offer = (id) => { const a = ABIL[id], sold = c.sold.includes(id) || R.owned[id]; return `<div class="row" style="--c:${a.col}"><span class="eq"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span>
       <div class="txt"><b>${a.n}</b><span>${a.d}</span></div>${sold ? '<span class="max">SOLD</span>' : `<button class="buy${R.gold < a.price ? ' poor' : ''}" data-ab="${id}">$${a.price}</button>`}</div>`; };
   const item = (k) => { const s = STOCK[k]; return `<div class="row" style="--c:${s.col}"><span class="eq dot"></span><div class="txt"><b>${s.n}</b><span>${s.d}</span></div><button class="buy${R.gold < stockPrice(k) ? ' poor' : ''}" data-st="${k}">$${stockPrice(k)}</button></div>`; };
   scr.innerHTML = `<div class="campw">
     <div class="camp-top"><svg viewBox="0 0 64 64" width="56" height="56" class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></svg>
       <small>CAMP</small><h1>Floor ${R.floor - 1} cleared</h1>
-      <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest} rested)</em>` : ''} · <span class="g">$${R.gold}</span></p></div>
-    <h3>ABILITIES <span>Tap an icon to equip (${eqCount}/${SLOTS}). Upgrade for more power.</span></h3>
-    ${owned.map(abRow).join('')}
+      <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest})</em>` : ''} · <span class="g">$${R.gold}</span></p></div>
+    <h3>YOUR SPELLS</h3>
+    ${R.slots.map(abRow).join('')}
     <h3>MERCHANT</h3>
     ${c.offers.map(offer).join('')}
-    <div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Healing potion</b><span>Heals 45% · you have ${R.potions}/5</span></div><button class="buy${R.gold < POTION_PRICE || R.potions >= 5 ? ' poor' : ''}" data-pot="1">$${POTION_PRICE}</button></div>
+    <div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Potion</b><span>Heals 45% · you have ${R.potions}/5</span></div><button class="buy${R.gold < POTION_PRICE || R.potions >= 5 ? ' poor' : ''}" data-pot="1">$${POTION_PRICE}</button></div>
     ${item('stone')}${item('amulet')}
     <button class="go" id="descend">Descend to floor ${R.floor}${R.floor % 5 === 0 ? ' · Boss' : ''}</button>
     <button class="go alt" id="campHome">Main screen</button></div>`;
   const spend = (n) => { if (R.gold < n) { toast('Not enough gold'); Arcade.buzz('nope'); return false; } R.gold -= n; Arcade.tone(1200, 0.05, 'square', 0.06); Arcade.tone(1600, 0.08, 'square', 0.06, 0, 0.05); Arcade.buzz('build'); return true; };
   const redo = () => { save(); const y = scr.scrollTop; showCamp(); scr.scrollTop = y; };
-  scr.querySelectorAll('[data-eq]').forEach((b) => b.onclick = () => {
-    const id = b.dataset.eq, i = R.slots.indexOf(id);
-    if (i >= 0) { if (R.slots.filter(Boolean).length <= 1) { toast('Keep at least one ability'); return; } R.slots[i] = null; }
-    else { const free = R.slots.indexOf(null); if (free < 0) { toast('All 4 slots are full. Tap one to take it off.'); Arcade.buzz('nope'); return; } R.slots[free] = id; }
-    // pack the slots so the first ones fill first
-    const list = R.slots.filter(Boolean); R.slots = [...list, ...Array(SLOTS - list.length).fill(null)];
-    Arcade.buzz('click'); redo();
-  });
   scr.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { const id = b.dataset.up; if (spend(upCost(R.owned[id]))) { R.owned[id]++; redo(); } });
-  scr.querySelectorAll('[data-ab]').forEach((b) => b.onclick = () => { const id = b.dataset.ab; if (spend(ABIL[id].price)) { c.sold.push(id); R.owned[id] = 1; const free = R.slots.indexOf(null); if (free >= 0) R.slots[free] = id; redo(); } });
+  scr.querySelectorAll('[data-ab]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.ab, price = ABIL[id].price, free = R.slots.indexOf(null);
+    if (free >= 0) { if (spend(price)) { c.sold.push(id); R.owned[id] = 1; R.slots[free] = id; redo(); } return; }
+    if (R.gold < price) { spend(price); return; }
+    offerSwap(id, { pay: () => spend(price), done: (took) => { if (took) c.sold.push(id); redo(); } });
+  });
   scr.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { const k = b.dataset.st; if (spend(stockPrice(k))) { R.buys[k]++; if (k === 'stone') R.atk += 2; else { R.maxHp += 20; R.hp += 20; } redo(); } });
   const pb = scr.querySelector('[data-pot]');
   pb.onclick = () => { if (R.potions >= 5) { toast('You can carry 5'); return; } if (spend(POTION_PRICE)) { R.potions++; redo(); } };
@@ -1101,9 +1135,9 @@ function showTitle() {
   // a quiet floor behind the title, with your knight strolling through it
   genFloor(1); F.foes = []; F.chests = []; hero.dead = 0; hero.swing = 0; hero.guard = hero.cry = hero.whirl = 0; hero.dash = null; hero.x = pathX(-6); hero.y = -6; camY = camTarget();
   scr.innerHTML = `<div class="title"><canvas id="titleKnight" width="240" height="240"></canvas>
-    <h1>WANDERBLADE</h1><p class="sub">Your knight fights on his own.<br>You cast the spells.</p>
+    <h1>WANDERBLADE</h1><p class="sub">Your knight fights on his own.<br>Swipe to dodge. Tap to cast.</p>
     ${best ? `<p class="best">Deepest: floor ${best}</p>` : ''}
-    ${saved ? `<button class="go" id="contBtn">Continue · floor ${saved.floor}<small>Level ${saved.level} · ${Object.keys(saved.owned).length} abilities · $${saved.gold}</small></button>` : ''}
+    ${saved ? `<button class="go" id="contBtn">Continue · floor ${saved.floor}<small>Level ${saved.level} · ${Object.keys(saved.owned).length}/3 spells · $${saved.gold}</small></button>` : ''}
     <button class="go${saved ? ' alt' : ''}" id="newBtn">New run</button></div>`;
   const tk = $('titleKnight').getContext('2d'); tk.scale(2, 2);
   let tt = 0; const spin = () => { if (state !== 'title' || !$('titleKnight')) return; tt += 0.016; tk.clearRect(0, 0, 120, 120); drawKnight(tk, 60, 58, 90, -Math.PI / 2 + Math.sin(tt * 1.2) * 0.5, Math.max(0, Math.sin(tt * 2.5)) ** 8, 0, { t: tt }); requestAnimationFrame(spin); };
@@ -1126,14 +1160,15 @@ function showDeath(isBest) {
 }
 function startFloor() {
   genFloor(R.floor);
-  Object.assign(hero, { x: pathX(0.5), y: 0.5, face: -Math.PI / 2, swing: 0, atkCd: 0.5, inv: 0, guard: 0, cry: 0, whirl: 0, dash: null, hurtT: 0, target: null, flash: 0, dead: 0 });
+  Object.assign(hero, { x: pathX(0.5), y: 0.5, face: -Math.PI / 2, swing: 0, atkCd: 0.5, inv: 0, guard: 0, cry: 0, whirl: 0, dash: null, dodgeCd: 0, hurtT: 0, target: null, flash: 0, dead: 0 });
   for (const k in cds) cds[k] = 0;
+  swapQ = [];
   F.introT = 0; camY = camTarget(); pendingPerks = 0;
   state = 'play';
   $('screen').hidden = true; $('pad').hidden = false; $('hud').hidden = false; $('overlay').hidden = true; $('bossBar').hidden = true;
   buildPad(); hudDirty = true; layoutIfNeeded();
   setTimeout(() => banner(`Floor ${R.floor}`, F.theme.name.toUpperCase(), F.boss ? '#ff5a5a' : '#c9b48a'), 250);
-  if (R.floor === 1 && markSeen('tip-start')) setTimeout(() => tip('Hands off!', 'Your knight walks and fights by himself. Tap the spells in the corner to help him.', '#7fd8ff'), 1600);
+  if (R.floor === 1 && markSeen('tip-start')) setTimeout(() => tip('Hands off!', 'Your knight walks and fights on his own. Swipe left or right to dodge. Open chests to find spells.', '#7fd8ff'), 1600);
   save();
 }
 let laidOut = false;
@@ -1153,10 +1188,10 @@ $('menuBtn').onclick = () => {
 function howTo() {
   Arcade.sheet('HOW TO PLAY', `<div class="how">
     <p><b>You don't steer.</b> Your knight walks the dungeon, picks fights and swings his sword on his own.</p>
-    <p><b>You cast.</b> Tap the spells in the corner. They aim themselves: Fireball finds the biggest group, Dash leaps out of a red circle or at a foe.</p>
-    <p><b>Red circles</b> mean a big hit is coming. Dash out or Guard.</p>
-    <p><b>Scrolls</b> from chests and gold-ringed elites teach new spells or rank one up. <b>Level ups</b> give a blessing.</p>
-    <p><b>Camp</b> between floors: rest, upgrade, buy spells and potions. A boss waits every 5th floor.</p></div>`);
+    <p><b>Swipe left or right</b> anywhere to sidestep. He can't be hit mid-step. Use it on <b>red circles</b>, arrows and big swings.</p>
+    <p><b>Tap a spell</b> to cast it. Spells aim themselves. You carry up to 3.</p>
+    <p><b>Scrolls</b> from chests and gold-ringed elites teach a spell or rank one up. With 3 already, you pick one to swap out.</p>
+    <p><b>Camp</b> between floors: upgrade, buy spells and potions. A boss waits every 5th floor.</p></div>`);
 }
 let last = performance.now(), acc = 0;
 function frame(now) {
@@ -1181,4 +1216,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // for testing
-window.WanderDebug = { get R() { return R; }, get F() { return F; }, hero, cds, cast, step, learn, startFloor, showCamp, floorCleared, get state() { return state; }, set state(v) { state = v; }, ABIL, FOES, newRunState, setR: (r) => { R = r; } };
+window.WanderDebug = { get R() { return R; }, get F() { return F; }, hero, cds, cast, dodge, step, offerSwap, get swapQ() { return swapQ; }, learn, startFloor, showCamp, floorCleared, get state() { return state; }, set state(v) { state = v; }, ABIL, FOES, newRunState, setR: (r) => { R = r; } };
