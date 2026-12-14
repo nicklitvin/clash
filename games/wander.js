@@ -1,6 +1,6 @@
 // Wanderblade: a dungeon RPG for one thumb. Your knight walks, picks fights and swings his sword
-// on his own. You never steer him: swipe left or right to sidestep him out of danger, and cast
-// the (up to 3) abilities he finds along the way. Build him up between floors.
+// on his own. You never steer him: swipe to dodge (sideways, or a dash forward or back), cast the
+// (up to 3) spells he finds, and swipe him onto the shops, forges and springs along the way.
 'use strict';
 Arcade.enter('wander');
 const $ = (id) => document.getElementById(id);
@@ -41,7 +41,13 @@ const ICO = {
   potion: '<path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="currentColor"/><path d="M7 15h10" stroke="#1a0b10" stroke-width="1.4" opacity=".35"/>',
 };
 const MAX_RANK = 5, SLOTS = 3;
-const DODGE = { dist: 2.1, cd: 0.45, inv: 0.38 };
+const DODGE = { side: 2.1, fwd: 2.6, back: 2.1, cd: 0.45, inv: 0.38 };
+// places along the floor, just off the path: the knight only goes in if you swipe him onto one
+const PLACES = {
+  shop: { n: 'Merchant', col: '#ffd23f', label: 'SHOP' },
+  forge: { n: 'Blacksmith', col: '#ff8a3d', label: 'FORGE' },
+  spring: { n: 'Healing spring', col: '#6fd8ff', label: 'SPRING' },
+};
 const upCost = (rank) => Math.round(50 * Math.pow(rank, 1.6) / 5) * 5;
 const rankOf = (id) => R.owned[id] || 0;
 const power = (id) => (1 + 0.3 * (rankOf(id) - 1)) * (1 + R.arcana);
@@ -95,7 +101,7 @@ const hero = { x: 5, y: 0, r: 0.38, face: -Math.PI / 2, swing: 0, atkCd: 0, inv:
 const cds = {};
 function newRunState() {
   return { floor: 1, gold: 0, potions: 2, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 12, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
-    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, owned: {}, slots: [null, null, null], perks: {}, buys: { stone: 0, amulet: 0 }, camp: null };
+    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, owned: {}, slots: [null, null, null], perks: {}, perksDue: 0, buys: { stone: 0, amulet: 0 }, camp: null };
 }
 const xpNeed = (l) => 16 + 14 * (l - 1) + 2 * (l - 1) * (l - 1);
 function save() { try { if (R) localStorage.setItem(SAVE_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
@@ -144,6 +150,14 @@ function genFloor(n) {
     const b = mkFoe(type, pathX(-len + 8), -len + 8, false); b.aggro = 7.5; b.pack = -1;
     F.foes.push(b); F.bossFoe = b;
   }
+  // a shop or forge (and sometimes a spring) off to one side of the path
+  const kinds = boss ? ['spring', 'shop'] : n === 1 ? ['shop'] : (() => { const a = rng() < 0.55 ? 'shop' : 'forge'; return [a, rng() < 0.6 ? (a === 'shop' ? 'forge' : 'shop') : 'spring']; })();
+  const fracs = boss ? [0.4, 0.66] : kinds.length === 1 ? [0.72] : [0.48, 0.8];
+  F.places = kinds.map((kind, i) => {
+    const y = -len * fracs[i], px = pathX(y), left = px - 2 >= 1.3, right = px + 2 <= 8.7;
+    const dir = left && right ? (rng() < 0.5 ? -1 : 1) : left ? -1 : 1;
+    return { kind, x: px + dir * 2, y, used: false, sold: [] };
+  });
   for (let ty = -4, side = 0; ty > -len; ty -= 6, side ^= 1) F.torches.push({ x: side ? wallR(ty) - 0.05 : wallL(ty) + 0.05, y: ty, side, ph: rng() * 10 });
 }
 function spawnPack(pool, px, y, size, rng) {
@@ -414,6 +428,32 @@ function drawChest(g, c, x, y) {
   }
   g.restore();
 }
+function drawPlace(g, p, X, Y) {
+  const P = PLACES[p.kind], s = T * 0.5, t = F.t;
+  g.save(); g.translate(X, Y);
+  if (p.used) g.globalAlpha = 0.45;
+  // the spot to land on
+  g.fillStyle = hexA(P.col, 0.1); g.strokeStyle = hexA(P.col, p.used ? 0.3 : 0.55 + 0.3 * Math.sin(t * 4)); g.lineWidth = 2.5;
+  g.setLineDash([6, 5]); g.lineDashOffset = -t * 12; g.beginPath(); g.arc(0, 0, T * 0.85, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+  if (p.kind === 'shop') {
+    g.fillStyle = '#6b4220'; g.fillRect(-s, -s * 0.1, s * 2, s * 0.8);               // counter
+    g.fillStyle = '#4a2c14'; g.fillRect(-s * 0.95, -s * 1.2, s * 0.14, s * 1.2); g.fillRect(s * 0.81, -s * 1.2, s * 0.14, s * 1.2);
+    for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#f4ead0' : P.col; g.beginPath(); g.moveTo(-s * 1.1 + i * s * 0.44, -s * 1.2); g.lineTo(-s * 1.1 + (i + 1) * s * 0.44, -s * 1.2); g.lineTo(-s * 1.1 + (i + 1) * s * 0.44, -s * 0.8); g.quadraticCurveTo(-s * 1.1 + (i + 0.5) * s * 0.44, -s * 0.6, -s * 1.1 + i * s * 0.44, -s * 0.8); g.fill(); }
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(-s * 0.4, s * 0.05, s * 0.16, 0, TAU); g.fill();
+    g.fillStyle = '#e8304a'; g.beginPath(); g.arc(s * 0.35, s * 0.05, s * 0.18, 0, TAU); g.fill();
+  } else if (p.kind === 'forge') {
+    g.fillStyle = hexA('#ff7a2a', 0.35 + 0.15 * Math.sin(t * 7)); g.beginPath(); g.arc(0, s * 0.1, s * 0.9, 0, TAU); g.fill();
+    g.fillStyle = '#3c3f4a'; g.beginPath(); g.moveTo(-s * 0.95, -s * 0.35); g.lineTo(s * 0.7, -s * 0.35); g.quadraticCurveTo(s * 1.15, -s * 0.3, s * 1.1, -s * 0.05); g.lineTo(s * 0.4, 0); g.lineTo(s * 0.3, s * 0.35); g.lineTo(s * 0.55, s * 0.6); g.lineTo(-s * 0.6, s * 0.6); g.lineTo(-s * 0.35, s * 0.35); g.lineTo(-s * 0.45, 0); g.closePath(); g.fill();
+    g.fillStyle = '#6a6e7c'; g.fillRect(-s * 0.95, -s * 0.38, s * 1.65, s * 0.12);
+    for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; g.fillStyle = hexA('#ffb35a', 1 - k); g.beginPath(); g.arc(Math.sin(i * 2.4 + t) * s * 0.5, -s * 0.5 - k * s * 1.2, s * 0.07, 0, TAU); g.fill(); }
+  } else {
+    g.fillStyle = '#5a5468'; g.beginPath(); g.arc(0, 0, s * 0.95, 0, TAU); g.fill();
+    g.fillStyle = '#2a8fd0'; g.beginPath(); g.arc(0, 0, s * 0.72, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(200,240,255,.7)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 2; i++) { const k = (t * 0.5 + i / 2) % 1; g.globalAlpha = (p.used ? 0.45 : 1) * (1 - k); g.beginPath(); g.arc(0, 0, s * 0.7 * k, 0, TAU); g.stroke(); }
+  }
+  g.restore();
+}
 function drawDoor(g) {
   const y = -F.len, x = pathX(y), X = sx(x), Y = sy(y), s = T;
   g.save(); g.translate(X, Y);
@@ -454,6 +494,7 @@ function render() {
     ctx.fillStyle = z.friendly ? 'rgba(255,150,60,.35)' : 'rgba(255,50,70,.38)'; ctx.beginPath(); ctx.arc(X, Y, rr * k, 0, TAU); ctx.fill();
     ctx.strokeStyle = z.friendly ? '#ffae5a' : '#ff3b4a'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(X, Y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   }
+  for (const p of F.places) drawPlace(ctx, p, sx(p.x), sy(p.y));
   for (const c of F.chests) drawChest(ctx, c, sx(c.x), sy(c.y));
   for (const l of F.loot) drawLoot(ctx, l, sx(l.x), sy(l.y), t);
   // everyone, back to front
@@ -493,6 +534,7 @@ function render() {
     gl.addColorStop(0, hexA(F.theme.torch, 0.32)); gl.addColorStop(1, hexA(F.theme.torch, 0));
     ctx.fillStyle = gl; ctx.fillRect(X - T * 4, Y - T * 4, T * 8, T * 8);
   }
+  for (const p of F.places) { const X = sx(p.x), Y = sy(p.y); if (Y < -T * 4 || Y > H + T * 4) continue; const gl = ctx.createRadialGradient(X, Y, 0, X, Y, T * 2.4); gl.addColorStop(0, hexA(PLACES[p.kind].col, p.used ? 0.08 : 0.26)); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(X - T * 2.4, Y - T * 2.4, T * 4.8, T * 4.8); }
   for (const f of F.fx) if (f.kind === 'blast') { const k = f.t / f.life, gl = ctx.createRadialGradient(sx(f.x), sy(f.y), 0, sx(f.x), sy(f.y), f.r * T * 2.5); gl.addColorStop(0, hexA('#ff9a4a', 0.4 * (1 - k))); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(sx(f.x) - f.r * T * 2.5, sy(f.y) - f.r * T * 2.5, f.r * T * 5, f.r * T * 5); }
   ctx.globalCompositeOperation = 'source-over';
   for (const tc of F.torches) {
@@ -509,6 +551,12 @@ function render() {
     const w = Math.max(T * 0.7, e.r * T * 1.8), X = sx(e.x), Y = sy(e.y) - e.r * T - 9 - (e.d.fly ? T * 0.6 : 0);
     ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(X - w / 2 - 1, Y - 1, w + 2, 5);
     ctx.fillStyle = e.elite ? '#ffd23f' : '#ff4a5a'; ctx.fillRect(X - w / 2, Y, w * Math.max(0, e.hp / e.maxHp), 3);
+  }
+  for (const p of F.places) {
+    if (p.used) continue;
+    const X = sx(p.x), Y = sy(p.y) - T * 1.15;
+    ctx.font = `800 ${Math.round(T * 0.3)}px "Exo 2", sans-serif`; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 3; ctx.strokeText(PLACES[p.kind].label, X, Y); ctx.fillStyle = PLACES[p.kind].col; ctx.fillText(PLACES[p.kind].label, X, Y);
   }
   for (const f of F.fx) {
     if (f.kind !== 'text') continue;
@@ -585,7 +633,8 @@ function dropLoot(kind, x, y, o = {}) {
 }
 function gainXp(n) {
   R.xp += n;
-  while (R.xp >= xpNeed(R.level)) { R.xp -= xpNeed(R.level); R.level++; R.maxHp += 6; R.hp += 6; R.atk += 1.2; pendingPerks++; }
+  // stats grow right away; the blessing to choose waits for the end of the floor
+  while (R.xp >= xpNeed(R.level)) { R.xp -= xpNeed(R.level); R.level++; R.maxHp += 6; R.hp += 6; R.atk += 1.2; R.perksDue = (R.perksDue || 0) + 1; }
   hudDirty = true;
 }
 function healHero(n, quiet) {
@@ -672,10 +721,10 @@ function cast(id) {
   Arcade.buzz('click');
   return true;
 }
-function dodge(dir) {
-  // the one thing you steer: a quick sidestep that can't be hit
+function dodge(dx, dy = 0) {
+  // the one thing you steer: a quick step (sideways, or a dash forward or back) that can't be hit
   if (state !== 'play' || R.hp <= 0 || hero.dash || hero.dodgeCd > 0) return false;
-  hero.dash = { ax: dir, ay: 0, left: DODGE.dist }; hero.inv = DODGE.inv; hero.dodgeCd = DODGE.cd;
+  hero.dash = { ax: dx, ay: dy, left: dy < 0 ? DODGE.fwd : dy > 0 ? DODGE.back : DODGE.side }; hero.inv = DODGE.inv; hero.dodgeCd = DODGE.cd;
   Arcade.noise(0.12, 0.1, 1400); Arcade.buzz('click');
   return true;
 }
@@ -688,7 +737,6 @@ function drinkPotion() {
 }
 
 // ---------------------------------------------------------------- simulation
-let pendingPerks = 0;
 function step(dt) {
   F.t += dt; F.introT = (F.introT || 0) + dt;
   shake *= Math.pow(0.02, dt);
@@ -712,7 +760,7 @@ function step(dt) {
     const id = swapQ.shift();
     if (R.owned[id] || R.slots.includes(null)) learn(id, false); else offerSwap(id);   // things may have changed since it was found
   }
-  if (pendingPerks > 0 && state === 'play' && $('overlay').hidden) showPerks();
+  stepPlaces();
 }
 function stepHero(dt) {
   const spd = 1.7 * R.spdMul;
@@ -980,7 +1028,7 @@ function floorCleared() {
   R.floor++;
   // resting at camp heals a good part of your wounds
   const rest = Math.round(Math.min(R.maxHp - R.hp, R.maxHp * 0.4));
-  R.hp += rest; R.camp = { rest, offers: campOffers(), sold: [] };
+  R.hp += rest; R.camp = { rest };
   save(); showCamp();
 }
 
@@ -989,7 +1037,6 @@ let hudDirty = true;
 function updateHud() {
   $('hpFill').style.width = (Math.max(0, R.hp / R.maxHp) * 100).toFixed(1) + '%';
   $('hpText').textContent = `${Math.max(0, Math.ceil(R.hp))} / ${R.maxHp}`;
-  $('xpFill').style.width = (R.xp / xpNeed(R.level) * 100).toFixed(1) + '%';
   $('gold').textContent = R.gold;
   $('floorLbl').textContent = 'Floor ' + R.floor;
   $('potN').textContent = R.potions;
@@ -1006,8 +1053,19 @@ function updatePad() {
   });
   if (F && F.bossFoe && !$('bossBar').hidden) $('bossFill').style.width = (Math.max(0, F.bossFoe.hp / F.bossFoe.maxHp) * 100).toFixed(1) + '%';
 }
-// a row of 3 spell buttons along the bottom, the potion at the thumb's end
-function placePad() { $('pad').classList.toggle('lefty', !!Arcade.settings.lefty); }
+// the 3 spells huddle in the bottom corner under your thumb (one in the corner, one beside it, one above);
+// the potion waits in the other corner
+const PAD_SPOTS = [[16, 16], [94, 16], [16, 94]];
+function placePad() {
+  const lefty = !!Arcade.settings.lefty, side = lefty ? 'left' : 'right', other = lefty ? 'right' : 'left';
+  document.querySelectorAll('.ab').forEach((b, i) => {
+    const [x, y] = PAD_SPOTS[i];
+    b.style[other] = 'auto';
+    b.style[side] = `calc(env(safe-area-inset-${side}, 0px) + ${x}px)`;
+    b.style.bottom = `calc(env(safe-area-inset-bottom, 0px) + ${y}px)`;
+  });
+  const p = $('pot'); p.style[side] = 'auto'; p.style[other] = `calc(env(safe-area-inset-${other}, 0px) + 18px)`;
+}
 function buildPad() {
   const pad = $('pad');
   pad.querySelectorAll('.ab').forEach((b) => b.remove());
@@ -1030,16 +1088,23 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const n = +e.key; if (n >= 1 && n <= SLOTS && R && R.slots[n - 1]) cast(R.slots[n - 1]);
   if (e.key === 'q' || e.key === 'Q') drinkPotion();
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') dodge(-1);
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') dodge(1);
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') dodge(-1, 0);
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') dodge(1, 0);
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') dodge(0, -1);
+  if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') dodge(0, 1);
 });
-// swipe left or right anywhere on the dungeon to sidestep (and swipe back the other way in the same drag)
+// swipe anywhere on the dungeon: left/right to sidestep, up to dash forward, down to dash back
+// (and change direction mid-drag for another one)
 let sw = null;
-cv.addEventListener('pointerdown', (e) => { sw = { id: e.pointerId, x: e.clientX, y: e.clientY, last: 0 }; });
+cv.addEventListener('pointerdown', (e) => { sw = { id: e.pointerId, x: e.clientX, y: e.clientY, last: '' }; });
 cv.addEventListener('pointermove', (e) => {
   if (!sw || e.pointerId !== sw.id) return;
-  const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dir = Math.sign(dx);
-  if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.1 && dir !== sw.last) { sw.last = dir; sw.x = e.clientX; sw.y = e.clientY; dodge(dir); }
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y, ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.max(ax, ay) < 24) return;
+  const dir = ax > ay * 1.1 ? (dx > 0 ? 'r' : 'l') : ay > ax * 1.1 ? (dy > 0 ? 'd' : 'u') : '';
+  if (!dir || dir === sw.last) return;
+  sw.last = dir; sw.x = e.clientX; sw.y = e.clientY;
+  dodge(dir === 'l' ? -1 : dir === 'r' ? 1 : 0, dir === 'u' ? -1 : dir === 'd' ? 1 : 0);
 });
 const swEnd = (e) => { if (sw && e.pointerId === sw.id) sw = null; };
 cv.addEventListener('pointerup', swEnd); cv.addEventListener('pointercancel', swEnd);
@@ -1061,11 +1126,11 @@ function tip(title, text, col) {
 }
 
 // ---------------------------------------------------------------- level up
-function showPerks() {
-  pendingPerks--;
+function showPerks(done) {
+  R.perksDue = Math.max(0, (R.perksDue || 0) - 1);
   const spells = R.slots.some(Boolean);
   const opts = PERKS.filter((p) => spells || (p.id !== 'arcana' && p.id !== 'focus')).sort(() => Math.random() - 0.5).slice(0, 3), ov = $('overlay');
-  ov.innerHTML = `<div class="lvlup"><small>LEVEL UP</small><h2>Level ${R.level}</h2><p>Choose a blessing</p>
+  ov.innerHTML = `<div class="lvlup"><small>LEVEL UP</small><h2>Level ${R.level - R.perksDue}</h2><p>Choose a blessing</p>
     <div class="perks">${opts.map((p, i) => `<button data-p="${i}" style="--c:${p.col}"><b>${p.n}</b><span>${p.d}</span>${R.perks[p.id] ? `<i>×${R.perks[p.id] + 1}</i>` : ''}</button>`).join('')}</div></div>`;
   ov.hidden = false;
   Arcade.tone(523, 0.12, 'triangle', 0.14); Arcade.tone(659, 0.12, 'triangle', 0.14, 0, 0.12); Arcade.tone(784, 0.25, 'triangle', 0.14, 0, 0.24); Arcade.buzz('win');
@@ -1075,53 +1140,88 @@ function showPerks() {
       if (performance.now() - opened < 350) return;   // don't let a spell tap land on a card by accident
       const p = opts[+b.dataset.p]; p.f(); R.perks[p.id] = (R.perks[p.id] || 0) + 1;
       ov.hidden = true; ov.innerHTML = ''; hudDirty = true; Arcade.buzz('click'); Arcade.tone(880, 0.08, 'triangle', 0.12);
+      save();
+      if (R.perksDue > 0) showPerks(done); else if (done) done();
     };
   });
 }
 
-// ---------------------------------------------------------------- camp between floors
+// ---------------------------------------------------------------- shops, forges and springs on the floor
 const STOCK = { stone: { n: 'Whetstone', d: '+2 attack', base: 70, col: '#c8d0e0' }, amulet: { n: 'Heart Amulet', d: '+20 max health', base: 70, col: '#ff6b7a' } };
 const stockPrice = (k) => STOCK[k].base + 40 * R.buys[k];
 const POTION_PRICE = 35;
 function campOffers() { return Object.keys(ABIL).filter((k) => !R.owned[k]).sort(() => Math.random() - 0.5).slice(0, 2); }
+function spend(n) {
+  if (R.gold < n) { toast('Not enough gold'); Arcade.buzz('nope'); return false; }
+  R.gold -= n; hudDirty = true;
+  Arcade.tone(1200, 0.05, 'square', 0.06); Arcade.tone(1600, 0.08, 'square', 0.06, 0, 0.05); Arcade.buzz('build');
+  return true;
+}
+function stepPlaces() {
+  if (state !== 'play' || !$('overlay').hidden) return;
+  for (const p of F.places) {
+    if (p.used) continue;
+    const d = Math.hypot(p.x - hero.x, p.y - hero.y);
+    if (!p.tipped && p.y < hero.y && hero.y - p.y < 6) { p.tipped = true; if (markSeen('tip-place')) tip(`${PLACES[p.kind].n} ahead`, 'Swipe your knight onto it as he walks by to go in.', PLACES[p.kind].col); }
+    if (d > 0.85 || awakeFoes().some((e) => d2(e, hero) < 6)) continue;
+    enterPlace(p); return;
+  }
+}
+function enterPlace(p) {
+  if (p.kind === 'spring') {
+    p.used = true; healHero(R.maxHp * 0.5); sparks(p.x, p.y, '#9fe8ff', 22, 2.5, 0.7);
+    banner('Healing spring', 'RESTORED', PLACES.spring.col); Arcade.tone(520, 0.3, 'sine', 0.12, 1040); Arcade.buzz('win');
+    return;
+  }
+  hero.dash = null; openPlace(p);
+}
+const rowAb = (id, right) => { const a = ABIL[id]; return `<div class="row" style="--c:${a.col}"><span class="eq on"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span><div class="txt"><b>${a.n}${R.owned[id] ? ` <span class="pips">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= R.owned[id] ? 'on' : ''}"></i>`).join('')}</span>` : ''}</b><span>${a.d}</span></div>${right}</div>`; };
+const buyBtn = (price, attr, off) => `<button class="buy${R.gold < price || off ? ' poor' : ''}" ${attr}>$${price}</button>`;
+function openPlace(p, again) {
+  const P = PLACES[p.kind], ov = $('overlay');
+  let rows = '';
+  if (p.kind === 'shop') {
+    if (!p.offers) p.offers = campOffers();
+    rows = `<h3>SPELLS</h3>${p.offers.map((id) => rowAb(id, p.sold.includes(id) || R.owned[id] ? '<span class="max">SOLD</span>' : buyBtn(ABIL[id].price, `data-ab="${id}"`))).join('')}
+      <h3>SUPPLIES</h3><div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Potion</b><span>Heals 45% · you have ${R.potions}/5</span></div>${buyBtn(POTION_PRICE, 'data-pot="1"', R.potions >= 5)}</div>`;
+  } else {
+    const mine = R.slots.filter(Boolean);
+    rows = `<h3>TEMPER YOUR SPELLS</h3>${mine.length ? mine.map((id) => rowAb(id, R.owned[id] >= MAX_RANK ? '<span class="max">MAX</span>' : buyBtn(upCost(R.owned[id]), `data-up="${id}"`))).join('') : '<p class="none">No spells to temper yet. Find scrolls in chests.</p>'}
+      <h3>GEAR</h3>${['stone', 'amulet'].map((k) => { const st = STOCK[k]; return `<div class="row" style="--c:${st.col}"><span class="eq dot"></span><div class="txt"><b>${st.n}</b><span>${st.d}</span></div>${buyBtn(stockPrice(k), `data-st="${k}"`)}</div>`; }).join('')}`;
+  }
+  ov.innerHTML = `<div class="place" style="--pc:${P.col}"><small>${P.label}</small><h2>${P.n}</h2><p class="g">$${R.gold}</p>${rows}<button class="go" id="leaveBtn">Leave</button></div>`;
+  ov.hidden = false;
+  if (!again) { Arcade.tone(660, 0.1, 'triangle', 0.12); Arcade.tone(880, 0.12, 'triangle', 0.1, 0, 0.08); Arcade.buzz('click'); }
+  const opened = again ? 0 : performance.now(), ok = () => performance.now() - opened > 400;   // a swipe or spell tap shouldn't buy something by accident
+  const redo = () => { const y = ov.scrollTop; openPlace(p, true); ov.scrollTop = y; };
+  ov.querySelectorAll('[data-ab]').forEach((b) => b.onclick = () => {
+    if (!ok()) return;
+    const id = b.dataset.ab, price = ABIL[id].price, free = R.slots.indexOf(null);
+    if (free >= 0) { if (spend(price)) { p.sold.push(id); R.owned[id] = 1; R.slots[free] = id; buildPad(); redo(); } return; }
+    if (R.gold < price) { spend(price); return; }
+    offerSwap(id, { pay: () => spend(price), done: (took) => { if (took) p.sold.push(id); openPlace(p, true); } });
+  });
+  ov.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { if (!ok()) return; const id = b.dataset.up; if (spend(upCost(R.owned[id]))) { R.owned[id]++; buildPad(); redo(); } });
+  ov.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { if (!ok()) return; const k = b.dataset.st; if (spend(stockPrice(k))) { R.buys[k]++; if (k === 'stone') R.atk += 2; else { R.maxHp += 20; R.hp += 20; } redo(); } });
+  const pb = ov.querySelector('[data-pot]');
+  if (pb) pb.onclick = () => { if (!ok()) return; if (R.potions >= 5) { toast('You can carry 5'); return; } if (spend(POTION_PRICE)) { R.potions++; redo(); } };
+  $('leaveBtn').onclick = () => { if (!ok()) return; p.used = true; ov.hidden = true; ov.innerHTML = ''; hudDirty = true; Arcade.buzz('click'); };
+}
+
+// ---------------------------------------------------------------- camp between floors: rest, and choose your level-up blessings
 function showCamp() {
   const scr = $('screen'); scr.hidden = false; scr.className = 'screen camp';
   $('pad').hidden = true; $('hud').hidden = true; $('bossBar').hidden = true;
-  const c = R.camp || (R.camp = { rest: 0, offers: campOffers(), sold: [] });
-  const abRow = (id) => {
-    if (!id) return `<div class="row empty"><span class="eq"><b>?</b></span><div class="txt"><b>Empty slot</b><span>Find scrolls, or buy a spell below</span></div></div>`;
-    const a = ABIL[id], rk = R.owned[id], cost = upCost(rk);
-    return `<div class="row" style="--c:${a.col}"><span class="eq on"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span>
-      <div class="txt"><b>${a.n} <span class="pips">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= rk ? 'on' : ''}"></i>`).join('')}</span></b><span>${a.d}</span></div>
-      ${rk >= MAX_RANK ? '<span class="max">MAX</span>' : `<button class="buy${R.gold < cost ? ' poor' : ''}" data-up="${id}">$${cost}</button>`}</div>`;
-  };
-  const offer = (id) => { const a = ABIL[id], sold = c.sold.includes(id) || R.owned[id]; return `<div class="row" style="--c:${a.col}"><span class="eq"><svg viewBox="0 0 24 24">${ICO[id]}</svg></span>
-      <div class="txt"><b>${a.n}</b><span>${a.d}</span></div>${sold ? '<span class="max">SOLD</span>' : `<button class="buy${R.gold < a.price ? ' poor' : ''}" data-ab="${id}">$${a.price}</button>`}</div>`; };
-  const item = (k) => { const s = STOCK[k]; return `<div class="row" style="--c:${s.col}"><span class="eq dot"></span><div class="txt"><b>${s.n}</b><span>${s.d}</span></div><button class="buy${R.gold < stockPrice(k) ? ' poor' : ''}" data-st="${k}">$${stockPrice(k)}</button></div>`; };
-  scr.innerHTML = `<div class="campw">
-    <div class="camp-top"><svg viewBox="0 0 64 64" width="56" height="56" class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></svg>
+  const c = R.camp || (R.camp = { rest: 0 });
+  // level-up blessings first, then the camp itself
+  if (R.perksDue > 0) { scr.innerHTML = ''; if ($('overlay').hidden) showPerks(() => showCamp()); return; }
+  scr.innerHTML = `<div class="campw rest">
+    <div class="camp-top"><svg viewBox="0 0 64 64" width="64" height="64" class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></svg>
       <small>CAMP</small><h1>Floor ${R.floor - 1} cleared</h1>
       <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest})</em>` : ''} · <span class="g">$${R.gold}</span></p></div>
-    <h3>YOUR SPELLS</h3>
-    ${R.slots.map(abRow).join('')}
-    <h3>MERCHANT</h3>
-    ${c.offers.map(offer).join('')}
-    <div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Potion</b><span>Heals 45% · you have ${R.potions}/5</span></div><button class="buy${R.gold < POTION_PRICE || R.potions >= 5 ? ' poor' : ''}" data-pot="1">$${POTION_PRICE}</button></div>
-    ${item('stone')}${item('amulet')}
+    <div class="kit">${R.slots.map((id) => id ? `<span class="kchip" style="--c:${ABIL[id].col}"><svg viewBox="0 0 24 24">${ICO[id]}</svg><b>${ABIL[id].n}</b><i>rank ${R.owned[id]}</i></span>` : '<span class="kchip empty"><b>?</b><i>empty</i></span>').join('')}</div>
     <button class="go" id="descend">Descend to floor ${R.floor}${R.floor % 5 === 0 ? ' · Boss' : ''}</button>
     <button class="go alt" id="campHome">Main screen</button></div>`;
-  const spend = (n) => { if (R.gold < n) { toast('Not enough gold'); Arcade.buzz('nope'); return false; } R.gold -= n; Arcade.tone(1200, 0.05, 'square', 0.06); Arcade.tone(1600, 0.08, 'square', 0.06, 0, 0.05); Arcade.buzz('build'); return true; };
-  const redo = () => { save(); const y = scr.scrollTop; showCamp(); scr.scrollTop = y; };
-  scr.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => { const id = b.dataset.up; if (spend(upCost(R.owned[id]))) { R.owned[id]++; redo(); } });
-  scr.querySelectorAll('[data-ab]').forEach((b) => b.onclick = () => {
-    const id = b.dataset.ab, price = ABIL[id].price, free = R.slots.indexOf(null);
-    if (free >= 0) { if (spend(price)) { c.sold.push(id); R.owned[id] = 1; R.slots[free] = id; redo(); } return; }
-    if (R.gold < price) { spend(price); return; }
-    offerSwap(id, { pay: () => spend(price), done: (took) => { if (took) c.sold.push(id); redo(); } });
-  });
-  scr.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { const k = b.dataset.st; if (spend(stockPrice(k))) { R.buys[k]++; if (k === 'stone') R.atk += 2; else { R.maxHp += 20; R.hp += 20; } redo(); } });
-  const pb = scr.querySelector('[data-pot]');
-  pb.onclick = () => { if (R.potions >= 5) { toast('You can carry 5'); return; } if (spend(POTION_PRICE)) { R.potions++; redo(); } };
   $('descend').onclick = () => { Arcade.buzz('click'); R.camp = null; save(); startFloor(); };
   $('campHome').onclick = () => { Arcade.buzz('click'); showTitle(); };
 }
@@ -1163,12 +1263,12 @@ function startFloor() {
   Object.assign(hero, { x: pathX(0.5), y: 0.5, face: -Math.PI / 2, swing: 0, atkCd: 0.5, inv: 0, guard: 0, cry: 0, whirl: 0, dash: null, dodgeCd: 0, hurtT: 0, target: null, flash: 0, dead: 0 });
   for (const k in cds) cds[k] = 0;
   swapQ = [];
-  F.introT = 0; camY = camTarget(); pendingPerks = 0;
+  F.introT = 0; camY = camTarget();
   state = 'play';
   $('screen').hidden = true; $('pad').hidden = false; $('hud').hidden = false; $('overlay').hidden = true; $('bossBar').hidden = true;
   buildPad(); hudDirty = true; layoutIfNeeded();
   setTimeout(() => banner(`Floor ${R.floor}`, F.theme.name.toUpperCase(), F.boss ? '#ff5a5a' : '#c9b48a'), 250);
-  if (R.floor === 1 && markSeen('tip-start')) setTimeout(() => tip('Hands off!', 'Your knight walks and fights on his own. Swipe left or right to dodge. Open chests to find spells.', '#7fd8ff'), 1600);
+  if (R.floor === 1 && markSeen('tip-start')) setTimeout(() => tip('Hands off!', 'Your knight walks and fights on his own. Swipe to dodge: sideways to step, up or down to dash.', '#7fd8ff'), 1600);
   save();
 }
 let laidOut = false;
@@ -1188,10 +1288,10 @@ $('menuBtn').onclick = () => {
 function howTo() {
   Arcade.sheet('HOW TO PLAY', `<div class="how">
     <p><b>You don't steer.</b> Your knight walks the dungeon, picks fights and swings his sword on his own.</p>
-    <p><b>Swipe left or right</b> anywhere to sidestep. He can't be hit mid-step. Use it on <b>red circles</b>, arrows and big swings.</p>
+    <p><b>Swipe</b> anywhere: left or right to sidestep, up to dash forward, down to dash back. He can't be hit mid-dash. Use it on <b>red circles</b>, arrows and big swings.</p>
     <p><b>Tap a spell</b> to cast it. Spells aim themselves. You carry up to 3.</p>
-    <p><b>Scrolls</b> from chests and gold-ringed elites teach a spell or rank one up. With 3 already, you pick one to swap out.</p>
-    <p><b>Camp</b> between floors: upgrade, buy spells and potions. A boss waits every 5th floor.</p></div>`);
+    <p><b>Shops, forges and springs</b> sit beside the path. Swipe your knight onto one to go in: buy spells and potions, temper your spells, or heal.</p>
+    <p><b>Level ups</b> wait for camp between floors, where you pick a blessing. A boss waits every 5th floor.</p></div>`);
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

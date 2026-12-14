@@ -58,6 +58,7 @@ const LANDMARKS = {
   medbay: { name: 'Med Bay', col: '#3dffa8', waves: 4, desc: '+10 health. Recharges every 4 waves.' },
 };
 const ROCK_COST = 60;
+const LANDMARKS_ON = false;   // landmarks are switched off for now: maps get none, and old saves drop theirs
 function genMap(top, bot, rows) {
   const pts = genLane(top, bot), p = buildPath(pts);
   const pathDist = (x, y) => Math.min(...p.segs.map((s) => segDist(x, y, s)));
@@ -72,7 +73,7 @@ function genMap(top, bot, rows) {
     }
     return null;
   };
-  const kinds = Object.keys(LANDMARKS).sort(() => Math.random() - 0.5).slice(0, 3);
+  const kinds = LANDMARKS_ON ? Object.keys(LANDMARKS).sort(() => Math.random() - 0.5).slice(0, 3) : [];
   const landmarks = [];
   for (const kind of kinds) { const s = spot(PATH_W / 2 + 0.75, 2.6, 2.2); if (s) { const l = { kind, x: s.x, y: s.y, r: 0.62, cd: 0 }; landmarks.push(l); things.push(l); } }
   const rocks = [];
@@ -397,7 +398,7 @@ function hudBand() {
 function newRun(map) {
   if (!map) { const b = hudBand(); map = genMap(b.top, b.bot, b.rows); }
   S = { map, paths: [buildPath(map.pts)], rows: map.rows, top: map.top, bot: map.bot,
-    landmarks: map.landmarks.map((l) => Object.assign({ r: 0.62, cd: 0 }, l)), rocks: map.rocks.map((r) => Object.assign({}, r)),
+    landmarks: LANDMARKS_ON ? (map.landmarks || []).map((l) => Object.assign({ r: 0.62, cd: 0 }, l)) : [], rocks: map.rocks.map((r) => Object.assign({}, r)),
     lives: START_LIVES, cash: START_CASH, wave: 0, mods: [], packs: 0, stock: null, running: false, timers: [], drone: null, droneAt: 0, idolT: 0, coreFlash: 0, shake: 0,
     towers: [], enemies: [], shots: [], fx: [], mines: [], spawnQ: [], t: 0, nextId: 1, over: false, won: false, kills: 0, freeplay: false };
   refreshMods(); S.stock = rollStock();
@@ -1606,7 +1607,7 @@ $('menuBtn').onclick = () => {
   menuSheet = Arcade.menu(`<div class="arc-group">
       <button class="arc-row" data-set2="auto"><b>Auto-start waves</b><span class="arc-switch${autoStart ? ' on' : ''}"><i></i></span></button>
       <button class="arc-row link" id="mGuide"><b>Enemy guide</b></button>
-      <button class="arc-row link" id="mLand"><b>Landmarks and surprises</b></button>
+      <button class="arc-row link" id="mLand"><b>${LANDMARKS_ON ? 'Landmarks and surprises' : 'Surprises'}</b></button>
       <button class="arc-row danger" id="mRestart"><b>New game on a new map</b></button></div>`, (s) => {
     s.el.querySelector('[data-set2]').onclick = (ev) => { autoStart = !autoStart; try { localStorage.setItem('siege-auto', autoStart ? '1' : ''); } catch (e) { /* ignore */ } ev.currentTarget.querySelector('.arc-switch').classList.toggle('on', autoStart); Arcade.buzz('click'); updateHud(); };
     s.el.querySelector('#mGuide').onclick = () => { s.close(); openGuide(); };
@@ -1632,7 +1633,7 @@ function openGuide() {
 function openMapGuide() {
   const rows = Object.entries(LANDMARKS).map(([k, d]) => `<div class="guide-row"><canvas width="80" height="80" data-l="${k}"></canvas><div><b style="color:${d.col}">${d.name}</b>
       <span style="color:#aab1d6;font-size:12px">${d.waves ? 'every ' + d.waves + ' waves' : 'recharge ' + d.cd + 's'}</span><p>${d.desc}</p></div></div>`).join('');
-  const s = Arcade.sheet('LANDMARKS', `<p class="guide-note">Every map is new: a different lane, rubble to clear, and 3 of these landmarks. Tap a landmark when it says TAP. Recharge time only counts during waves.</p>${rows}
+  const s = Arcade.sheet(LANDMARKS_ON ? 'LANDMARKS' : 'SURPRISES', `${LANDMARKS_ON ? `<p class="guide-note">Every map is new: a different lane, rubble to clear, and 3 of these landmarks. Tap a landmark when it says TAP. Recharge time only counts during waves.</p>${rows}` : '<p class="guide-note">Every map is new: a different lane and rubble to clear.</p>'}
     <div class="guide-row"><canvas width="80" height="80" data-x="drone"></canvas><div><b style="color:#3dffa8">Supply drone</b><p>Sometimes flies across during a wave. Tap it for a free air strike, freeze, health, frenzy or recharge.</p></div></div>
     <div class="guide-row"><canvas width="80" height="80" data-x="gold"></canvas><div><b style="color:#ffd23f">Gilded Bug</b><p>Sometimes scuttles down the lane. Harmless, fast, and pays $${Math.round(ENEMIES.gold.cash * CASH_MUL)} if you catch it.</p></div></div>
     <div class="guide-row"><canvas width="80" height="80" data-x="rock"></canvas><div><b>Rubble</b><p>Blocks building. Tap it to clear it for $${ROCK_COST}.</p></div></div>`);

@@ -180,8 +180,16 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.20.0';
+const GAME_VERSION = '0.21.0';
 const PATCH_NOTES = [
+  { v: '0.21.0', date: 'Dec 14, 2026', notes: [
+    'Wanderblade: shops, blacksmiths and healing springs now sit beside the path on each floor. Swipe your knight onto one as he walks by to buy spells and potions, temper your spells, or heal. Camp between floors is just a rest now.',
+    'Wanderblade: swipe up to dash forward and down to dash back, as well as left and right.',
+    'Wanderblade: level-up blessings wait for camp between floors instead of stopping the fight. The purple bar under your health is gone.',
+    'Wanderblade: your 3 spells sit together in the bottom corner, and the potion is its own red button in the other corner.',
+    'Orbit Hop: the launch is just the rocket lighting up and lifting off. Planets sit further apart, have smaller pull zones and drift faster, so your power-ups matter more. Crystals turn up a bit more often.',
+    'Neon Siege: the landmarks on the map are gone for now.',
+  ] },
   { v: '0.20.0', date: 'Dec 14, 2026', notes: [
     'Wanderblade: swipe left or right anywhere to make your knight sidestep. He can\'t be hit mid-step, so use it on red circles, arrows and big swings. Dash is gone; the swipe replaces it.',
     'Wanderblade: you now start with no spells and carry at most 3. The first floors always have a chest with a spell scroll. Find a 4th and you choose which one to swap out, or keep yours for gold.',

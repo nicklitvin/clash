@@ -1,4 +1,4 @@
-// Orbit Hop: a raccoon flies a small rocket from planet to planet. Tap to cut loose from orbit and
+// Orbit Hop: fly a small rocket from planet to planet. Tap to cut loose from orbit and
 // coast in a straight line; get caught by the next planet's gravity before your oxygen runs out.
 // Crystals you pick up buy power-ups, upgrades and paint jobs in the shop.
 'use strict';
@@ -217,33 +217,28 @@ function newGame() {
   for (let i = 0; i < 5; i++) addPlanet();
   G.me = { mode: 'pad', p: p0, a: -Math.PI / 2, rad: HOME_R + 15, dir: 1, x: p0.x, y: p0.y - HOME_R - 15, vx: 0, vy: 0, flyT: 0, from: p0,
     ang: -Math.PI / 2, thrust: 0, spdMul: 1, boostT: 0, magnet: false, shield: upg.hull > 0, o2: o2Max(), o2Show: 0, trail: [] };
-  // the raccoon, waiting next to the launch pad
-  G.coon = { a: -Math.PI / 2 - 0.62, face: 1, run: 0, x: 0, y: 0, rot: 0, k: 1, inRocket: false };
-  placeCoon();
-}
-function placeCoon() {
-  const c = G.coon, p = G.planets[0];
-  c.x = p.x + Math.cos(c.a) * p.r; c.y = p.y + Math.sin(c.a) * p.r; c.rot = c.a;
 }
 function addPlanet() {
   const prev = G.planets[G.planets.length - 1], n = ++G.n;
   const diff = Math.min(1, n / 40);
   let x, y, tries = 0;
-  do { x = rand(70, WW - 70); y = prev.y - rand(170, 230 + diff * 60); tries++; } while (Math.hypot(x - prev.x, y - prev.y) < 160 && tries < 20);
+  // planets spread further apart, their catch zones shrink and more of them drift (faster) the higher you go
+  do { x = rand(60, WW - 60); y = prev.y - rand(205, 265 + diff * 95); tries++; } while (Math.hypot(x - prev.x, y - prev.y) < 205 && tries < 20);
   const roll = Math.random();
   let kind = 'normal';
-  if (n > 6 && roll < 0.18 + diff * 0.12) kind = 'moving';
-  else if (n > 10 && roll < 0.32 + diff * 0.12) kind = 'unstable';
-  else if (n > 14 && roll < 0.42 + diff * 0.1) kind = 'tiny';
+  if (n > 3 && roll < 0.26 + diff * 0.2) kind = 'moving';
+  else if (n > 8 && roll < 0.4 + diff * 0.14) kind = 'unstable';
+  else if (n > 11 && roll < 0.52 + diff * 0.12) kind = 'tiny';
   const type = kind === 'unstable' ? 'lava' : kind === 'tiny' ? 'dwarf' : NORMAL[(n + Math.floor(Math.random() * 3)) % NORMAL.length];
-  const r = kind === 'tiny' ? rand(14, 18) : rand(22, 36);
+  const r = kind === 'tiny' ? rand(13, 17) : rand(20, 32);
   const ringed = (type === 'gas' && Math.random() < 0.7) || (type === 'ice' && Math.random() < 0.3);
-  const p = { x, y, bx: x, r, well: r + (kind === 'tiny' ? 46 : 62), type, col: PTYPES[type].col, kind, id: n, seed: Math.floor(Math.random() * 1e9),
-    amp: kind === 'moving' ? rand(40, 90) : 0, ph: Math.random() * 7, spd: rand(0.6, 1.2), fuse: 0,
+  const reach = (kind === 'tiny' ? 38 : 52) - diff * 12;
+  const p = { x, y, bx: x, r, well: r + reach, type, col: PTYPES[type].col, kind, id: n, seed: Math.floor(Math.random() * 1e9),
+    amp: kind === 'moving' ? rand(60, 115) : 0, ph: Math.random() * 7, spd: rand(0.9, 1.5) + diff * 0.7, fuse: 0,
     rot: rand(-0.4, 0.4), spin: type === 'gas' ? 0 : rand(-0.18, 0.18), ring: ringed ? { tilt: rand(-0.45, 0.45), w: rand(1.45, 1.8) } : null };
   G.planets.push(p);
-  if (Math.random() < 0.55) G.gems.push({ x: (x + prev.x) / 2 + rand(-50, 50), y: (y + prev.y) / 2 + rand(-20, 20), got: false, ph: Math.random() * 7 });
-  if (n > 8 && Math.random() < 0.25 + diff * 0.35) {
+  if (Math.random() < 0.7) G.gems.push({ x: (x + prev.x) / 2 + rand(-50, 50), y: (y + prev.y) / 2 + rand(-20, 20), got: false, ph: Math.random() * 7 });
+  if (n > 6 && Math.random() < 0.3 + diff * 0.4) {
     const rr = rand(7, 12), pts = Array.from({ length: 9 }, () => rand(0.75, 1.05));
     G.rocks.push({ x: rand(0, WW), y: (y + prev.y) / 2 + rand(-30, 30), vx: rand(40, 90 + diff * 60) * (Math.random() < 0.5 ? -1 : 1), r: rr, a: 0, va: rand(-2, 2), pts });
   }
@@ -269,8 +264,7 @@ function startIntro() {
   Arcade.buzz('click'); Arcade.tone(330, 0.08, 'triangle', 0.1);
 }
 function finishIntro() {
-  const m = G.me, p = G.planets[0], c = G.coon;
-  c.inRocket = true;
+  const m = G.me, p = G.planets[0];
   if (!G.lifted) { m.a = -Math.PI / 2; m.rad = p.r + 22; }   // skipped before lift-off: start in orbit above the pad
   m.mode = 'orbit'; m.dir = 1; m.thrust = 0.25;
   state = 'play'; G.landT = G.t; showButtons();
@@ -415,7 +409,7 @@ function update(rdt) {
   const focus = m.mode === 'orbit' || m.mode === 'pad' ? m.p.y : m.y;
   const want = focus - VH * 0.66;
   if (want < G.camY && state === 'play') G.camY += (want - G.camY) * Math.min(1, dt * 3);
-  G.zoom += ((state === 'title' || (state === 'intro' && G.introT < 1.75) ? 2 : 1) - G.zoom) * Math.min(1, rdt * 2.2);
+  G.zoom += ((state === 'title' || (state === 'intro' && G.introT < IGNITE_END) ? 2 : 1) - G.zoom) * Math.min(1, rdt * 2.2);
   G.planets = G.planets.filter((p) => p.y < G.camY + VH + 200 || p === m.p);
   G.gems = G.gems.filter((g) => g.y < G.camY + VH + 100);
   G.rocks = G.rocks.filter((r) => r.y < G.camY + VH + 100);
@@ -463,40 +457,26 @@ function steerToPlanet(dt) {
   m.vx = Math.cos(cur + turn) * sp; m.vy = Math.sin(cur + turn) * sp;
 }
 
-// The launch: the raccoon runs over, jumps into the rocket, the engine lights and it climbs into orbit.
-const RUN_END = 0.85, JUMP_END = 1.35, IGNITE_END = 1.75, LIFT_END = 2.75;
+// The launch: the engine lights on the pad and the rocket climbs into orbit.
+const IGNITE_END = 0.55, LIFT_END = 1.55;
 function updateIntro(dt) {
   G.introT += dt;
-  const t = G.introT, m = G.me, c = G.coon, p = G.planets[0];
-  if (t < RUN_END) {
-    c.a = lerp(-Math.PI / 2 - 0.62, -Math.PI / 2 - 0.3, smooth(0, RUN_END, t));
-    c.run += dt * 14; placeCoon(); c.jump = 0;
-  } else if (t < JUMP_END) {
-    if (!c.jumped) { c.jumped = true; Arcade.tone(700, 0.1, 'triangle', 0.08, 1100); }
-    const k = (t - RUN_END) / (JUMP_END - RUN_END);
-    const s0 = { x: p.x + Math.cos(-Math.PI / 2 - 0.3) * p.r, y: p.y + Math.sin(-Math.PI / 2 - 0.3) * p.r };
-    const hx = m.x, hy = m.y + 1;
-    c.x = lerp(s0.x, hx, k); c.y = lerp(s0.y, hy, k) - Math.sin(k * Math.PI) * 16;
-    c.rot = lerp(-Math.PI / 2 - 0.3, -Math.PI / 2 + 0.5, k);
-    c.k = 1 - smooth(0.6, 1, k) * 0.7; c.jump = 1;
+  const t = G.introT, m = G.me, p = G.planets[0];
+  if (t < IGNITE_END) {
+    m.thrust = smooth(0, IGNITE_END, t) * 0.9;
+    if (Math.random() < 0.6) G.fx.push({ smoke: true, x: m.x + rand(-4, 4), y: p.y - p.r - 1, vx: rand(-40, 40), vy: rand(-8, 0), t: 0, life: rand(0.6, 1), size: rand(3, 5) });
+    if (!G.rumble) { G.rumble = true; Arcade.noise(0.6, 0.08, 120); }
   } else {
-    if (!c.inRocket) { c.inRocket = true; Arcade.tone(260, 0.06, 'square', 0.06); Arcade.buzz('click'); }
-    if (t < IGNITE_END) {
-      m.thrust = smooth(JUMP_END, IGNITE_END, t) * 0.9;
-      if (Math.random() < 0.6) G.fx.push({ smoke: true, x: m.x + rand(-4, 4), y: p.y - p.r - 1, vx: rand(-40, 40), vy: rand(-8, 0), t: 0, life: rand(0.6, 1), size: rand(3, 5) });
-      if (!G.rumble) { G.rumble = true; Arcade.noise(0.9, 0.08, 120); }
-    } else {
-      if (!G.lifted) { G.lifted = true; Arcade.noise(0.8, 0.12, 300); Arcade.tone(90, 0.8, 'sawtooth', 0.05, 220); Arcade.buzz('build'); }
-      const u = smooth(IGNITE_END, LIFT_END, t), orbitRad = p.r + 22;
-      m.rad = lerp(p.r + 15, orbitRad, u);
-      m.a += (speed() / orbitRad) * smooth(IGNITE_END + 0.35, LIFT_END, t) * dt;
-      m.ang = m.a + (Math.PI / 2) * smooth(IGNITE_END + 0.3, LIFT_END, t);
-      m.thrust = 1.1;
-    }
-    m.x = p.x + Math.cos(m.a) * m.rad; m.y = p.y + Math.sin(m.a) * m.rad;
-    if (t < IGNITE_END) { m.x += rand(-0.4, 0.4); }
-    if (t >= LIFT_END) finishIntro();
+    if (!G.lifted) { G.lifted = true; Arcade.noise(0.8, 0.12, 300); Arcade.tone(90, 0.8, 'sawtooth', 0.05, 220); Arcade.buzz('build'); }
+    const u = smooth(IGNITE_END, LIFT_END, t), orbitRad = p.r + 22;
+    m.rad = lerp(p.r + 15, orbitRad, u);
+    m.a += (speed() / orbitRad) * smooth(IGNITE_END + 0.35, LIFT_END, t) * dt;
+    m.ang = m.a + (Math.PI / 2) * smooth(IGNITE_END + 0.3, LIFT_END, t);
+    m.thrust = 1.1;
   }
+  m.x = p.x + Math.cos(m.a) * m.rad; m.y = p.y + Math.sin(m.a) * m.rad;
+  if (t < IGNITE_END) { m.x += rand(-0.4, 0.4); }
+  if (t >= LIFT_END) finishIntro();
 }
 
 // ---------------------------------------------------------------- drawing
@@ -538,31 +518,6 @@ function drawRocket(g, x, y, ang, pt, thrust, t, hatch = 0) {
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
-}
-// A raccoon seen from the side, standing on the surface (rot is the direction "up" points).
-function drawRaccoon(g, x, y, rot, face, run, jump, k) {
-  g.save(); g.translate(x, y); g.rotate(rot + Math.PI / 2); g.scale(face * k, k);
-  const leg = (bx, ph) => { const s = jump ? 0.8 : Math.sin(run + ph) * 1.4; g.beginPath(); g.moveTo(bx, -2); g.lineTo(bx + s, 0); g.stroke(); };
-  g.strokeStyle = '#2b2b31'; g.lineWidth = 1.3; g.lineCap = 'round';
-  leg(-3, 0); leg(2.2, Math.PI); leg(-1.6, Math.PI); leg(3.4, 0);
-  // ringed tail
-  const sway = Math.sin(run * 0.5 + performance.now() / 400) * 0.6;
-  for (let i = 0; i < 7; i++) {
-    const u = i / 6, tx = -4.5 - u * 5.5, ty = -3.6 - u * 4.4 + Math.sin(u * 2.5) * 1.2 + sway * u;
-    g.fillStyle = i % 2 ? '#2b2b31' : '#a3a3ab'; g.beginPath(); g.arc(tx, ty, 2 - u * 0.6, 0, 7); g.fill();
-  }
-  // body and belly
-  g.fillStyle = '#8c8c95'; g.beginPath(); g.ellipse(0, -4, 5.2, 3.1, 0, 0, 7); g.fill();
-  g.fillStyle = '#b9b9c1'; g.beginPath(); g.ellipse(1, -3.1, 3.2, 1.6, 0, 0, 7); g.fill();
-  // head: grey with the black mask, white brow and muzzle
-  g.fillStyle = '#9a9aa3'; g.beginPath(); g.arc(5.1, -6.4, 2.9, 0, 7); g.fill();
-  g.fillStyle = '#7a7a83'; g.beginPath(); g.moveTo(3.3, -8.4); g.lineTo(3.9, -10.6); g.lineTo(5.2, -8.9); g.closePath(); g.fill();
-  g.fillStyle = '#e2e2e7'; g.beginPath(); g.ellipse(5.9, -7.6, 2.2, 0.7, 0, 0, 7); g.fill();
-  g.fillStyle = '#1c1c21'; g.beginPath(); g.ellipse(5.9, -6.6, 2.5, 0.95, 0.05, 0, 7); g.fill();
-  g.fillStyle = '#d9d9de'; g.beginPath(); g.ellipse(7.7, -5.6, 1.6, 1.05, 0, 0, 7); g.fill();
-  g.fillStyle = '#111'; g.beginPath(); g.arc(9.1, -5.8, 0.55, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(6.7, -6.7, 0.42, 0, 7); g.fill();
-  g.restore();
 }
 // launch pad under the rocket on the home planet
 function drawPad(g, p) {
@@ -704,13 +659,9 @@ function draw() {
   }
   // exhaust puffs
   for (const s of m.trail) { const k = s.t / 0.5; ctx.fillStyle = `rgba(200,205,215,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 + k * 4, 0, 7); ctx.fill(); }
-  // the raccoon (until it's inside) and the rocket
-  const c = G.coon;
-  const coonOut = !c.inRocket && state !== 'dead';
-  if (coonOut && !c.jump) drawRaccoon(ctx, c.x, c.y, c.rot, c.face, c.run, 0, c.k);
+  // the rocket
   if (state !== 'dead') {
-    drawRocket(ctx, m.x, m.y, m.ang, paint, m.thrust, t, coonOut ? 1 : 0);
-    if (coonOut && c.jump) drawRaccoon(ctx, c.x, c.y, c.rot, c.face, c.run, 1, c.k);
+    drawRocket(ctx, m.x, m.y, m.ang, paint, m.thrust, t);
     if (m.shield) { ctx.strokeStyle = 'rgba(95,208,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(m.x, m.y, 18, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(95,208,255,.08)'; ctx.fill(); }
     if (m.o2Show > 0.02) drawO2(m, now);
   }
@@ -772,7 +723,7 @@ function hud(dt) {
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3.5); txt('TAP TO LAUNCH', W / 2, H * 0.82, 20, '#fff'); ctx.globalAlpha = 1;
     txt(`best ${best}`, W / 2, H * 0.82 + 26, 14, '#8d97b3', 600);
   }
-  if (state === 'intro' && G.introT > 0.25 && G.introT < 2.4) { ctx.globalAlpha = 0.5; txt('tap to skip', W / 2, H - 30 - safeBottom(), 12, '#c9d2e6', 600); ctx.globalAlpha = 1; }
+  if (state === 'intro' && G.introT > 0.25 && G.introT < LIFT_END) { ctx.globalAlpha = 0.5; txt('tap to skip', W / 2, H - 30 - safeBottom(), 12, '#c9d2e6', 600); ctx.globalAlpha = 1; }
   if (state === 'dead' && deadT > 0.4) {
     const k = Math.min(1, (deadT - 0.4) / 0.25), ease = 1 - Math.pow(1 - k, 3);
     ctx.fillStyle = `rgba(3,5,10,${0.55 * ease})`; ctx.fillRect(0, 0, W, H);
@@ -889,7 +840,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!menu && !document.hidden) {
     if (state !== 'title') update(dt);
-    else { G.t += dt; G.coon.run = 0; for (const p of G.planets) p.rot += p.spin * dt; }
+    else { G.t += dt; for (const p of G.planets) p.rot += p.spin * dt; }
     if (state === 'dead') deadT += dt;
     if ((itemTick += dt) > 0.15) { itemTick = 0; renderItems(); }
   }
