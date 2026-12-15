@@ -180,8 +180,11 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.21.0';
+const GAME_VERSION = '0.21.1';
 const PATCH_NOTES = [
+  { v: '0.21.1', date: 'Dec 15, 2026', notes: [
+    'Wanderblade: dashes recharge almost twice as fast, so you can chain them back to back.',
+  ] },
   { v: '0.21.0', date: 'Dec 14, 2026', notes: [
     'Wanderblade: shops, blacksmiths and healing springs now sit beside the path on each floor. Swipe your knight onto one as he walks by to buy spells and potions, temper your spells, or heal. Camp between floors is just a rest now.',
     'Wanderblade: swipe up to dash forward and down to dash back, as well as left and right.',

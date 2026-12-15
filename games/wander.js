@@ -41,7 +41,7 @@ const ICO = {
   potion: '<path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="currentColor"/><path d="M7 15h10" stroke="#1a0b10" stroke-width="1.4" opacity=".35"/>',
 };
 const MAX_RANK = 5, SLOTS = 3;
-const DODGE = { side: 2.1, fwd: 2.6, back: 2.1, cd: 0.45, inv: 0.38 };
+const DODGE = { side: 2.1, fwd: 2.6, back: 2.1, cd: 0.25, inv: 0.22 };   // a dash takes ~0.15s; the safe window covers it and a little more
 // places along the floor, just off the path: the knight only goes in if you swipe him onto one
 const PLACES = {
   shop: { n: 'Merchant', col: '#ffd23f', label: 'SHOP' },
