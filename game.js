@@ -180,8 +180,22 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.21.1';
+const GAME_VERSION = '0.22.0';
 const PATCH_NOTES = [
+  { v: '0.22.0', date: 'Dec 15, 2026', notes: [
+    'Wanderblade: a skill tree replaces the random level-up blessings. Each level gives a point; spend them at camp on Blade, Guard and Arcane traits. Deeper traits cost more and need the one above them.',
+    'Wanderblade: the merchant sells an Elixir of Forgetting that resets your skill tree.',
+    'Wanderblade: it is harder now. Foes hit harder, come in bigger packs with more elites, and camp and springs heal less.',
+    'Wanderblade: each floor ends at a great door. Your knight swings it open, walks through, and it shuts behind him. Boss floors keep it chained until the boss falls.',
+    'Wanderblade: the dungeon feels more alive, with banners, cobwebs, barrels, crates, mushrooms, crystals, drifting dust and embers, and the odd rat.',
+    'Orbit Hop: build a combo multiplier by leaving a planet quickly or skipping a planet. Skips count extra.',
+    'Orbit Hop: the dotted aim line and the O₂ label are gone. The shop is a big button in the middle of the title and game-over screens.',
+    'Neon Siege: tap a tower in the build bar to see what it does, then build it. Placement now lands right under your finger.',
+    'Neon Siege: drag up and down on the speed button to pick any speed from ¼ to 8x. Tap still flips between 1x and your fast speed.',
+    'Neon Siege: four new towers: the $90 Needle, the poison Venom Spitter, the Gravity Well that drags enemies back, and the $1500 Ion Cannon.',
+    'Neon Siege: towers rank up as they rack up kills, from Rookie to Legend, getting stronger each rank. Gold chevrons and a ring around each tower show their progress.',
+    'Neon Siege: built towers can no longer be moved.',
+  ] },
   { v: '0.21.1', date: 'Dec 15, 2026', notes: [
     'Wanderblade: dashes recharge almost twice as fast, so you can chain them back to back.',
   ] },

@@ -212,13 +212,76 @@ const TOWERS = {
       [{ n: 'Wide Beam', c: 300, d: '+40% field', m: (s) => { s.range *= 1.4; } },
         { n: 'Reveal', c: 550, d: 'Reveals Phantoms', m: (s) => { s.reveal = true; } },
         { n: 'Mark for Death', c: 1300, d: '+15% dmg taken', m: (s) => { s.mark = 0.15; } }]] },
+  needle: { name: 'Needle', cost: 90, col: '#e8ecff', role: 'Cheap · quick darts',
+    base: { dmg: 1.5, rate: 2.6, range: 2.4, pierce: 1, multi: 1, air: true },
+    paths: [
+      [{ n: 'Sharp Tips', c: 90, d: '+1 dmg', m: (s) => { s.dmg += 1; } },
+        { n: 'Twin Darts', c: 200, d: '2 darts', m: (s) => { s.multi = 2; } },
+        { n: 'Dart Fan', c: 800, d: '4 darts, pierce 2', m: (s) => { s.multi = 4; s.pierce = 2; } }],
+      [{ n: 'Quick Hands', c: 80, d: '+30% speed', m: (s) => { s.rate *= 1.3; } },
+        { n: 'Hawk Eye', c: 220, d: 'See Phantoms, +20% range', m: (s) => { s.camo = true; s.range *= 1.2; } },
+        { n: 'Venom Tips', c: 700, d: 'Poison 4/s', m: (s) => { s.burn = 4; s.burnDur = 3; } }]] },
+  venom: { name: 'Venom Spitter', short: 'Venom', cost: 260, col: '#9dff3d', role: 'Poison · ignores armor',
+    base: { dmg: 2, rate: 0.8, range: 2.8, splash: 0.7, burn: 4, burnDur: 4, ground: true },
+    paths: [
+      [{ n: 'Potent', c: 220, d: 'Poison 8/s', m: (s) => { s.burn = 8; } },
+        { n: 'Corrosion', c: 450, d: 'Poisoned take +25% dmg', m: (s) => { s.brittle = true; } },
+        { n: 'Plague', c: 1400, d: 'Poison 18/s, bigger splash', m: (s) => { s.burn = 18; s.splash = 1.3; } }],
+      [{ n: 'Rapid Spit', c: 200, d: '+40% speed', m: (s) => { s.rate *= 1.4; } },
+        { n: 'Long Spit', c: 300, d: '+30% range', m: (s) => { s.range *= 1.3; } },
+        { n: 'Acid Rain', c: 1100, d: '3 globs at once', m: (s) => { s.multi = 3; } }]] },
+  grav: { name: 'Gravity Well', short: 'Gravity', cost: 1100, col: '#5a7dff', role: 'Drags enemies back',
+    base: { dmg: 3, rate: 0.35, range: 2.4, push: 1.2, ground: true },
+    paths: [
+      [{ n: 'Deep Well', c: 800, d: 'Drag back further', m: (s) => { s.push = 2; } },
+        { n: 'Crush', c: 1000, d: '+20 dmg a pulse', m: (s) => { s.dmg += 20; } },
+        { n: 'Singularity', c: 2600, d: 'Huge drag, stuns', m: (s) => { s.push = 3.4; s.stun = 0.6; } }],
+      [{ n: 'Quick Pulse', c: 700, d: '+40% speed', m: (s) => { s.rate *= 1.4; } },
+        { n: 'Wide Well', c: 600, d: '+30% range', m: (s) => { s.range *= 1.3; } },
+        { n: 'Event Horizon', c: 1800, d: 'Pulls drones too', m: (s) => { s.air = true; s.ground = undefined; s.range *= 1.2; } }]] },
+  ion: { name: 'Ion Cannon', cost: 1500, col: '#3dffd8', role: 'Giant beam through a line',
+    base: { dmg: 60, rate: 0.3, range: 5, ap: 8, air: true },
+    paths: [
+      [{ n: 'Overcharge', c: 1200, d: '+60 dmg', m: (s) => { s.dmg += 60; } },
+        { n: 'Wide Beam', c: 1400, d: 'Thicker beam', m: (s) => { s.width = 0.8; } },
+        { n: 'Annihilator', c: 4000, d: '3x dmg to bosses', m: (s) => { s.boss = 3; s.dmg *= 1.5; } }],
+      [{ n: 'Long Barrel', c: 900, d: '+40% range', m: (s) => { s.range *= 1.4; } },
+        { n: 'Targeting', c: 900, d: 'See Phantoms', m: (s) => { s.camo = true; } },
+        { n: 'Rapid Cycle', c: 3000, d: '+80% speed', m: (s) => { s.rate *= 1.8; } }]] },
 };
-const TOWER_ORDER = Object.keys(TOWERS);
+const TOWER_DESC = {
+  needle: 'Cheap darts. Good for your first few waves.',
+  bolt: 'Fires fast bolts at one enemy. Hits drones.',
+  venom: 'Spits poison that eats through armor over time.',
+  frost: 'Pulses cold that slows everything around it.',
+  cannon: 'Shells that blow up groups on the ground.',
+  mines: 'Drops mines on the lane that blast what steps on them.',
+  flamer: 'Short-range fire cone. Burns through armor.',
+  sniper: 'Hits anywhere on the map, and sees Phantoms.',
+  tesla: 'Zaps one enemy, then arcs to the ones nearby.',
+  mortar: 'Lobs big shells far away. Can\'t hit close.',
+  rocket: 'Homing rockets. Double damage to drones.',
+  amp: 'Doesn\'t shoot. Towers in its field hit harder.',
+  bounty: 'Doesn\'t shoot. Kills in its field pay more.',
+  laser: 'A beam that heats up the longer it holds on.',
+  grav: 'Pulses that drag enemies back along the lane.',
+  ion: 'A giant beam that hits everything in a line.',
+};
+const TOWER_ORDER = Object.keys(TOWERS).sort((a, b) => TOWERS[a].cost - TOWERS[b].cost);
 const TOWER_R = 0.52;
+// veterans: towers rank up as they rack up kills
+const VET = [0, 20, 60, 150, 400];
+const VET_NAMES = ['Rookie', 'Veteran', 'Elite', 'Ace', 'Legend'];
+const vetRank = (k) => { let r = 0; while (r < VET.length - 1 && k >= VET[r + 1]) r++; return r; };
 function towerStats(t) {
   const d = TOWERS[t.type], s = Object.assign({}, d.base);
   for (let i = 0; i < t.a; i++) d.paths[0][i].m(s);
   for (let i = 0; i < t.b; i++) d.paths[1][i].m(s);
+  const r = vetRank(t.kills || 0);
+  if (r && !s.support) {
+    s.dmg *= 1 + 0.12 * r; s.rate *= 1 + 0.06 * r; if (s.range < 50) s.range *= 1 + 0.04 * r;
+    if (s.burn) s.burn *= 1 + 0.12 * r;
+  }
   return s;
 }
 
@@ -512,11 +575,40 @@ function drawTower(g, type, x, y, R, rot = -Math.PI / 2, a = 0, b = 0) {
     case 'mines': for (const [px, py] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(px * R * 0.32, py * R * 0.32, R * 0.17, 0, 7); g.fill(); } break;
     case 'amp': for (const k of [0.25, 0.5, 0.75]) { g.beginPath(); g.arc(0, R * 0.3, R * k, -Math.PI * 0.8, -Math.PI * 0.2); g.stroke(); } g.beginPath(); g.arc(0, R * 0.3, R * 0.1, 0, 7); g.fill(); break;
     case 'bounty': g.beginPath(); g.arc(0, 0, R * 0.5, 0, 7); g.stroke(); g.font = `800 ${Math.round(R * 0.8)}px "Exo 2", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, R * 0.04); break;
+    case 'needle': turret(() => { g.lineWidth = lw * 0.7; g.beginPath(); g.moveTo(-R * 0.35, 0); g.lineTo(R * 0.9, 0); g.stroke(); g.beginPath(); g.moveTo(R * 0.9, 0); g.lineTo(R * 0.6, -R * 0.14); g.lineTo(R * 0.6, R * 0.14); g.closePath(); g.fill(); }); g.beginPath(); g.arc(0, 0, R * 0.18, 0, 7); g.fill(); break;
+    case 'venom': turret(() => { g.beginPath(); g.ellipse(R * 0.05, 0, R * 0.42, R * 0.3, 0, 0, 7); g.fill(); g.lineWidth = R * 0.2; g.beginPath(); g.moveTo(R * 0.3, 0); g.lineTo(R * 0.85, 0); g.stroke(); });
+      g.fillStyle = '#10102a'; g.beginPath(); g.arc(-R * 0.08, -R * 0.08, R * 0.08, 0, 7); g.arc(R * 0.12, R * 0.1, R * 0.06, 0, 7); g.fill(); break;
+    case 'grav': for (let i = 0; i < 3; i++) { g.globalAlpha = 1 - i * 0.28; g.beginPath(); g.arc(0, 0, R * (0.22 + i * 0.2), i * 1.4, i * 1.4 + Math.PI * 1.4); g.stroke(); } g.globalAlpha = 1; g.fillStyle = '#05050c'; g.beginPath(); g.arc(0, 0, R * 0.16, 0, 7); g.fill(); g.stroke(); break;
+    case 'ion': turret(() => { g.lineWidth = R * 0.18; g.beginPath(); g.moveTo(-R * 0.1, -R * 0.24); g.lineTo(R * 1.0, -R * 0.24); g.moveTo(-R * 0.1, R * 0.24); g.lineTo(R * 1.0, R * 0.24); g.stroke(); g.beginPath(); g.arc(0, 0, R * 0.36, 0, 7); g.fill(); });
+      g.fillStyle = '#10102a'; g.beginPath(); g.arc(0, 0, R * 0.14, 0, 7); g.fill(); break;
   }
   // tier pips
   if (a || b) {
     for (let i = 0; i < a; i++) { g.fillStyle = '#35f0ff'; g.beginPath(); g.arc(-R * 0.75 + i * R * 0.22, R * 0.95, R * 0.09, 0, 7); g.fill(); }
     for (let i = 0; i < b; i++) { g.fillStyle = '#3dffa8'; g.beginPath(); g.arc(R * 0.75 - i * R * 0.22, R * 0.95, R * 0.09, 0, 7); g.fill(); }
+  }
+  g.restore();
+}
+// rank chevrons above the tower and a gold ring that fills up toward the next rank
+function drawVet(g, t, x, y, R, now) {
+  const k = t.kills || 0, r = vetRank(k);
+  const next = VET[r + 1], prev = VET[r];
+  const p = next ? (k - prev) / (next - prev) : 1;
+  g.save(); g.lineCap = 'round';
+  if (k > 0) {
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = Math.max(2, R * 0.13);
+    g.beginPath(); g.arc(x, y, R * 1.16, 0, 7); g.stroke();
+    g.strokeStyle = r >= VET.length - 1 ? '#ffd23f' : hexA('#ffd23f', 0.9); g.lineWidth = Math.max(2, R * 0.13);
+    g.beginPath(); g.arc(x, y, R * 1.16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, p)); g.stroke();
+  }
+  if (r) {
+    const w = R * 0.46, h = R * 0.24, top = y - R * 1.32;
+    g.shadowColor = '#ffd23f'; g.shadowBlur = r >= 3 ? 8 + 3 * Math.sin(now * 5) : 4;
+    g.strokeStyle = '#ffd23f'; g.lineWidth = Math.max(1.8, R * 0.13); g.lineJoin = 'round';
+    for (let i = 0; i < r; i++) {
+      const cy = top - i * h * 0.95;
+      g.beginPath(); g.moveTo(x - w, cy); g.lineTo(x, cy - h); g.lineTo(x + w, cy); g.stroke();
+    }
   }
   g.restore();
 }
@@ -631,20 +723,16 @@ function render() {
     ctx.fillStyle = ok ? hexA(col, 0.1) : 'rgba(255,59,92,.14)'; ctx.fill();
     ctx.strokeStyle = ok ? hexA(col, 0.7) : 'rgba(255,59,92,.8)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
   };
-  if (selected && !moving) { const s = selected.s; if (s.range < 50) showRange(selected.x, selected.y, s.range * selected.buff.range, true, TOWERS[selected.type].col); }
+  if (selected) { const s = selected.s; if (s.range < 50) showRange(selected.x, selected.y, s.range * selected.buff.range, true, TOWERS[selected.type].col); }
   // towers: pop in when built, kick back when they fire
   for (const t of S.towers) {
-    if (moving && moving.t === t) {   // its old spot, while you carry it
-      ctx.globalAlpha = 0.3; drawTower(ctx, t.type, sx(t.x), sy(t.y), TOWER_R * T, t.rot, t.a, t.b); ctx.globalAlpha = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), TOWER_R * T * 1.15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      continue;
-    }
     const age = t.born < 0 ? 1 : Math.min(1, (now - t.born) / 0.3), pop = age < 1 ? 1 + Math.sin(age * Math.PI) * 0.25 - (1 - age) * 0.6 : 1;
     const R = TOWER_R * T * Math.max(0.2, pop), kick = (t.kick || 0) * T * 0.08;
     const x = sx(t.x) - Math.cos(t.rot) * kick, y = sy(t.y) - Math.sin(t.rot) * kick;
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(sx(t.x), sy(t.y) + R * 0.75, R * 1.0, R * 0.38, 0, 0, 7); ctx.fill();
     drawTower(ctx, t.type, x, y, R, t.rot, t.a, t.b);
     if (t.frenzyT > 0) { ctx.strokeStyle = hexA('#f0ff5a', 0.5 + 0.4 * Math.sin(now * 16)); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R * 1.25, 0, 7); ctx.stroke(); }
+    if (!TOWERS[t.type].base.support) drawVet(ctx, t, sx(t.x), sy(t.y), R, now);
   }
   // enemies: ground first, drones on top
   for (const pass of [false, true]) {
@@ -712,11 +800,13 @@ function render() {
     ctx.fillStyle = '#05140e'; ctx.font = `800 ${Math.round(R * 0.7 * b)}px "Exo 2", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, -R * 1.86); ctx.textBaseline = 'alphabetic';
     ctx.restore();
   }
-  // the tower you are moving
-  if (moving && moving.show) {
-    const t = moving.t;
-    if (t.s.range < 50) showRange(moving.x, moving.y, t.s.range * t.buff.range, moving.valid, TOWERS[t.type].col);
-    ctx.globalAlpha = 0.9; drawTower(ctx, t.type, sx(moving.x), sy(moving.y), TOWER_R * T * 1.08, t.rot, t.a, t.b); ctx.globalAlpha = 1;
+  // ion beams
+  for (const t of S.towers) if (t.ionFx && now - t.ionFx.t < 0.35) {
+    const k = (now - t.ionFx.t) / 0.35, f = t.ionFx;
+    ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#3dffd8'; ctx.shadowBlur = 18;
+    ctx.strokeStyle = hexA('#3dffd8', 0.6 * (1 - k)); ctx.lineWidth = T * f.w * 2 * (1 - k * 0.5);
+    ctx.beginPath(); ctx.moveTo(sx(t.x), sy(t.y)); ctx.lineTo(sx(f.x), sy(f.y)); ctx.stroke();
+    ctx.strokeStyle = hexA('#ffffff', 1 - k); ctx.lineWidth = T * 0.12 * (1 - k); ctx.stroke(); ctx.restore();
   }
   // placing ghost
   if (placing && placing.show) {
@@ -731,7 +821,7 @@ function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >
 function addTower(type, x, y, extra = {}) {
   const t = { id: S.nextId++, type, x, y, a: extra.a || 0, b: extra.b || 0, cd: 0.2, rot: -Math.PI / 2, born: extra.born != null ? extra.born : S.t, kick: 0, frenzyT: 0,
     spent: extra.spent || TOWERS[type].cost, kills: extra.kills || 0, pulses: 0, rampT: 0, beams: null, buff: { dmg: 1, rate: 1, range: 1, camo: false } };
-  t.s = towerStats(t);
+  t.rank = vetRank(t.kills); t.s = towerStats(t);
   if (type === 'mines') t.spots = mineSpots(t);
   S.towers.push(t);
   return t;
@@ -913,11 +1003,16 @@ function damage(e, amt, src, o = {}) {
   if (o.stun) e.stunT = Math.max(e.stunT, e.def.boss ? o.stun * 0.2 : o.stun);
   if (o.slow) { e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.def.boss ? o.slow * 0.5 : o.slow); e.slowT = Math.max(e.slowT, o.slowDur || 1); }
   if (o.burn) { e.burn = Math.max(e.burnT > 0 ? e.burn : 0, o.burn * (src ? src.buff.dmg : 1)); e.burnT = Math.max(e.burnT, o.burnDur || 2); e.burnSrc = src; }
+  if (o.brittle) e.brittleT = Math.max(e.brittleT, 3);
   if (e.hp <= 0) kill(e, src);
 }
 function kill(e, src) {
   e.dead = true; S.kills++;
-  if (src) src.kills++;
+  if (src) {
+    src.kills++;
+    const r = vetRank(src.kills);
+    if (r > (src.rank || 0)) rankUp(src, r);
+  }
   let bonus = 0;
   for (const t of S.towers) if (t.type === 'bounty' && Math.hypot(t.x - e.x, t.y - e.y) <= t.s.range) bonus = Math.max(bonus, t.s.bonus);
   const pay = Math.round(e.def.cash * CASH_MUL * (1 + bonus) * (S.idolT > 0 ? 2 : 1) * MF.cash);
@@ -934,6 +1029,15 @@ function kill(e, src) {
   if (e.def.split) for (let i = 0; i < e.def.split; i++) { const c = spawnEnemy('runner', e.path, Math.max(0, e.d - i * 0.35)); c.hp = c.maxHp = c.maxHp * 0.8; }
   if (e.def.boss) { Arcade.noise(0.5, 0.3, 120); Arcade.buzz('boom'); } else popSound();
   hudDirty = true;
+}
+function rankUp(t, r) {
+  t.rank = r; t.s = towerStats(t);
+  if (t.type === 'mines') t.spots = mineSpots(t);
+  S.fx.push({ kind: 'ring', x: t.x, y: t.y, r: 1.6, col: '#ffd23f', t: 0, life: 0.6, w: 4 });
+  S.fx.push({ kind: 'text', x: t.x, y: t.y - 0.9, text: VET_NAMES[r].toUpperCase() + '!', col: '#ffd23f', t: 0, life: 1.4, big: true });
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 7; S.fx.push({ kind: 'spark', x: t.x, y: t.y, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.6, col: '#ffd23f', t: 0, life: 0.5 }); }
+  Arcade.tone(660, 0.08, 'square', 0.08); Arcade.tone(990, 0.16, 'square', 0.08, 0, 0.09); Arcade.buzz('win');
+  if (sheet && selected === t) renderSheet();
 }
 let lastPop = 0;
 function popSound() { const n = performance.now(); if (n - lastPop < 45) return; lastPop = n; Arcade.tone(500 + Math.random() * 400, 0.05, 'square', 0.05, 200); }
@@ -1118,13 +1222,50 @@ function towerAct(t, dt) {
     shotSound('frost');
     return;
   }
+  if (t.type === 'grav') {
+    if (t.cd > 0) return;
+    const hits = S.enemies.filter((e) => canTarget(t, e) && inRange(t, e, range));
+    if (!hits.length) return;
+    t.cd = 1 / rate; t.kick = 1;
+    S.fx.push({ kind: 'ring', x: t.x, y: t.y, r: range, col: '#5a7dff', t: 0, life: 0.5, w: 3 });
+    S.fx.push({ kind: 'blast', x: t.x, y: t.y, r: range * 0.5, col: '#5a7dff', t: 0, life: 0.35 });
+    for (const e of hits) {
+      e.d = Math.max(0, e.d - s.push * (e.def.boss ? 0.2 : 1));
+      const q = pointAt(S.paths[e.path], e.d); e.x = q.x; e.y = q.y;
+      damage(e, s.dmg, t, { stun: s.stun, ap: 2 });
+    }
+    Arcade.tone(110, 0.3, 'sine', 0.14, 40);
+    return;
+  }
   if (t.cd > 0) return;
   const e = pickTarget(t, range, s.minRange ? (x) => Math.hypot(x.x - t.x, x.y - t.y) >= s.minRange : null);
   if (!e) return;
   t.cd = 1 / rate; t.kick = 1;
   t.rot = Math.atan2(e.y - t.y, e.x - t.x);
-  const o = { ap: s.ap, boss: s.boss, airMul: s.airMul, stun: s.stun, burn: s.burn, burnDur: s.burnDur };
+  const o = { ap: s.ap, boss: s.boss, airMul: s.airMul, stun: s.stun, burn: s.burn, burnDur: s.burnDur, brittle: s.brittle };
   switch (t.type) {
+    case 'venom': {
+      o.col = d.col;
+      const pool = S.enemies.filter((x) => x !== e && canTarget(t, x) && inRange(t, x, range));
+      for (let i = 0; i < (s.multi || 1); i++) {
+        const tg = i ? pool.splice(Math.floor(Math.random() * pool.length), 1)[0] || e : e;
+        S.shots.push({ kind: 'shell', x: t.x, y: t.y, vx: 0, vy: 0, target: tg, tx: tg.x, ty: tg.y, speed: 9, dmg: s.dmg, src: t, o, splash: s.splash, col: d.col, t: 0 });
+      }
+      Arcade.tone(260, 0.06, 'sine', 0.06, 520); break;
+    }
+    case 'ion': {
+      const len = Math.min(range, 12) + 0.6, ca = Math.cos(t.rot), sa = Math.sin(t.rot), w = s.width || 0.45;
+      for (const x of S.enemies) {
+        if (!canTarget(t, x)) continue;
+        const rx = x.x - t.x, ry = x.y - t.y, along = rx * ca + ry * sa;
+        if (along < 0 || along > len) continue;
+        if (Math.abs(-rx * sa + ry * ca) <= w + x.def.r * 0.6) damage(x, s.dmg, t, o);
+      }
+      t.ionFx = { t: S.t, x: t.x + ca * len, y: t.y + sa * len, w };
+      S.shake = Math.max(S.shake, 3);
+      Arcade.tone(180, 0.35, 'sawtooth', 0.1, 1400); Arcade.noise(0.25, 0.1, 600); break;
+    }
+    case 'needle':
     case 'bolt': {
       const n = s.multi;
       for (let i = 0; i < n; i++) {
@@ -1214,7 +1355,7 @@ function updateHud() {
   $('waveOf').textContent = S.wave >= LAST_WAVE ? '' : '/' + LAST_WAVE;
   const play = $('playBtn');
   play.classList.toggle('speed', S.running);
-  if (S.running) { $('playIco').innerHTML = '<path d="M3 5l8 7-8 7zM12 5l8 7-8 7z" fill="currentColor"/>'; $('playLabel').textContent = 'x' + speed; }
+  if (S.running) { $('playIco').innerHTML = '<path d="M3 5l8 7-8 7zM12 5l8 7-8 7z" fill="currentColor"/>'; $('playLabel').textContent = fmtSpeed(speed); }
   else { $('playIco').innerHTML = '<path d="M7 4l13 8-13 8z" fill="currentColor"/>'; $('playLabel').textContent = autoStart ? 'Auto' : 'Start'; }
   if (shownCash !== Math.floor(S.cash)) {
     shownCash = Math.floor(S.cash);
@@ -1237,7 +1378,7 @@ function buildTray() {
   for (const k of TOWER_ORDER) {
     const d = TOWERS[k], c = document.createElement('button');
     c.className = 'card'; c.dataset.type = k; c.style.setProperty('--c', d.col);
-    c.innerHTML = `<canvas width="80" height="80"></canvas><b>${d.name.replace(' Tower', '')}</b><i>$${d.cost}</i>`;
+    c.innerHTML = `<canvas width="80" height="80"></canvas><b>${d.short || d.name.replace(' Tower', '')}</b><i>$${d.cost}</i>`;
     const g = c.querySelector('canvas').getContext('2d'); drawTower(g, k, 40, 40, 28);
     tray.appendChild(c);
     wireCard(c, k);
@@ -1281,8 +1422,9 @@ function setPlacing(type) {
   $('placeChip').hidden = !type;
   if (type) { $('placeText').innerHTML = `<b style="color:${TOWERS[type].col}">${TOWERS[type].name}</b> · tap or drag on the map`; closeSheet(); }
 }
-function ghostAt(cx, cy, touch) {
-  const w = toWorld(cx, cy - (touch ? Math.max(44, view.T * 1.5) : 0));
+// the ghost sits right under your finger
+function ghostAt(cx, cy) {
+  const w = toWorld(cx, cy);
   placing.x = w.x; placing.y = w.y; placing.show = overMap(cx, cy);
   placing.valid = placing.show && canPlace(w.x, w.y) && S.cash >= towerCost(placing.type);
 }
@@ -1306,7 +1448,7 @@ function wireCard(c, type) {
     if (!st.drag && st.y - e.clientY > 10 && Math.abs(e.clientX - st.x) < Math.abs(st.y - e.clientY) * 1.2) {
       st.drag = true; setPlacing(type); try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     }
-    if (st.drag) ghostAt(e.clientX, e.clientY, st.touch);
+    if (st.drag) ghostAt(e.clientX, e.clientY);
   });
   c.addEventListener('pointerup', (e) => {
     if (!st) return;
@@ -1314,55 +1456,27 @@ function wireCard(c, type) {
     if (s.drag) { tryPlace(); return; }
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) return;   // it was a scroll
     Arcade.buzz('click'); Arcade.tone(700, 0.04);
-    setPlacing(placing && placing.type === type ? null : type);
+    if (placing && placing.type === type) { setPlacing(null); return; }
+    openTowerInfo(type);
   });
   c.addEventListener('pointercancel', () => { st = null; });
 }
-let mapPtr = null, moving = null;   // moving: { t, x, y, valid, show } while you drag a built tower
-const nearTower = (w) => { let hit = null, hd = Infinity; for (const o of S.towers) { const d = Math.hypot(o.x - w.x, o.y - w.y); if (d < TOWER_R + 0.45 && d < hd) { hd = d; hit = o; } } return hit; };
-function startMove(t) {
-  if (!mapPtr || moving || S.over) return;
-  clearTimeout(mapPtr.hold); closeSheet();
-  moving = { t, x: t.x, y: t.y, valid: true, show: true };
-  Arcade.buzz('click'); Arcade.tone(520, 0.05, 'triangle', 0.08, 780);
-}
-function moveAt(cx, cy, touch) {
-  const w = toWorld(cx, cy - (touch ? Math.max(44, view.T * 1.5) : 0));
-  moving.x = w.x; moving.y = w.y; moving.show = overMap(cx, cy);
-  moving.valid = moving.show && canPlace(w.x, w.y, moving.t);
-}
-function finishMove() {
-  const m = moving; moving = null;
-  const t = m.t;
-  if (!m.show || Math.hypot(m.x - t.x, m.y - t.y) < 0.15) return;
-  if (!m.valid) { toast('Can\'t move there'); Arcade.buzz('nope'); return; }
-  t.x = m.x; t.y = m.y; t.beams = null; t.rampT = 0; t.born = S.t - 0.12;
-  if (S.running) t.cd = Math.max(t.cd, 1);   // a moved tower takes a moment to set up mid-wave
-  if (t.type === 'mines') { S.mines = S.mines.filter((x) => x.src !== t); t.spots = mineSpots(t); }
-  S.fx.push({ kind: 'ring', x: t.x, y: t.y, r: 1, col: TOWERS[t.type].col, t: 0, life: 0.4, w: 3 });
-  Arcade.tone(440, 0.05, 'square', 0.08, 660); Arcade.buzz('build'); save();
-}
+let mapPtr = null;
 cv.addEventListener('pointerdown', (e) => {
   if (!S || S.over) return;
-  mapPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' };
+  mapPtr = { id: e.pointerId, x: e.clientX, y: e.clientY };
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-  if (placing) { ghostAt(e.clientX, e.clientY, mapPtr.touch); return; }
+  if (placing) { ghostAt(e.clientX, e.clientY); return; }
   // the supply drone is caught on touch, so it can't slip away
   const w = toWorld(e.clientX, e.clientY);
-  if (S.drone && Math.hypot(S.drone.x - w.x, S.drone.y - w.y) < 1.1) { mapPtr = null; catchDrone(); return; }
-  // press on a tower: drag it, or hold it, to pick it up and move it
-  const t = nearTower(w);
-  if (t) { const p = mapPtr; p.tower = t; p.hold = setTimeout(() => { if (mapPtr === p) { startMove(t); moveAt(p.x, p.y, p.touch); } }, 500); }
+  if (S.drone && Math.hypot(S.drone.x - w.x, S.drone.y - w.y) < 1.1) { mapPtr = null; catchDrone(); }
 });
 cv.addEventListener('pointermove', (e) => {
-  if (mapPtr && mapPtr.id === e.pointerId && mapPtr.tower && !moving && Math.hypot(e.clientX - mapPtr.x, e.clientY - mapPtr.y) > 10) startMove(mapPtr.tower);
-  if (moving && mapPtr && mapPtr.id === e.pointerId) { moveAt(e.clientX, e.clientY, mapPtr.touch); return; }
-  if (placing && (!mapPtr || mapPtr.id === e.pointerId)) { if (mapPtr || e.pointerType === 'mouse') ghostAt(e.clientX, e.clientY, e.pointerType !== 'mouse'); }
+  if (placing && (!mapPtr || mapPtr.id === e.pointerId)) { if (mapPtr || e.pointerType === 'mouse') ghostAt(e.clientX, e.clientY); }
 });
 cv.addEventListener('pointerup', (e) => {
   if (!mapPtr || mapPtr.id !== e.pointerId) return;
-  const m = mapPtr; mapPtr = null; clearTimeout(m.hold);
-  if (moving) { finishMove(); return; }
+  const m = mapPtr; mapPtr = null;
   if (placing) { tryPlace(); return; }
   if (Math.hypot(e.clientX - m.x, e.clientY - m.y) > 12) return;
   const w = toWorld(e.clientX, e.clientY);
@@ -1378,7 +1492,7 @@ cv.addEventListener('pointerup', (e) => {
   if (k) { Arcade.buzz('click'); Arcade.tone(500, 0.04); openRock(k); return; }
   closeSheet();
 });
-cv.addEventListener('pointercancel', () => { if (mapPtr) clearTimeout(mapPtr.hold); mapPtr = null; moving = null; });
+cv.addEventListener('pointercancel', () => { mapPtr = null; });
 $('placeCancel').onclick = () => { Arcade.buzz('click'); setPlacing(null); };
 
 // ---------------------------------------------------------------- landmark and rubble sheets
@@ -1414,6 +1528,23 @@ function openTower(t) {
   sheet = Arcade.sheet('', '<div id="twBody"></div>', { clear: true, cls: 'tw-sheet', onClose: () => { sheet = null; selected = null; } });
   renderSheet();
 }
+// tap a card in the build bar: what the tower does, then build it
+function openTowerInfo(type) {
+  closeSheet();
+  const d = TOWERS[type], cost = towerCost(type);
+  const fake = { type, a: 0, b: 0, kills: 0, buff: { dmg: 1, rate: 1, range: 1, camo: false } }; fake.s = towerStats(fake);
+  const tops = d.paths.map((p, i) => `<span style="--c:${i ? '#3dffa8' : '#35f0ff'}">${p[2].n}</span>`).join('');
+  const s = Arcade.sheet('', `<div class="tw-head"><canvas width="92" height="92"></canvas><div><b style="color:${d.col}">${d.name}</b><span>${d.role}</span></div>
+      <button class="buy${S.cash < cost ? ' poor' : ''}" id="buildBtn">Build $${cost}</button></div>
+    <div class="tw-stats">${statsLine(fake)}</div>
+    <p class="tw-desc">${TOWER_DESC[type] || ''}</p>
+    <div class="tw-tops"><em>Best upgrades</em>${tops}</div>`, { clear: true, cls: 'tw-info' });
+  drawTower(s.el.querySelector('canvas').getContext('2d'), type, 46, 46, 32);
+  s.el.querySelector('#buildBtn').onclick = () => {
+    if (S.cash < towerCost(type)) { toast('Not enough cash'); Arcade.buzz('nope'); return; }
+    Arcade.buzz('click'); s.close(); setPlacing(type);
+  };
+}
 function closeSheet() { if (sheet) sheet.close(); else if (Arcade.openSheet && !menuOpen()) Arcade.openSheet.close(); }
 function statsLine(t) {
   const s = t.s, out = [], f = (n) => (Math.round(n * 10) / 10).toString();
@@ -1447,11 +1578,15 @@ function renderSheet() {
       <b>${name}</b><p>${what}</p>${btn}</div>`;
   };
   const sell = Math.round(t.spent * 0.7);
-  body.innerHTML = `<div class="tw-head"><canvas width="92" height="92"></canvas><div><b>${d.name}</b><span>${d.role}${t.kills ? ' · ' + t.kills + ' kills' : ''}</span></div>
+  const r = vetRank(t.kills), next = VET[r + 1], k = t.kills;
+  const vet = d.base.support ? '' : `<div class="vet"><div class="vet-top"><b>${'<i></i>'.repeat(r) || ''}${VET_NAMES[r]}</b><span>${k} kill${k === 1 ? '' : 's'}${next ? ' · ' + (next - k) + ' to ' + VET_NAMES[r + 1] : ''}</span></div>
+      <div class="vet-bar"><i style="width:${next ? Math.min(100, (k - VET[r]) / (next - VET[r]) * 100).toFixed(1) : 100}%"></i></div>
+      <p>${r ? `+${12 * r}% dmg, +${6 * r}% speed${next ? '. ' : ''}` : ''}${next ? 'Next rank: more damage and speed' : 'Top rank'}</p></div>`;
+  body.innerHTML = `<div class="tw-head"><canvas width="92" height="92"></canvas><div><b>${d.name}</b><span>${d.role}</span></div>
     <button class="sell" id="sellBtn">Sell $${sell}</button></div>
     <div class="tw-stats">${statsLine(t)}</div>
-    <div class="paths">${pathHTML(0)}${pathHTML(1)}</div>
-    <p class="tw-hint">Drag a tower to move it</p>`;
+    ${vet}
+    <div class="paths">${pathHTML(0)}${pathHTML(1)}</div>`;
   drawTower(body.querySelector('canvas').getContext('2d'), t.type, 46, 46, 32, t.rot, t.a, t.b);
   body.querySelectorAll('[data-up]').forEach((b) => { b.onclick = () => upgrade(t, +b.dataset.up); });
   $('sellBtn').onclick = () => {
@@ -1594,12 +1729,54 @@ function updateModsBtn() {
 $('modsBtn').onclick = () => { if (!S || S.over) return; Arcade.buzz('click'); Arcade.tone(700, 0.04); if (placing) setPlacing(null); openShop(); };
 
 // ---------------------------------------------------------------- play button, menu, screens
-$('playBtn').onclick = () => {
-  if (!S || S.over) return;
-  Arcade.buzz('click');
-  if (!S.running) { if (placing) setPlacing(null); startWave(); return; }
-  speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; Arcade.tone(600 + speed * 100, 0.05); updateHud();
-};
+// The play button: tap to start a wave (or, mid-wave, to flip between x1 and your fast speed).
+// Press and drag up or down on it to dial the speed anywhere from x0.25 to x8.
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+const SPEED_STEP = 20;   // px of drag per notch
+let fastSpeed = 2;
+const fmtSpeed = (v) => 'x' + ({ 0.25: '¼', 0.5: '½', 0.75: '¾' }[v] || v);
+function setSpeed(v, quiet) {
+  if (v === speed) return;
+  speed = v; if (v > 1) fastSpeed = v;
+  if (!quiet) { Arcade.tone(360 + SPEEDS.indexOf(v) * 70, 0.03, 'square', 0.05); Arcade.buzz('click'); }
+  updateHud(); drawSpeedPop();
+}
+function drawSpeedPop() {
+  const el = $('speedPop'); if (el.hidden) return;
+  const i = SPEEDS.indexOf(speed), n = SPEEDS.length;
+  el.querySelector('b').textContent = fmtSpeed(speed);
+  el.querySelector('.sp-fill').style.height = ((i + 0.5) / n * 100).toFixed(1) + '%';
+  el.querySelectorAll('.sp-tick').forEach((t, k) => t.classList.toggle('on', k <= i));
+}
+{
+  const btn = $('playBtn'), pop = $('speedPop');
+  pop.querySelector('.sp-track').innerHTML = '<i class="sp-fill"></i>' + SPEEDS.map((v, k) => `<span class="sp-tick" style="bottom:${((k + 0.5) / SPEEDS.length * 100).toFixed(1)}%">${[0.25, 1, 2, 4, 8].includes(v) ? fmtSpeed(v) : ''}</span>`).join('');
+  let st = null;
+  btn.addEventListener('pointerdown', (e) => {
+    if (!S || S.over) return;
+    st = { id: e.pointerId, y: e.clientY, i0: Math.max(0, SPEEDS.indexOf(speed)), drag: false };
+    try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!st || st.id !== e.pointerId) return;
+    const dy = st.y - e.clientY;
+    if (!st.drag && Math.abs(dy) > 8) { st.drag = true; st.y = e.clientY; pop.hidden = false; drawSpeedPop(); return; }
+    if (!st.drag) return;
+    const i = Math.max(0, Math.min(SPEEDS.length - 1, st.i0 + Math.round(dy / SPEED_STEP)));
+    setSpeed(SPEEDS[i]);
+  });
+  const end = (e) => {
+    if (!st || st.id !== e.pointerId) return;
+    const s0 = st; st = null;
+    if (s0.drag) { setTimeout(() => { pop.hidden = true; }, 350); return; }
+    if (e.type === 'pointercancel') return;
+    Arcade.buzz('click');
+    if (!S.running) { if (placing) setPlacing(null); startWave(); return; }
+    setSpeed(speed === 1 ? fastSpeed : 1);
+  };
+  btn.addEventListener('pointerup', end);
+  btn.addEventListener('pointercancel', end);
+}
 let menuSheet = null;
 const menuOpen = () => !!menuSheet;
 $('menuBtn').onclick = () => {
@@ -1659,14 +1836,14 @@ function showStart() {
 }
 function startRun() { $('screen').hidden = true; newRun(); save(); afterStart(); }
 function afterStart() {
-  speed = 1; selected = null; moving = null; setPlacing(null); shownCash = -1; bossShown = null; $('bossBar').hidden = true; layout(); updateHud();
+  speed = 1; selected = null; setPlacing(null); shownCash = -1; bossShown = null; $('bossBar').hidden = true; layout(); updateHud();
   if (markSeen('tip-landmarks') && S.landmarks.length) { const l = S.landmarks[0]; showTip('Landmarks', `Glowing buildings on the map are yours to use, like this ${LANDMARKS[l.kind].name}. Tap one when it says TAP.`, LANDMARKS[l.kind].col, l.kind); }
 }
 function gameOver() {
   S.over = true; S.running = false; save();
   Arcade.best(BEST_KEY, S.wave - 1);
   Arcade.tone(300, 0.5, 'sawtooth', 0.15, 60); Arcade.buzz('lose');
-  closeSheet(); setPlacing(null); moving = null;
+  closeSheet(); setPlacing(null);
   const scr = $('screen'); scr.hidden = false;
   scr.innerHTML = `<div class="end"><h1 class="lose">OVERRUN</h1><div class="big">${S.wave}</div><p class="sub">waves reached · ${S.kills} enemies defeated<br>best: wave ${Arcade.best(BEST_KEY)}</p>
     <button class="go" id="retryBtn">Try again on a new map</button><button class="go alt" id="homeBtn">Main screen</button></div>`;
@@ -1692,8 +1869,8 @@ function frame(now) {
   if (!paused && !S.over) {
     acc += dt * speed;
     let n = 0;
-    while (acc >= 1 / 60 && n < 12) { step(1 / 60); acc -= 1 / 60; n++; }
-    if (n >= 12) acc = 0;
+    while (acc >= 1 / 60 && n < 20) { step(1 / 60); acc -= 1 / 60; n++; }
+    if (n >= 20) acc = 0;
   } else if (!$('screen').hidden && !S.over) S.t += dt;   // keep the map gently animated behind the start screen
   if (hudDirty || Math.floor(S.cash) !== shownCash) updateHud();
   updateBossBar();
@@ -1707,4 +1884,4 @@ document.fonts && document.fonts.ready.then(() => { buildTray(); shownCash = -1;
 requestAnimationFrame(frame);
 
 // for testing
-window.SiegeDebug = { get S() { return S; }, MODS, gainMod, openShop, openPack, refreshMods, towerCost, get MF() { return MF; }, get moving() { return moving; }, step, startWave, addTower, canPlace, waveGroups, TOWERS, ENEMIES, LANDMARKS, upgrade, useLandmark, catchDrone, genMap, setSpeed: (v) => { speed = v; }, setCashMul: (v) => { CASH_MUL = v; } };
+window.SiegeDebug = { get S() { return S; }, get view() { return view; }, get speed() { return speed; }, MODS, gainMod, openShop, openPack, refreshMods, towerCost, get MF() { return MF; }, vetRank, openTowerInfo, step, startWave, addTower, canPlace, waveGroups, TOWERS, ENEMIES, LANDMARKS, upgrade, useLandmark, catchDrone, genMap, setSpeed: (v) => { speed = v; }, SPEEDS, setCashMul: (v) => { CASH_MUL = v; } };

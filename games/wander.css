@@ -160,3 +160,44 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .kchip.empty { --c: rgba(255,255,255,.3); border-style: dashed; }
 .kchip.empty b { font-size: 22px; color: rgba(255,255,255,.3); }
 .campw.rest { display: flex; flex-direction: column; justify-content: center; min-height: 100%; }
+
+/* skill tree (at camp) */
+.tree { width: 100%; max-width: 460px; text-align: center; animation: tipin .3s ease-out; align-self: center; }
+.tree > small { font: 800 12px "Exo 2", sans-serif; letter-spacing: .22em; color: #ffd76a; }
+.tree h2 { margin: 2px 0 10px; font: 800 24px "Exo 2", sans-serif; color: var(--text); }
+.tree h2 b { color: #ffd76a; font-size: 30px; text-shadow: 0 0 14px rgba(255,215,106,.6); }
+.branches { display: grid; grid-template-columns: repeat(3, 1fr); font: 800 13px "Exo 2", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.tgrid { position: relative; height: 340px; margin: 4px 0 8px; border-radius: 18px; background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.04), transparent 70%); }
+.tlines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tlines line { stroke-width: 3; stroke-linecap: round; }
+.node { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  border: 2px solid rgba(255,255,255,.14); background: #141018; color: rgba(255,255,255,.28); transition: transform .12s; }
+.node svg { width: 24px; height: 24px; }
+.node i { position: absolute; right: -5px; bottom: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #0b0910; border: 1.5px solid currentColor;
+  font: 800 11px/15px "Exo 2", sans-serif; font-style: normal; color: inherit; }
+.node.next { color: color-mix(in srgb, var(--c) 60%, #777); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.node.can { color: var(--c); border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); animation: nodeGlow 1.4s ease-in-out infinite; }
+.node.got { color: #120f16; background: var(--c); border-color: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); }
+.node.got i { color: var(--c); }
+.node.sel { transform: scale(1.18); outline: 2px solid #fff; outline-offset: 3px; }
+.node.pop { animation: nodePop .45s ease-out; }
+@keyframes nodeGlow { 50% { box-shadow: 0 0 24px color-mix(in srgb, var(--c) 85%, transparent); } }
+@keyframes nodePop { 0% { transform: scale(1.6); } 100% { transform: scale(1.18); } }
+.tree .hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 2px; min-height: 52px; }
+.tinfo { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #17131d), #17131d); min-height: 52px; }
+.tinfo .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--c); border: 2px solid var(--c); background: #120f16; }
+.tinfo .ico svg { width: 22px; height: 22px; }
+.tinfo .txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tinfo .txt b { font: 800 17px "Exo 2", sans-serif; color: var(--c); }
+.tinfo .txt span { font-size: 13px; color: var(--text); }
+.tinfo .buy { flex: none; padding: 9px 12px; border-radius: 12px; border: 1.5px solid #ffd76a; background: rgba(255,215,106,.15); color: #ffd76a; font: 800 14px "Exo 2", sans-serif; }
+.tinfo .max { flex: none; font: 800 12px "Exo 2", sans-serif; color: var(--muted); letter-spacing: .06em; max-width: 92px; text-align: right; }
+.treebtn { display: flex; align-items: center; gap: 10px; width: 100%; margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; text-align: left;
+  border: 1.5px solid rgba(255,215,106,.4); background: rgba(255,215,106,.07); color: #ffd76a; }
+.treebtn svg { flex: none; width: 26px; height: 26px; }
+.treebtn b { font: 800 17px "Exo 2", sans-serif; }
+.treebtn span { margin-left: auto; font-size: 13px; color: var(--muted); }
+.treebtn.hot { border-color: #ffd76a; box-shadow: 0 0 18px rgba(255,215,106,.35); animation: nodeGlow 1.4s ease-in-out infinite; --c: #ffd76a; }
+.treebtn.hot span { color: #ffd76a; font-weight: 700; }
+.overlay:has(.tree) { background: rgba(8,6,12,.96); align-items: center; }

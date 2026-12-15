@@ -53,21 +53,72 @@ const rankOf = (id) => R.owned[id] || 0;
 const power = (id) => (1 + 0.3 * (rankOf(id) - 1)) * (1 + R.arcana);
 const abCd = (id) => ABIL[id].cd * (1 - 0.07 * (rankOf(id) - 1)) * (1 - R.cdr);
 
-// ---------------------------------------------------------------- level-up perks
-const PERKS = [
-  { id: 'vit', n: 'Vitality', col: '#ff6b7a', d: '+30 max health', f: () => { R.maxHp += 30; R.hp += 30; } },
-  { id: 'might', n: 'Might', col: '#ff9a3d', d: '+20% damage', f: () => { R.dmgMul += 0.2; } },
-  { id: 'haste', n: 'Haste', col: '#ffd76a', d: '+15% attack speed', f: () => { R.aspdMul += 0.15; } },
-  { id: 'crit', n: 'Precision', col: '#ffe9a0', d: '+10% critical hits', f: () => { R.crit += 0.1; } },
-  { id: 'leech', n: 'Leech', col: '#ff4a6a', d: 'Heal 5% of the damage you deal', f: () => { R.leech += 0.05; } },
-  { id: 'focus', n: 'Focus', col: '#9fd8ff', d: 'Abilities recharge 12% faster', f: () => { R.cdr = 1 - (1 - R.cdr) * 0.88; } },
-  { id: 'arcana', n: 'Arcana', col: '#c9a2ff', d: '+25% ability damage', f: () => { R.arcana += 0.25; } },
-  { id: 'boots', n: 'Swift Boots', col: '#7dffe0', d: '+15% move speed', f: () => { R.spdMul += 0.15; } },
-  { id: 'greed', n: 'Greed', col: '#ffd23f', d: '+35% gold', f: () => { R.goldMul += 0.35; } },
-  { id: 'thorns', n: 'Thorns', col: '#9dff6b', d: 'Melee attackers take 40% back', f: () => { R.thorns += 0.4; } },
-  { id: 'regen', n: 'Regeneration', col: '#6dff9e', d: '+1.5 health a second', f: () => { R.regen += 1.5; } },
-  { id: 'plate', n: 'Plate Armor', col: '#c8d0e0', d: 'Take 12% less damage', f: () => { R.armor = 1 - (1 - R.armor) * 0.88; } },
+// ---------------------------------------------------------------- the skill tree
+// Every level gives a skill point. Spend them at camp: each trait costs points and needs the one
+// above it. Three branches; the deeper traits cost more.
+const BRANCHES = [
+  { n: 'Blade', col: '#ff8a3d' },
+  { n: 'Guard', col: '#6fb8ff' },
+  { n: 'Arcane', col: '#c9a2ff' },
 ];
+const TREE = [
+  { id: 'b1', br: 0, row: 0, side: 0, cost: 1, n: 'Sharpen', d: '+15% damage', add: { dmgMul: 0.15 } },
+  { id: 'b2', br: 0, row: 1, side: 0, cost: 1, req: 'b1', n: 'Quick Hands', d: '+15% attack speed', add: { aspdMul: 0.15 } },
+  { id: 'b3', br: 0, row: 2, side: -1, cost: 2, req: 'b2', n: 'Keen Edge', d: '+10% critical hits', add: { crit: 0.1 } },
+  { id: 'b4', br: 0, row: 2, side: 1, cost: 2, req: 'b2', n: 'Bloodthirst', d: 'Heal 5% of the damage you deal', add: { leech: 0.05 } },
+  { id: 'b5', br: 0, row: 3, side: -1, cost: 3, req: 'b3', n: 'Deadly', d: 'Critical hits deal 3x instead of 2x', add: { critMul: 1 } },
+  { id: 'b6', br: 0, row: 3, side: 1, cost: 3, req: 'b4', n: 'Cleave', d: 'Swings also hit foes beside your target', add: { cleave: 0.6 } },
+  { id: 'g1', br: 1, row: 0, side: 0, cost: 1, n: 'Toughness', d: '+25 max health', add: { maxHp: 25 } },
+  { id: 'g2', br: 1, row: 1, side: 0, cost: 1, req: 'g1', n: 'Plate', d: 'Take 10% less damage', add: { armor: 0.1 } },
+  { id: 'g3', br: 1, row: 2, side: -1, cost: 2, req: 'g2', n: 'Second Wind', d: '+1.5 health a second', add: { regen: 1.5 } },
+  { id: 'g4', br: 1, row: 2, side: 1, cost: 2, req: 'g2', n: 'Thorns', d: 'Melee attackers take 40% back', add: { thorns: 0.4 } },
+  { id: 'g5', br: 1, row: 3, side: -1, cost: 3, req: 'g3', n: 'Iron Will', d: '+60 max health', add: { maxHp: 60 } },
+  { id: 'g6', br: 1, row: 3, side: 1, cost: 3, req: 'g4', n: 'Last Stand', d: 'Once a floor, live through a killing blow', add: { lastStand: 1 } },
+  { id: 'a1', br: 2, row: 0, side: 0, cost: 1, n: 'Swift Boots', d: '+15% move speed', add: { spdMul: 0.15 } },
+  { id: 'a2', br: 2, row: 1, side: 0, cost: 1, req: 'a1', n: 'Focus', d: 'Spells recharge 12% faster', add: { cdr: 0.12 } },
+  { id: 'a3', br: 2, row: 2, side: -1, cost: 2, req: 'a2', n: 'Arcana', d: '+25% spell damage', add: { arcana: 0.25 } },
+  { id: 'a4', br: 2, row: 2, side: 1, cost: 2, req: 'a2', n: 'Greed', d: '+35% gold', add: { goldMul: 0.35 } },
+  { id: 'a5', br: 2, row: 3, side: -1, cost: 3, req: 'a3', n: 'Archmage', d: '+40% spell damage, 10% faster recharge', add: { arcana: 0.4, cdr: 0.1 } },
+  { id: 'a6', br: 2, row: 3, side: 1, cost: 3, req: 'a4', n: 'Alchemy', d: 'Potions heal twice as much, and camp gives you one', add: { alchemy: 1 } },
+];
+const NODE = Object.fromEntries(TREE.map((t) => [t.id, t]));
+const TREE_ICO = {
+  b1: '<path d="M5 19L17 7l2-4-4 2L3 17zM4 15l5 5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  b2: '<path d="M13 2L5 13h6l-1 9 8-12h-6z" fill="currentColor"/>',
+  b3: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.2"/>',
+  b4: '<path d="M12 3c4 5 7 8.5 7 12a7 7 0 0 1-14 0c0-3.5 3-7 7-12z" fill="currentColor"/>',
+  b5: '<path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 7L12 17l-5.6 3.7 1.6-7-5-4.4 6.4-.7z" fill="currentColor"/>',
+  b6: '<path d="M4 12a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 12L20 4M12 12L4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  g1: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/>',
+  g2: '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="currentColor"/>',
+  g3: '<path d="M4 12c3-6 13-6 16 0M4 16c3-4 13-4 16 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="7" r="2.4" fill="currentColor"/>',
+  g4: '<path d="M12 3v18M5 7l14 10M19 7L5 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  g5: '<path d="M6 4h12v6a6 6 0 0 1-12 0z" fill="currentColor"/><path d="M12 16v5M8 21h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  g6: '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v6M12 16v1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  a1: '<path d="M7 3h5v9l7 4v5H5v-4l2-1z" fill="currentColor"/>',
+  a2: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8v5l3 2M9 2h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  a3: '<path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="currentColor"/>',
+  a4: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 6.5v11M9 9.5h4.5a2 2 0 0 1 0 4h-3a2 2 0 0 0 0 4H15" stroke="currentColor" stroke-width="2" fill="none"/>',
+  a5: '<path d="M12 2l3 6H9z M5 9h14l-2 13H7z" fill="currentColor"/>',
+  a6: '<path d="M9 2h6v2h-1v4.2a7 7 0 1 1-4 0V4H9z" fill="currentColor"/>',
+};
+const treeSpent = () => Object.keys(R.tree).reduce((a, k) => a + NODE[k].cost, 0);
+function canLearn(id) { const t = NODE[id]; return !R.tree[id] && (!t.req || R.tree[t.req]) && R.sp >= t.cost; }
+function applyNode(id, sign) {
+  for (const [k, v] of Object.entries(NODE[id].add)) {
+    R[k] = Math.round(((R[k] || 0) + v * sign) * 1000) / 1000;
+    if (k === 'maxHp') R.hp = sign > 0 ? R.hp + v : Math.min(R.hp, R.maxHp);
+  }
+}
+function learnNode(id) {
+  if (!canLearn(id)) return false;
+  R.sp -= NODE[id].cost; R.tree[id] = 1; applyNode(id, 1); save();
+  return true;
+}
+function respec() {
+  for (const id of Object.keys(R.tree)) { applyNode(id, -1); R.sp += NODE[id].cost; }
+  R.tree = {}; R.hp = Math.max(1, R.hp); save();
+}
 
 // ---------------------------------------------------------------- foes
 // kind: melee walks up and hits; ranged keeps its distance and shoots; slam winds up a big
@@ -84,8 +135,8 @@ const FOES = {
   king: { n: 'The Hollow King', hp: 820, dmg: 28, spd: 0.7, r: 1.0, col: '#a98bff', kind: 'king', slamR: 2.3, castR: 1.3, wind: 1.1, rate: 2.8, summon: 10, summonType: 'archer', boss: true, xp: 130, gold: 120 },
 };
 const BOSS_ORDER = ['colossus', 'witch', 'king'];
-const hpMul = (n) => 1 + 0.22 * (n - 1) + 0.02 * (n - 1) * (n - 1);
-const dmgMul = (n) => 1 + 0.16 * (n - 1);
+const hpMul = (n) => 1 + 0.26 * (n - 1) + 0.025 * (n - 1) * (n - 1);
+const dmgMul = (n) => 1 + 0.2 * (n - 1);
 const THEMES = [
   { name: 'The Old Crypt', floor: [62, 58, 70], gap: '#141218', wall: '#262330', edge: '#5a5468', path: 'rgba(140,115,85,.22)', moss: 'rgba(120,120,140,.12)', torch: '#ffb35a' },
   { name: 'Mossy Halls', floor: [50, 66, 54], gap: '#0d150f', wall: '#1e2b24', edge: '#46664f', path: 'rgba(120,125,70,.22)', moss: 'rgba(90,170,80,.18)', torch: '#ffd27a' },
@@ -100,8 +151,9 @@ let state = 'title';
 const hero = { x: 5, y: 0, r: 0.38, face: -Math.PI / 2, swing: 0, atkCd: 0, inv: 0, guard: 0, cry: 0, whirl: 0, whirlTick: 0, dash: null, dodgeCd: 0, hurtT: 0, target: null, walk: 0, moving: false, dead: 0 };
 const cds = {};
 function newRunState() {
-  return { floor: 1, gold: 0, potions: 2, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 12, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
-    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, owned: {}, slots: [null, null, null], perks: {}, perksDue: 0, buys: { stone: 0, amulet: 0 }, camp: null };
+  return { floor: 1, gold: 0, potions: 1, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 12, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
+    spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, critMul: 0, cleave: 0, lastStand: 0, alchemy: 0, owned: {}, slots: [null, null, null],
+    sp: 0, tree: {}, elixirs: 0, buys: { stone: 0, amulet: 0 }, camp: null };
 }
 const xpNeed = (l) => 16 + 14 * (l - 1) + 2 * (l - 1) * (l - 1);
 function save() { try { if (R) localStorage.setItem(SAVE_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
@@ -113,6 +165,8 @@ function fixRun(r) {
   keep.forEach((id) => { owned[id] = r.owned[id]; });
   r.owned = owned; r.slots = [...keep, ...Array(SLOTS - keep.length).fill(null)];
   if (r.camp) r.camp.offers = (r.camp.offers || []).filter((id) => ABIL[id]);
+  // level-up blessings became skill points
+  r.sp = (r.sp || 0) + (r.perksDue || 0); r.perksDue = 0; r.tree = r.tree || {};
   return r;
 }
 
@@ -140,7 +194,7 @@ function genFloor(n) {
       F.chests.push({ x: clamp(px + (rng() < 0.5 ? -1 : 1) * (1.3 + rng() * 1.4), 1.4, 8.6), y, open: false, scroll: first });
       if (rng() < 0.5) spawnPack(pool, px, y - 1.5, 2, rng);
     } else {
-      const size = Math.min(7, 2 + Math.floor(n / 3) + Math.floor(rng() * 2));
+      const size = Math.min(8, 3 + Math.floor(n / 3) + Math.floor(rng() * 2));
       spawnPack(pool, px, y, size, rng);
     }
     y -= 9 + rng() * 5; k++;
@@ -158,11 +212,14 @@ function genFloor(n) {
     const dir = left && right ? (rng() < 0.5 ? -1 : 1) : left ? -1 : 1;
     return { kind, x: px + dir * 2, y, used: false, sold: [] };
   });
-  for (let ty = -4, side = 0; ty > -len; ty -= 6, side ^= 1) F.torches.push({ x: side ? wallR(ty) - 0.05 : wallL(ty) + 0.05, y: ty, side, ph: rng() * 10 });
+  for (let ty = -4, side = 0; ty > -len + 3; ty -= 6, side ^= 1) F.torches.push({ x: side ? wallR(ty) - 0.05 : wallL(ty) + 0.05, y: ty, side, ph: rng() * 10 });
+  // two torches either side of the great door
+  { const dx = pathX(-len); F.torches.push({ x: dx - 1.75, y: -len - 1.3, side: 0, ph: rng() * 10 }, { x: dx + 1.75, y: -len - 1.3, side: 1, ph: rng() * 10 }); }
+  F.critters = []; F.critT = 3;
 }
 function spawnPack(pool, px, y, size, rng) {
   const id = ++F.packs, main = pool[Math.floor(rng() * pool.length)], second = pool[Math.floor(rng() * pool.length)];
-  const eliteAt = rng() < Math.min(0.3, 0.06 + F.n * 0.02) ? Math.floor(rng() * size) : -1;
+  const eliteAt = rng() < Math.min(0.4, 0.1 + F.n * 0.025) ? Math.floor(rng() * size) : -1;
   for (let i = 0; i < size; i++) {
     let type = i % 3 === 2 ? second : main;
     if (type === 'brute' && i > 0) type = 'slime';                  // one ogre per pack is plenty
@@ -189,7 +246,7 @@ function layout() {
 }
 window.addEventListener('resize', layout);
 const sx = (x) => offX + x * T, sy = (y) => (y - camY) * T;
-const camTarget = () => hero.y - (H * 0.56) / T;
+const camTarget = () => (state === 'exit' ? Math.max(hero.y, -F.len + 0.9) : hero.y) - (H * 0.56) / T;   // hold still on the door while he goes through
 
 // ---------------------------------------------------------------- drawing: the dungeon floor
 function drawChunk(i) {
@@ -235,6 +292,15 @@ function drawChunk(i) {
     if (rng() < 0.4) { g.fillStyle = 'rgba(225,215,190,.5)'; g.beginPath(); g.arc(X(x + 0.5), Y(y + 0.2), T * 0.13, 0, TAU); g.fill(); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X(x + 0.45), Y(y + 0.18), 2, 2); g.fillRect(X(x + 0.53), Y(y + 0.18), 2, 2); }
   }
   for (let k = 0; k < 6; k++) { const x = 1 + rng() * 8, y = y0 + rng() * CH; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(X(x), Y(y) + 1.5, T * 0.07, 0, TAU); g.fill(); g.fillStyle = 'rgba(160,155,175,.35)'; g.beginPath(); g.arc(X(x), Y(y), T * 0.07, 0, TAU); g.fill(); }
+  // props along the walls, so every stretch of corridor looks a bit different
+  const ti = THEMES.indexOf(th);
+  for (let k = 0; k < 3; k++) {
+    if (rng() < 0.25) continue;
+    const side = rng() < 0.5 ? 0 : 1, y = y0 + 0.6 + rng() * (CH - 1.2), edge = side ? wallR(y) : wallL(y);
+    const x = edge + (side ? -1 : 1) * (0.55 + rng() * 0.35), kind = rng();
+    if (Math.abs(x - pathX(y)) < 1.4) continue;   // keep the trail clear
+    drawProp(g, X(x), Y(y), T, kind, ti, rng, side);
+  }
   // rough rock walls on both sides
   for (const side of [0, 1]) {
     g.beginPath();
@@ -256,8 +322,61 @@ function drawChunk(i) {
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = T * 0.25; g.beginPath();
     for (let y = y0 - 0.5; y <= y0 + CH + 0.5; y += 0.25) { const x = edge(y) + (side ? -0.14 : 0.14); (y === y0 - 0.5 ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y))); }
     g.stroke();
+    // banners and cobwebs hung on the wall
+    if (rng() < 0.55) {
+      const y = y0 + 1 + rng() * (CH - 2), x = edge(y) + (side ? 0.05 : -0.05), col = ['#7a1f2b', '#1f3f7a', '#2f6a3a', '#6a4a1f'][Math.floor(rng() * 4)];
+      const bx = X(x) + (side ? T * 0.02 : -T * 0.02), by = Y(y), bw = T * 0.16, bh = T * 0.95;
+      g.fillStyle = '#2a2218'; g.fillRect(bx - bw * 1.4, by - bh / 2 - 3, bw * 2.8, 3);
+      g.fillStyle = col; g.beginPath(); g.moveTo(bx - bw, by - bh / 2); g.lineTo(bx + bw, by - bh / 2); g.lineTo(bx + bw, by + bh / 2); g.lineTo(bx, by + bh / 2 - bw); g.lineTo(bx - bw, by + bh / 2); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,215,140,.55)'; g.beginPath(); g.arc(bx, by - bh * 0.1, bw * 0.45, 0, TAU); g.fill();
+    }
+    if (rng() < 0.35) {
+      const y = y0 + rng() * CH, x = edge(y), cx = X(x), cy = Y(y), r = T * (0.45 + rng() * 0.3), dir = side ? -1 : 1;
+      g.strokeStyle = 'rgba(220,220,235,.22)'; g.lineWidth = 1;
+      for (let a = 0; a < 5; a++) { const ang = (-0.5 + a / 4) * Math.PI * 0.9; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + dir * Math.cos(ang) * r, cy + Math.sin(ang) * r); g.stroke(); }
+      for (let q = 1; q <= 3; q++) { g.beginPath(); for (let a = 0; a < 5; a++) { const ang = (-0.5 + a / 4) * Math.PI * 0.9, rr = r * q / 3.4; (a ? g.lineTo : g.moveTo).call(g, cx + dir * Math.cos(ang) * rr, cy + Math.sin(ang) * rr); } g.stroke(); }
+    }
   }
   return c;
+}
+
+// one prop by the wall: a barrel, crates, a broken pillar, a skull pile, or something from this theme
+function drawProp(g, x, y, T, kind, ti, rng, side) {
+  const sh = () => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + T * 0.22, T * 0.36, T * 0.12, 0, 0, TAU); g.fill(); };
+  if (kind < 0.2) {   // barrel
+    sh(); g.fillStyle = '#6b4424'; g.beginPath(); g.ellipse(x, y, T * 0.26, T * 0.26, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#3a2414'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, T * 0.26, 0, TAU); g.stroke(); g.beginPath(); g.arc(x, y, T * 0.17, 0, TAU); g.stroke();
+    g.fillStyle = '#8a6036'; g.beginPath(); g.arc(x - T * 0.05, y - T * 0.05, T * 0.08, 0, TAU); g.fill();
+  } else if (kind < 0.38) {   // crates
+    sh(); for (const [dx, dy, s] of [[-0.12, 0.05, 0.42], [0.2, -0.12, 0.32]]) {
+      const w = T * s; g.fillStyle = '#7a5530'; g.fillRect(x + dx * T - w / 2, y + dy * T - w / 2, w, w);
+      g.strokeStyle = '#3f2a14'; g.lineWidth = 1.6; g.strokeRect(x + dx * T - w / 2, y + dy * T - w / 2, w, w);
+      g.beginPath(); g.moveTo(x + dx * T - w / 2, y + dy * T - w / 2); g.lineTo(x + dx * T + w / 2, y + dy * T + w / 2); g.stroke();
+    }
+  } else if (kind < 0.54) {   // a broken pillar
+    sh(); g.fillStyle = '#4a4458'; g.beginPath(); g.arc(x, y, T * 0.3, 0, TAU); g.fill();
+    g.fillStyle = '#6a6478'; g.beginPath(); g.arc(x, y - T * 0.04, T * 0.24, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - T * 0.1, y - T * 0.2); g.lineTo(x + T * 0.04, y); g.lineTo(x - T * 0.02, y + T * 0.15); g.stroke();
+    g.fillStyle = '#5a5468'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x + (rng() - 0.5) * T * 0.9, y + T * 0.25 + rng() * T * 0.2, T * (0.05 + rng() * 0.05), 0, TAU); g.fill(); }
+  } else if (kind < 0.68) {   // skulls and bones
+    g.fillStyle = 'rgba(225,215,190,.75)';
+    for (let i = 0; i < 3; i++) { const px = x + (i - 1) * T * 0.17, py = y + (i % 2) * T * 0.08; g.beginPath(); g.arc(px, py, T * 0.1, 0, TAU); g.fill(); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(px - T * 0.05, py - T * 0.01, T * 0.035, T * 0.035); g.fillRect(px + T * 0.015, py - T * 0.01, T * 0.035, T * 0.035); g.fillStyle = 'rgba(225,215,190,.75)'; }
+    g.strokeStyle = 'rgba(225,215,190,.6)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - T * 0.3, y + T * 0.2); g.lineTo(x + T * 0.25, y + T * 0.12); g.stroke();
+  } else {   // something that belongs to this part of the dungeon
+    if (ti === 1) {   // mushrooms and ferns
+      for (let i = 0; i < 4; i++) { const px = x + (rng() - 0.5) * T * 0.6, py = y + (rng() - 0.5) * T * 0.4, r = T * (0.07 + rng() * 0.07); g.fillStyle = '#e8e0c8'; g.fillRect(px - r * 0.25, py, r * 0.5, r * 1.1); g.fillStyle = rng() < 0.5 ? '#c84a3a' : '#d8a04a'; g.beginPath(); g.arc(px, py, r, Math.PI, 0); g.fill(); }
+      g.strokeStyle = '#4a8a3a'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.4; g.beginPath(); g.moveTo(x, y + T * 0.25); g.quadraticCurveTo(x + Math.cos(a) * T * 0.2, y + Math.sin(a) * T * 0.2, x + Math.cos(a) * T * 0.4, y + T * 0.05 + Math.sin(a) * T * 0.35); g.stroke(); }
+    } else if (ti === 2) {   // a glowing crack of lava
+      g.strokeStyle = '#ff7a2a'; g.lineWidth = 3; g.shadowColor = '#ff5a1a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(x - T * 0.4, y); for (let i = 1; i <= 4; i++) g.lineTo(x - T * 0.4 + i * T * 0.2, y + (rng() - 0.5) * T * 0.3); g.stroke(); g.shadowBlur = 0;
+      g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke();
+    } else if (ti === 3) {   // crystals
+      for (let i = 0; i < 3; i++) { const px = x + (i - 1) * T * 0.16, h = T * (0.3 + rng() * 0.3), w = T * 0.09; g.fillStyle = i === 1 ? '#b49bff' : '#7a62d8'; g.shadowColor = '#b49bff'; g.shadowBlur = 8; g.beginPath(); g.moveTo(px - w, y + T * 0.15); g.lineTo(px, y + T * 0.15 - h); g.lineTo(px + w, y + T * 0.15); g.closePath(); g.fill(); }
+      g.shadowBlur = 0;
+    } else {   // an old weapon rack
+      sh(); g.strokeStyle = '#5a3a22'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - T * 0.3, y + T * 0.15); g.lineTo(x + T * 0.3, y + T * 0.15); g.stroke();
+      g.strokeStyle = '#a8acb8'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - T * 0.2 + i * T * 0.2, y + T * 0.15); g.lineTo(x - T * 0.24 + i * T * 0.2, y - T * 0.35); g.stroke(); }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- drawing: characters
@@ -454,18 +573,85 @@ function drawPlace(g, p, X, Y) {
   }
   g.restore();
 }
-function drawDoor(g) {
-  const y = -F.len, x = pathX(y), X = sx(x), Y = sy(y), s = T;
+// The end of every floor: a stone wall across the corridor with a great double door in it.
+// Locked (chains) while a boss lives; the knight opens it, walks through, and it shuts behind him.
+const doorOpenK = () => {
+  if (state !== 'exit') return 0;
+  const t = F.exitT;
+  if (t < 0.15) return 0;
+  if (t < 0.85) { const k = (t - 0.15) / 0.7; return 1 - Math.pow(1 - k, 3); }
+  if (t < 2.2) return 1;
+  if (t < 2.75) { const k = (t - 2.2) / 0.55; return 1 - k * k; }
+  return 0;
+};
+function drawDoorWall(g) {
+  const y = -F.len, Y = sy(y), s = T, th = F.theme;
+  if (Y < -s * 4 || Y > H + s * 4) return;
+  const top = Y - s * 2.9, X = sx(pathX(y)), dw = s * 1.15, dh = s * 2.25;
+  // the wall itself, full width, with stone courses
+  g.fillStyle = '#050407'; g.fillRect(0, top - s * 3 - H * 2, W, H * 2);                       // nothing past the wall
+  g.fillStyle = th.wall; g.fillRect(0, top - s * 3, W, s * 3 + (Y - top) + s * 0.15);
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  for (let r = 0; r < 6; r++) {
+    const yy = top - s * 0.4 + r * s * 0.55;
+    g.fillRect(0, yy, W, 1.5);
+    for (let q = -1; q < WW + 1; q++) g.fillRect(sx(q + (r % 2 ? 0.5 : 0)), yy, 1.5, s * 0.55);
+  }
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, top - s * 0.4, W, 2);
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Y - s * 0.05, W, s * 0.22);                       // shadow at the foot of the wall
+  // the doorway: a stone arch, and whatever is beyond it
+  const k = doorOpenK(), inT = state === 'exit' ? F.exitT : 0;
   g.save(); g.translate(X, Y);
-  g.fillStyle = '#1a1620'; g.fillRect(-s * 1.9, -s * 1.2, s * 3.8, s * 1.4);
-  g.fillStyle = F.theme.wall; g.beginPath(); g.moveTo(-s * 1.6, s * 0.2); g.lineTo(-s * 1.6, -s * 0.6); g.arc(0, -s * 0.6, s * 1.6, Math.PI, 0); g.lineTo(s * 1.6, s * 0.2); g.lineTo(s * 1.1, s * 0.2); g.lineTo(s * 1.1, -s * 0.6); g.arc(0, -s * 0.6, s * 1.1, 0, Math.PI, true); g.lineTo(-s * 1.1, s * 0.2); g.closePath(); g.fill();
-  g.strokeStyle = F.theme.edge; g.lineWidth = 2; g.stroke();
-  const open = F.doorOpen, col = open ? '#7dd8ff' : '#ff3b4a';
-  const grd = g.createRadialGradient(0, -s * 0.4, 2, 0, -s * 0.4, s * 1.2);
-  grd.addColorStop(0, open ? 'rgba(200,240,255,.95)' : 'rgba(80,10,20,.9)'); grd.addColorStop(1, open ? 'rgba(60,140,255,.25)' : 'rgba(20,5,10,.9)');
-  g.fillStyle = grd; g.beginPath(); g.moveTo(-s * 1.1, s * 0.2); g.lineTo(-s * 1.1, -s * 0.6); g.arc(0, -s * 0.6, s * 1.1, Math.PI, 0); g.lineTo(s * 1.1, s * 0.2); g.closePath(); g.fill();
-  if (!open) { g.strokeStyle = col; g.lineWidth = 3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * s * 0.4, s * 0.2); g.lineTo(k * s * 0.4, -s * (1.6 - Math.abs(k) * 0.25)); g.stroke(); } }
-  else { g.strokeStyle = 'rgba(220,245,255,.7)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(0, -s * 0.35, s * (0.3 + ((F.t * 0.6 + k / 3) % 1) * 0.7), 0, TAU); g.stroke(); } }
+  g.fillStyle = '#0b0910';
+  g.beginPath(); g.moveTo(-dw, 0); g.lineTo(-dw, -dh + dw); g.arc(0, -dh + dw, dw, Math.PI, 0); g.lineTo(dw, 0); g.closePath(); g.fill();
+  if (k > 0) {   // warm light from the next floor spills through
+    const gl = g.createRadialGradient(0, -dh * 0.55, 2, 0, -dh * 0.4, dh);
+    gl.addColorStop(0, `rgba(255,226,160,${0.85 * k})`); gl.addColorStop(1, `rgba(255,150,60,${0.15 * k})`);
+    g.fillStyle = gl; g.fill();
+    // stairs going down, seen through the door
+    g.fillStyle = `rgba(60,40,30,${0.5 * k})`;
+    for (let i = 0; i < 4; i++) g.fillRect(-dw * 0.8, -dh * (0.75 - i * 0.16), dw * 1.6, s * 0.06);
+  }
+  g.restore();
+  return { X, Y, dw, dh, k };
+}
+function drawDoorFront(g, d) {
+  if (!d) return;
+  const { X, Y, dw, dh, k } = d, s = T, wood = '#5a3a22', dark = '#3a2414', iron = '#6a6e7c';
+  g.save(); g.translate(X, Y);
+  // two door leaves, hinged at the sides, swinging inward (they get narrower as they turn away)
+  g.save();
+  g.beginPath(); g.moveTo(-dw, 0); g.lineTo(-dw, -dh + dw); g.arc(0, -dh + dw, dw, Math.PI, 0); g.lineTo(dw, 0); g.closePath(); g.clip();
+  for (const side of [-1, 1]) {
+    const w = dw * Math.max(0.1, 1 - k * 0.9);
+    g.save(); g.translate(side * dw, 0); g.scale(-side, 1);   // hinge at x = 0, the leaf reaches to x = w
+    g.fillStyle = k > 0.05 ? dark : wood; g.fillRect(0, -dh - s, w, dh + s);
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(w * i / 4, 0); g.lineTo(w * i / 4, -dh); g.stroke(); }
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(w - 1.5, -dh, 1.5, dh);
+    g.fillStyle = iron; for (const by of [0.2, 0.66]) g.fillRect(0, -dh * by - s * 0.05, w, s * 0.1);
+    g.fillStyle = '#9aa0ae'; for (const by of [0.2, 0.66]) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(w * (0.2 + i * 0.3), -dh * by, s * 0.035, 0, TAU); g.fill(); }
+    if (k < 0.4) { g.strokeStyle = '#c8b27a'; g.lineWidth = 2; g.beginPath(); g.arc(w * 0.8, -dh * 0.42, s * 0.09, 0, TAU); g.stroke(); }
+    g.restore();
+  }
+  g.restore();
+  // the seam of light under a closed, unlocked door
+  if (k === 0 && F.doorOpen) { g.fillStyle = `rgba(255,210,130,${0.5 + 0.3 * Math.sin(F.t * 3)})`; g.fillRect(-dw * 0.95, -s * 0.05, dw * 1.9, s * 0.07); }
+  // stone arch frame and keystone
+  g.strokeStyle = '#8a8296'; g.lineWidth = s * 0.16;
+  g.beginPath(); g.moveTo(-dw - s * 0.08, 0); g.lineTo(-dw - s * 0.08, -dh + dw); g.arc(0, -dh + dw, dw + s * 0.08, Math.PI, 0); g.lineTo(dw + s * 0.08, 0); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#a39bb0'; g.beginPath(); g.moveTo(-s * 0.16, -dh - s * 0.12); g.lineTo(s * 0.16, -dh - s * 0.12); g.lineTo(s * 0.11, -dh + s * 0.14); g.lineTo(-s * 0.11, -dh + s * 0.14); g.closePath(); g.fill();
+  // a boss still lives: chains across and a glowing lock
+  if (!F.doorOpen) {
+    g.strokeStyle = '#8e8a98'; g.lineWidth = s * 0.07; g.setLineDash([s * 0.12, s * 0.06]);
+    for (const sgn of [-1, 1]) { g.beginPath(); g.moveTo(-dw, -dh * (sgn < 0 ? 0.22 : 0.7)); g.lineTo(dw, -dh * (sgn < 0 ? 0.7 : 0.22)); g.stroke(); }
+    g.setLineDash([]);
+    g.shadowColor = '#ff3b4a'; g.shadowBlur = 12 + 5 * Math.sin(F.t * 4);
+    g.fillStyle = '#c23a3a'; g.fillRect(-s * 0.18, -dh * 0.45 - s * 0.14, s * 0.36, s * 0.3);
+    g.strokeStyle = '#c23a3a'; g.lineWidth = 3; g.beginPath(); g.arc(0, -dh * 0.45 - s * 0.14, s * 0.12, Math.PI, 0); g.stroke();
+    g.shadowBlur = 0;
+  }
   g.restore();
 }
 
@@ -486,7 +672,10 @@ function render() {
   ctx.setTransform(dpr, 0, 0, dpr, shx * dpr, shy * dpr);
   // where you came in, and the way out
   if (camY + H / T > 0) { ctx.fillStyle = '#050407'; ctx.fillRect(0, sy(2.5), W, H); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(sx(3.5), sy(1.2), T * 3, T * 1.3); }
-  drawDoor(ctx);
+  const door = drawDoorWall(ctx);
+  const inside = state === 'exit' && hero.y < -F.len + 0.15;   // past the threshold: the door is in front of him
+  if (inside) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - (-F.len + 0.15 - hero.y) / 1.3); drawHero(); ctx.restore(); }
+  drawDoorFront(ctx, door);
   // danger circles on the ground
   for (const z of F.tele) {
     const k = Math.min(1, z.t / z.wind), X = sx(z.x), Y = sy(z.y), rr = z.r * T;
@@ -501,7 +690,8 @@ function render() {
   const list = [];
   for (const e of F.foes) list.push({ y: e.y + (e.d.fly ? 0.6 : 0), f: () => drawFoe(ctx, e, sx(e.x), sy(e.y), T, t) });
   for (const a of F.allies) list.push({ y: a.y, f: () => drawWolf(ctx, a, sx(a.x), sy(a.y), T, t) });
-  if (state !== 'exit' || F.exitT < 0.6) list.push({ y: hero.y, f: drawHero });
+  for (const c of F.critters || []) list.push({ y: c.y, f: () => drawRat(ctx, c, sx(c.x), sy(c.y), T, t) });
+  if (!inside) list.push({ y: hero.y, f: drawHero });
   list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
   // shots
   for (const p of F.shots) {
@@ -535,6 +725,20 @@ function render() {
     ctx.fillStyle = gl; ctx.fillRect(X - T * 4, Y - T * 4, T * 8, T * 8);
   }
   for (const p of F.places) { const X = sx(p.x), Y = sy(p.y); if (Y < -T * 4 || Y > H + T * 4) continue; const gl = ctx.createRadialGradient(X, Y, 0, X, Y, T * 2.4); gl.addColorStop(0, hexA(PLACES[p.kind].col, p.used ? 0.08 : 0.26)); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(X - T * 2.4, Y - T * 2.4, T * 4.8, T * 4.8); }
+  // dust, spores, embers or glitter drifting through the air
+  {
+    const ti = Math.max(0, THEMES.indexOf(F.theme)), mc = ['#d8d0c0', '#b8ff8a', '#ff9a3d', '#c9b0ff'][ti], rise = ti === 2 ? 1 : 0.35;
+    const fr = (v) => v - Math.floor(v);
+    ctx.fillStyle = mc;
+    for (let i = 0; i < 34; i++) {
+      const h1 = fr(Math.sin(i * 12.9898) * 43758.5), h2 = fr(Math.sin(i * 78.233) * 12345.6), h3 = fr(Math.sin(i * 39.17) * 2468.3);
+      const X = fr(h1 + 0.03 * Math.sin(t * 0.4 + i)) * W;
+      const Y = fr(h2 - t * (0.03 + h3 * 0.05) * rise + camY * T / H * 0.25) * H;
+      ctx.globalAlpha = (0.18 + 0.32 * Math.abs(Math.sin(t * (0.6 + h3) + i))) * (ti === 2 ? 1.3 : 1);
+      ctx.beginPath(); ctx.arc(X, Y, 0.8 + h3 * 1.6, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const f of F.fx) if (f.kind === 'blast') { const k = f.t / f.life, gl = ctx.createRadialGradient(sx(f.x), sy(f.y), 0, sx(f.x), sy(f.y), f.r * T * 2.5); gl.addColorStop(0, hexA('#ff9a4a', 0.4 * (1 - k))); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(sx(f.x) - f.r * T * 2.5, sy(f.y) - f.r * T * 2.5, f.r * T * 5, f.r * T * 5); }
   ctx.globalCompositeOperation = 'source-over';
   for (const tc of F.torches) {
@@ -568,7 +772,7 @@ function render() {
   ctx.globalAlpha = 1;
   // a red edge when you're hurt, and the fade through the door
   if (hero.hurtT > 0) { const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(255,0,30,0)'); v.addColorStop(1, `rgba(255,0,30,${hero.hurtT * 0.9})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
-  if (state === 'exit') { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, F.exitT / 0.9)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
+  if (state === 'exit' && F.exitT > 2.8) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, (F.exitT - 2.8) / 0.6)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   if (F.introT < 1.6) { ctx.globalAlpha = F.introT < 0.3 ? 1 : Math.max(0, 1 - (F.introT - 0.3) / 1.3); ctx.fillStyle = '#000'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
 }
 function drawHero() {
@@ -594,7 +798,7 @@ function wake(e) {
 function hitFoe(e, amt, o = {}) {
   if (e.dead || amt <= 0) return;
   const crit = o.canCrit && Math.random() < R.crit;
-  if (crit) amt *= 2;
+  if (crit) amt *= 2 + (R.critMul || 0);
   e.hp -= amt; e.hitT = 0.12; wake(e);
   if (o.kb && !e.boss) { const a = Math.atan2(e.y - hero.y, e.x - hero.x), k = o.kb * 0.4 / (e.r / 0.36); e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; }
   if (R.leech && o.mine) healHero(amt * R.leech, true);
@@ -634,7 +838,14 @@ function dropLoot(kind, x, y, o = {}) {
 function gainXp(n) {
   R.xp += n;
   // stats grow right away; the blessing to choose waits for the end of the floor
-  while (R.xp >= xpNeed(R.level)) { R.xp -= xpNeed(R.level); R.level++; R.maxHp += 6; R.hp += 6; R.atk += 1.2; R.perksDue = (R.perksDue || 0) + 1; }
+  while (R.xp >= xpNeed(R.level)) {
+    R.xp -= xpNeed(R.level); R.level++; R.maxHp += 5; R.hp += 5; R.atk += 1; R.sp = (R.sp || 0) + 1;
+    if (F && state === 'play') {
+      fxText(hero.x, hero.y - 1, 'LEVEL UP', '#ffd76a', true);
+      F.fx.push({ kind: 'ring', x: hero.x, y: hero.y, r: 1.6, col: '#ffd76a', t: 0, life: 0.6, w: 4 });
+      Arcade.tone(659, 0.1, 'triangle', 0.1); Arcade.tone(988, 0.16, 'triangle', 0.1, 0, 0.1);
+    }
+  }
   hudDirty = true;
 }
 function healHero(n, quiet) {
@@ -656,6 +867,13 @@ function hurtHero(dmg, src, melee) {
   shake = Math.max(shake, Math.min(12, 2 + dmg * 0.4));
   Arcade.tone(140, 0.12, 'sawtooth', 0.1, 70); if (dmg > 12) Arcade.buzz('boom');
   if (melee && R.thorns && src && !src.dead) hitFoe(src, dmg * R.thorns, { col: '#9dff6b' });
+  if (R.hp <= 0 && R.lastStand && !F.stood) {
+    // Last Stand: once a floor, a killing blow leaves you on 1 health with a moment to get clear
+    F.stood = true; R.hp = 1; hero.inv = 1.6;
+    fxText(hero.x, hero.y - 1, 'LAST STAND', '#6fb8ff', true);
+    F.fx.push({ kind: 'ring', x: hero.x, y: hero.y, r: 2, col: '#6fb8ff', t: 0, life: 0.7, w: 5 });
+    Arcade.tone(300, 0.3, 'square', 0.1, 900); Arcade.buzz('win');
+  }
   if (R.hp <= 0) die();
 }
 
@@ -733,7 +951,7 @@ function drinkPotion() {
   if (state !== 'play' || R.hp <= 0) return;
   if (R.potions <= 0) { toast('No potions'); Arcade.buzz('nope'); return; }
   if (R.hp >= R.maxHp) { toast('Already at full health'); Arcade.buzz('nope'); return; }
-  R.potions--; healHero(R.maxHp * 0.45); Arcade.tone(400, 0.2, 'sine', 0.12, 800); Arcade.buzz('build'); hudDirty = true;
+  R.potions--; healHero(R.maxHp * 0.45 * (1 + (R.alchemy ? 1 : 0))); Arcade.tone(400, 0.2, 'sine', 0.12, 800); Arcade.buzz('build'); hudDirty = true;
 }
 
 // ---------------------------------------------------------------- simulation
@@ -743,8 +961,17 @@ function step(dt) {
   if (hero.hurtT > 0) hero.hurtT -= dt;
   if (hero.flash > 0) hero.flash -= dt;
   if (state === 'exit') {
-    F.exitT += dt; hero.y -= dt * 1.4; hero.moving = true; hero.walk += dt;
-    if (F.exitT > 1.1) floorCleared();
+    // open the door, walk through, and it shuts behind you
+    const before = F.exitT; F.exitT += dt;
+    const at = (x) => before < x && F.exitT >= x;
+    if (at(0.15)) { Arcade.tone(90, 0.7, 'sawtooth', 0.05, 140); Arcade.noise(0.5, 0.05, 400); }
+    hero.face = -Math.PI / 2;
+    hero.x += (pathX(-F.len) - hero.x) * Math.min(1, dt * 4);
+    if (F.exitT > 0.8 && F.exitT < 2.25) { hero.y -= dt * 1.5; hero.moving = true; hero.walk += dt; } else hero.moving = false;
+    if (at(2.72)) { shake = 9; Arcade.noise(0.35, 0.25, 120); Arcade.tone(70, 0.3, 'sine', 0.2, 40); Arcade.buzz('boom'); }
+    for (const f of F.fx) f.t += dt;
+    F.fx = F.fx.filter((f) => f.t < f.life);
+    if (F.exitT > 3.45) floorCleared();
     return;
   }
   if (state === 'dead') { hero.dead = Math.min(1, hero.dead + dt); stepWorld(dt); return; }
@@ -756,6 +983,7 @@ function step(dt) {
   if (R.regen) healHero(R.regen * dt, true);
   stepHero(dt);
   stepWorld(dt);
+  stepCritters(dt);
   if (swapQ.length && state === 'play' && $('overlay').hidden) {
     const id = swapQ.shift();
     if (R.owned[id] || R.slots.includes(null)) learn(id, false); else offerSwap(id);   // things may have changed since it was found
@@ -792,7 +1020,16 @@ function stepHero(dt) {
     else if (hero.atkCd <= 0) {
       const aspd = 1.05 * R.aspdMul * (hero.cry > 0 ? 1.6 : 1);
       hero.atkCd = 1 / aspd; hero.swing = 1;
-      hitFoe(tg, R.atk * R.dmgMul * (hero.cry > 0 ? 1.25 : 1), { mine: true, canCrit: true, kb: 0.25 });
+      const dmg = R.atk * R.dmgMul * (hero.cry > 0 ? 1.25 : 1);
+      hitFoe(tg, dmg, { mine: true, canCrit: true, kb: 0.25 });
+      if (R.cleave) {
+        // Cleave: the swing carries on into anyone right beside your target
+        for (const e of awakeFoes()) {
+          if (e === tg || d2(e, hero) > hero.r + e.r + 0.9) continue;
+          let da = Math.atan2(e.y - hero.y, e.x - hero.x) - hero.face; da = Math.atan2(Math.sin(da), Math.cos(da));
+          if (Math.abs(da) < 1.3) hitFoe(e, dmg * R.cleave, { mine: true, kb: 0.2, col: '#ffb07a' });
+        }
+      }
       Arcade.noise(0.06, 0.06, 2500);
     }
   } else {
@@ -805,7 +1042,7 @@ function stepHero(dt) {
       const ty = Math.max(hero.y - 2, -F.len);
       goal = { x: pathX(ty), y: ty };
       if (hero.y <= -F.len + 0.9) {
-        if (F.doorOpen) { state = 'exit'; F.exitT = 0; Arcade.tone(400, 0.5, 'sine', 0.1, 800); hero.face = -Math.PI / 2; return; }
+        if (F.doorOpen) { state = 'exit'; F.exitT = 0; hero.face = -Math.PI / 2; hero.target = null; return; }
         goal = null;
       }
     }
@@ -816,6 +1053,30 @@ function stepHero(dt) {
     if (mv > 0.001 && (!inDanger(nx, ny) || inDanger(hero.x, hero.y))) { hero.x += Math.cos(a) * mv; hero.y += Math.sin(a) * mv; hero.moving = true; hero.walk += dt; if (!tg) hero.face = turn(hero.face, a, dt * 8); }
   }
   clampHero();
+}
+// rats that scurry across the corridor now and then: just for life, they don't hurt
+function stepCritters(dt) {
+  F.critT -= dt;
+  if (F.critT <= 0) {
+    F.critT = rnd(4, 9);
+    const y = hero.y - rnd(2.5, 6.5), left = Math.random() < 0.5;
+    if (y > -F.len + 2) F.critters.push({ x: left ? wallL(y) + 0.3 : wallR(y) - 0.3, y, vx: (left ? 1 : -1) * rnd(2.6, 3.8), t: 0, ph: Math.random() * 7 });
+  }
+  for (const c of F.critters) {
+    c.t += dt; c.x += c.vx * dt * (0.75 + 0.35 * Math.sin(c.t * 9 + c.ph)); c.y += Math.sin(c.t * 4 + c.ph) * dt * 0.4;
+    if (d2(c, hero) < 1.2) c.vx *= 1 + dt * 2;   // spooked
+  }
+  F.critters = F.critters.filter((c) => c.x > wallL(c.y) && c.x < wallR(c.y) && c.t < 6);
+}
+function drawRat(g, c, x, y, s, t) {
+  const dir = Math.sign(c.vx) || 1;
+  g.save(); g.translate(x, y); g.scale(dir, 1);
+  g.strokeStyle = '#8a6a6a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-s * 0.16, 0); g.quadraticCurveTo(-s * 0.32, -s * 0.12 * Math.sin(t * 20), -s * 0.42, s * 0.04); g.stroke();
+  g.fillStyle = '#5a4a4e'; g.beginPath(); g.ellipse(0, 0, s * 0.17, s * 0.09, 0, 0, TAU); g.fill();
+  g.beginPath(); g.ellipse(s * 0.17, -s * 0.005, s * 0.08, s * 0.06, 0, 0, TAU); g.fill();
+  g.fillStyle = '#8a6a72'; g.beginPath(); g.arc(s * 0.13, -s * 0.07, s * 0.035, 0, TAU); g.fill();
+  g.fillStyle = '#ff6a6a'; g.beginPath(); g.arc(s * 0.21, -s * 0.02, s * 0.018, 0, TAU); g.fill();
+  g.restore();
 }
 function clampHero() { hero.x = clamp(hero.x, wallL(hero.y) + 0.45, wallR(hero.y) - 0.45); hero.y = clamp(hero.y, -F.len + 0.5, 2); }
 function turn(a, b, k) { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * Math.min(1, k); }
@@ -1027,8 +1288,9 @@ function floorCleared() {
   Arcade.best(BEST_KEY, R.floor + 1);
   R.floor++;
   // resting at camp heals a good part of your wounds
-  const rest = Math.round(Math.min(R.maxHp - R.hp, R.maxHp * 0.4));
-  R.hp += rest; R.camp = { rest };
+  const rest = Math.round(Math.min(R.maxHp - R.hp, R.maxHp * 0.3));
+  R.hp += rest; R.camp = { rest, fresh: true };
+  if (R.alchemy && R.potions < 5) { R.potions++; R.camp.pot = 1; }
   save(); showCamp();
 }
 
@@ -1125,31 +1387,50 @@ function tip(title, text, col) {
   clearTimeout(tipT); tipT = setTimeout(() => { el.hidden = true; }, 5500);
 }
 
-// ---------------------------------------------------------------- level up
-function showPerks(done) {
-  R.perksDue = Math.max(0, (R.perksDue || 0) - 1);
-  const spells = R.slots.some(Boolean);
-  const opts = PERKS.filter((p) => spells || (p.id !== 'arcana' && p.id !== 'focus')).sort(() => Math.random() - 0.5).slice(0, 3), ov = $('overlay');
-  ov.innerHTML = `<div class="lvlup"><small>LEVEL UP</small><h2>Level ${R.level - R.perksDue}</h2><p>Choose a blessing</p>
-    <div class="perks">${opts.map((p, i) => `<button data-p="${i}" style="--c:${p.col}"><b>${p.n}</b><span>${p.d}</span>${R.perks[p.id] ? `<i>×${R.perks[p.id] + 1}</i>` : ''}</button>`).join('')}</div></div>`;
+// ---------------------------------------------------------------- the skill tree screen (at camp)
+function showTree(done, sel) {
+  const ov = $('overlay');
+  const nodeState = (t) => R.tree[t.id] ? 'got' : (!t.req || R.tree[t.req]) ? (R.sp >= t.cost ? 'can' : 'next') : 'lock';
+  const pos = (t) => ({ x: (t.br + 0.5) / 3 * 100 + t.side * 8.6, y: 38 + t.row * 86 });
+  const lines = TREE.filter((t) => t.req).map((t) => { const a = pos(NODE[t.req]), b = pos(t), on = R.tree[t.id]; return `<line x1="${a.x}%" y1="${a.y}" x2="${b.x}%" y2="${b.y}" style="stroke:${on ? BRANCHES[t.br].col : 'rgba(255,255,255,.16)'}"/>`; }).join('');
+  const nodes = TREE.map((t) => { const p = pos(t), st = nodeState(t); return `<button class="node ${st}${sel === t.id ? ' sel' : ''}" data-n="${t.id}" style="left:${p.x}%;top:${p.y}px;--c:${BRANCHES[t.br].col}"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg><i>${st === 'got' ? '✓' : t.cost}</i></button>`; }).join('');
+  const t = sel && NODE[sel];
+  let info = '<p class="hint">Tap a trait to see it. Each one needs the trait above it.</p>';
+  if (t) {
+    const st = nodeState(t), need = t.req && !R.tree[t.req] ? NODE[t.req].n : null;
+    const btn = st === 'got' ? '<span class="max">LEARNED</span>' : st === 'can' ? `<button class="buy" id="learnBtn">Learn · ${t.cost} pt${t.cost > 1 ? 's' : ''}</button>` : `<span class="max">${need ? 'Needs ' + need : `Needs ${t.cost} pts`}</span>`;
+    info = `<div class="tinfo" style="--c:${BRANCHES[t.br].col}"><span class="ico"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg></span><div class="txt"><b>${t.n}</b><span>${t.d}</span></div>${btn}</div>`;
+  }
+  ov.innerHTML = `<div class="tree"><small>SKILL TREE</small><h2><b>${R.sp}</b> point${R.sp === 1 ? '' : 's'} to spend</h2>
+    <div class="branches">${BRANCHES.map((b) => `<span style="color:${b.col}">${b.n}</span>`).join('')}</div>
+    <div class="tgrid"><svg class="tlines">${lines}</svg>${nodes}</div>
+    ${info}
+    ${R.elixirs ? `<button class="go alt" id="respecBtn">Drink an Elixir of Forgetting <small>refund all ${treeSpent()} points · you have ${R.elixirs}</small></button>` : ''}
+    <button class="go" id="treeDone">Done</button></div>`;
   ov.hidden = false;
-  Arcade.tone(523, 0.12, 'triangle', 0.14); Arcade.tone(659, 0.12, 'triangle', 0.14, 0, 0.12); Arcade.tone(784, 0.25, 'triangle', 0.14, 0, 0.24); Arcade.buzz('win');
-  const opened = performance.now();
-  ov.querySelectorAll('[data-p]').forEach((b) => {
-    b.onclick = () => {
-      if (performance.now() - opened < 350) return;   // don't let a spell tap land on a card by accident
-      const p = opts[+b.dataset.p]; p.f(); R.perks[p.id] = (R.perks[p.id] || 0) + 1;
-      ov.hidden = true; ov.innerHTML = ''; hudDirty = true; Arcade.buzz('click'); Arcade.tone(880, 0.08, 'triangle', 0.12);
-      save();
-      if (R.perksDue > 0) showPerks(done); else if (done) done();
-    };
-  });
+  const opened = performance.now(), ok = () => performance.now() - opened > 250;
+  ov.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { if (!ok()) return; Arcade.buzz('click'); Arcade.tone(700, 0.04); const y = ov.scrollTop; showTree(done, b.dataset.n); ov.scrollTop = y; }; });
+  const lb = $('learnBtn');
+  if (lb) lb.onclick = () => {
+    if (!learnNode(sel)) return;
+    Arcade.tone(523, 0.1, 'triangle', 0.12); Arcade.tone(784, 0.16, 'triangle', 0.12, 0, 0.1); Arcade.buzz('win'); hudDirty = true;
+    const y = ov.scrollTop; showTree(done, sel); ov.scrollTop = y;
+    ov.querySelector(`[data-n="${sel}"]`).classList.add('pop');
+  };
+  const rb = $('respecBtn');
+  if (rb) rb.onclick = () => {
+    if (!treeSpent()) { toast('Nothing to forget yet'); Arcade.buzz('nope'); return; }
+    if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.firstChild.textContent = 'Tap again to forget every trait '; Arcade.buzz('nope'); return; }
+    R.elixirs--; respec(); Arcade.tone(880, 0.3, 'sine', 0.1, 220); Arcade.buzz('build'); hudDirty = true; showTree(done);
+  };
+  $('treeDone').onclick = () => { ov.hidden = true; ov.innerHTML = ''; Arcade.buzz('click'); save(); if (done) done(); };
 }
 
 // ---------------------------------------------------------------- shops, forges and springs on the floor
 const STOCK = { stone: { n: 'Whetstone', d: '+2 attack', base: 70, col: '#c8d0e0' }, amulet: { n: 'Heart Amulet', d: '+20 max health', base: 70, col: '#ff6b7a' } };
 const stockPrice = (k) => STOCK[k].base + 40 * R.buys[k];
 const POTION_PRICE = 35;
+const elixirPrice = () => 60 + 10 * R.floor;
 function campOffers() { return Object.keys(ABIL).filter((k) => !R.owned[k]).sort(() => Math.random() - 0.5).slice(0, 2); }
 function spend(n) {
   if (R.gold < n) { toast('Not enough gold'); Arcade.buzz('nope'); return false; }
@@ -1169,7 +1450,7 @@ function stepPlaces() {
 }
 function enterPlace(p) {
   if (p.kind === 'spring') {
-    p.used = true; healHero(R.maxHp * 0.5); sparks(p.x, p.y, '#9fe8ff', 22, 2.5, 0.7);
+    p.used = true; healHero(R.maxHp * 0.4); sparks(p.x, p.y, '#9fe8ff', 22, 2.5, 0.7);
     banner('Healing spring', 'RESTORED', PLACES.spring.col); Arcade.tone(520, 0.3, 'sine', 0.12, 1040); Arcade.buzz('win');
     return;
   }
@@ -1183,7 +1464,8 @@ function openPlace(p, again) {
   if (p.kind === 'shop') {
     if (!p.offers) p.offers = campOffers();
     rows = `<h3>SPELLS</h3>${p.offers.map((id) => rowAb(id, p.sold.includes(id) || R.owned[id] ? '<span class="max">SOLD</span>' : buyBtn(ABIL[id].price, `data-ab="${id}"`))).join('')}
-      <h3>SUPPLIES</h3><div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Potion</b><span>Heals 45% · you have ${R.potions}/5</span></div>${buyBtn(POTION_PRICE, 'data-pot="1"', R.potions >= 5)}</div>`;
+      <h3>SUPPLIES</h3><div class="row" style="--c:#ff4a6a"><span class="eq"><svg viewBox="0 0 24 24" style="color:#ff4a6a">${ICO.potion}</svg></span><div class="txt"><b>Potion</b><span>Heals ${R.alchemy ? 90 : 45}% · you have ${R.potions}/5</span></div>${buyBtn(POTION_PRICE, 'data-pot="1"', R.potions >= 5)}</div>
+      <div class="row" style="--c:#b48cff"><span class="eq"><svg viewBox="0 0 24 24" style="color:#b48cff">${ICO.potion}</svg></span><div class="txt"><b>Elixir of Forgetting</b><span>Reset your skill tree at camp${R.elixirs ? ` · you have ${R.elixirs}` : ''}</span></div>${buyBtn(elixirPrice(), 'data-elx="1"', R.elixirs >= 2)}</div>`;
   } else {
     const mine = R.slots.filter(Boolean);
     rows = `<h3>TEMPER YOUR SPELLS</h3>${mine.length ? mine.map((id) => rowAb(id, R.owned[id] >= MAX_RANK ? '<span class="max">MAX</span>' : buyBtn(upCost(R.owned[id]), `data-up="${id}"`))).join('') : '<p class="none">No spells to temper yet. Find scrolls in chests.</p>'}
@@ -1205,6 +1487,8 @@ function openPlace(p, again) {
   ov.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => { if (!ok()) return; const k = b.dataset.st; if (spend(stockPrice(k))) { R.buys[k]++; if (k === 'stone') R.atk += 2; else { R.maxHp += 20; R.hp += 20; } redo(); } });
   const pb = ov.querySelector('[data-pot]');
   if (pb) pb.onclick = () => { if (!ok()) return; if (R.potions >= 5) { toast('You can carry 5'); return; } if (spend(POTION_PRICE)) { R.potions++; redo(); } };
+  const eb = ov.querySelector('[data-elx]');
+  if (eb) eb.onclick = () => { if (!ok()) return; if (R.elixirs >= 2) { toast('You can carry 2'); return; } if (spend(elixirPrice())) { R.elixirs++; toast('Drink it at camp to reset your skills'); redo(); } };
   $('leaveBtn').onclick = () => { if (!ok()) return; p.used = true; ov.hidden = true; ov.innerHTML = ''; hudDirty = true; Arcade.buzz('click'); };
 }
 
@@ -1213,15 +1497,18 @@ function showCamp() {
   const scr = $('screen'); scr.hidden = false; scr.className = 'screen camp';
   $('pad').hidden = true; $('hud').hidden = true; $('bossBar').hidden = true;
   const c = R.camp || (R.camp = { rest: 0 });
-  // level-up blessings first, then the camp itself
-  if (R.perksDue > 0) { scr.innerHTML = ''; if ($('overlay').hidden) showPerks(() => showCamp()); return; }
+  // fresh points? open the tree straight away (once)
+  if (c.fresh && R.sp > 0) { c.fresh = false; save(); scr.innerHTML = ''; showTree(() => showCamp()); return; }
+  c.fresh = false;
   scr.innerHTML = `<div class="campw rest">
     <div class="camp-top"><svg viewBox="0 0 64 64" width="64" height="64" class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></svg>
       <small>CAMP</small><h1>Floor ${R.floor - 1} cleared</h1>
-      <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest})</em>` : ''} · <span class="g">$${R.gold}</span></p></div>
+      <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest})</em>` : ''} · <span class="g">$${R.gold}</span>${c.pot ? ' · <em>+1 potion</em>' : ''}</p></div>
+    <button class="treebtn${R.sp ? ' hot' : ''}" id="treeBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="19" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 5v7M12 12l-6 7M12 12l6 7" stroke="currentColor" stroke-width="2"/></svg><b>Skill tree</b><span>${R.sp ? `${R.sp} point${R.sp === 1 ? '' : 's'} to spend` : `${Object.keys(R.tree).length} of ${TREE.length} traits`}</span></button>
     <div class="kit">${R.slots.map((id) => id ? `<span class="kchip" style="--c:${ABIL[id].col}"><svg viewBox="0 0 24 24">${ICO[id]}</svg><b>${ABIL[id].n}</b><i>rank ${R.owned[id]}</i></span>` : '<span class="kchip empty"><b>?</b><i>empty</i></span>').join('')}</div>
     <button class="go" id="descend">Descend to floor ${R.floor}${R.floor % 5 === 0 ? ' · Boss' : ''}</button>
     <button class="go alt" id="campHome">Main screen</button></div>`;
+  $('treeBtn').onclick = () => { Arcade.buzz('click'); showTree(() => showCamp()); };
   $('descend').onclick = () => { Arcade.buzz('click'); R.camp = null; save(); startFloor(); };
   $('campHome').onclick = () => { Arcade.buzz('click'); showTitle(); };
 }
@@ -1291,7 +1578,8 @@ function howTo() {
     <p><b>Swipe</b> anywhere: left or right to sidestep, up to dash forward, down to dash back. He can't be hit mid-dash. Use it on <b>red circles</b>, arrows and big swings.</p>
     <p><b>Tap a spell</b> to cast it. Spells aim themselves. You carry up to 3.</p>
     <p><b>Shops, forges and springs</b> sit beside the path. Swipe your knight onto one to go in: buy spells and potions, temper your spells, or heal.</p>
-    <p><b>Level ups</b> wait for camp between floors, where you pick a blessing. A boss waits every 5th floor.</p></div>`);
+    <p><b>Level ups</b> give skill points. Spend them at camp between floors on the skill tree: each trait costs points and needs the one above it. The merchant sells an elixir that resets the tree.</p>
+    <p>A boss waits every 5th floor. At the end of each floor, your knight opens the big door and heads deeper.</p></div>`);
 }
 let last = performance.now(), acc = 0;
 function frame(now) {
@@ -1316,4 +1604,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // for testing
-window.WanderDebug = { get R() { return R; }, get F() { return F; }, hero, cds, cast, dodge, step, offerSwap, get swapQ() { return swapQ; }, learn, startFloor, showCamp, floorCleared, get state() { return state; }, set state(v) { state = v; }, ABIL, FOES, newRunState, setR: (r) => { R = r; } };
+window.WanderDebug = { get R() { return R; }, get F() { return F; }, hero, cds, cast, dodge, step, offerSwap, get swapQ() { return swapQ; }, learn, startFloor, showCamp, floorCleared, get state() { return state; }, set state(v) { state = v; }, ABIL, FOES, newRunState, setR: (r) => { R = r; }, showTree, learnNode, respec, TREE, canLearn };

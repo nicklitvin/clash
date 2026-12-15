@@ -208,7 +208,7 @@ const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math
 
 const HOME_R = 34;
 function newGame() {
-  G = { planets: [], rocks: [], gems: [], fx: [], score: 0, streak: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
+  G = { planets: [], rocks: [], gems: [], fx: [], score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
     zoom: 2, introT: 0, flash: 0 };
   const p0 = { x: WW / 2, y: 0, r: HOME_R, well: HOME_R + 62, type: 'terra', col: PTYPES.terra.col, kind: 'home', visited: true, id: 0, seed: 7,
     rot: 0, spin: 0.05, ring: null };
@@ -274,11 +274,12 @@ function launch() {
   if (m.mode !== 'orbit') return false;
   const sp = speed() * 1.35, tx = -Math.sin(m.a) * m.dir, ty = Math.cos(m.a) * m.dir;
   m.mode = 'fly'; m.vx = tx * sp; m.vy = ty * sp; m.flyT = 0; m.from = m.p;
-  m.quick = G.t - G.landT < 1.1;
+  m.quick = G.t - G.landT < QUICK;
   Arcade.tone(180, 0.18, 'sawtooth', 0.06, 90); Arcade.noise(0.18, 0.08, 900); Arcade.buzz('click');
   return true;
 }
-const speed = () => Math.min(330, 200 + G.score * 2.2);
+const speed = () => Math.min(330, 200 + G.hops * 2.2);
+const QUICK = 1.1;   // leave a planet within this many seconds of landing for a quick hop
 
 function useItem(id) {
   if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Arcade.buzz('nope'); return; }
@@ -426,12 +427,29 @@ function land(p, dx, dy, d) {
   G.landT = G.t;
   if (!p.visited) {
     p.visited = true;
-    G.streak = m.quick ? G.streak + 1 : 0;
-    const gain = 1 + Math.min(G.streak, 4);
-    G.score += gain; scorePop = 1;
-    G.fx.push({ text: gain > 1 ? `+${gain} streak` : '+1', x: p.x, y: p.y - p.r - 24, t: 0, life: 1, col: gain > 1 ? '#ffd166' : '#ffffff', big: gain > 1 });
-    const base = [523, 587, 659, 784, 880][Math.min(G.streak, 4)];
-    Arcade.tone(base, 0.09, 'triangle', 0.12); Arcade.tone(base * 1.5, 0.12, 'triangle', 0.09, 0, 0.07); Arcade.buzz('build');
+    // Combo: quick hops and skipped planets build a multiplier; a slow, plain hop resets it.
+    const skipped = Math.max(0, p.id - G.maxId - 1);
+    for (const q of G.planets) if (q.id < p.id) q.visited = true;   // the ones you jumped over pay nothing later
+    G.maxId = Math.max(G.maxId, p.id); G.hops += 1 + skipped;
+    const quick = m.quick && m.from && m.from.kind !== 'home';
+    const was = G.mult;
+    if (quick || skipped) G.mult = Math.min(10, G.mult + (quick ? 1 : 0) + skipped);
+    else G.mult = 1;
+    G.bestMult = Math.max(G.bestMult, G.mult);
+    const gain = (1 + skipped) * G.mult;
+    G.score += gain; scorePop = 1 + Math.min(1, gain / 10);
+    const tags = [];
+    if (skipped) tags.push(skipped > 1 ? `SKIP ×${skipped}!` : 'SKIP!');
+    if (quick) tags.push('QUICK');
+    const hot = G.mult >= 6 ? '#ff6ad5' : G.mult >= 3 ? '#ffb13d' : '#ffd166';
+    if (tags.length) G.fx.push({ text: tags.join(' + '), x: p.x, y: p.y - p.r - 44, t: 0, life: 1.2, col: skipped ? '#7dffb2' : '#8fe8ff', big: true });
+    G.fx.push({ text: `+${gain}`, x: p.x, y: p.y - p.r - 24, t: 0, life: 1, col: gain > 1 ? hot : '#ffffff', big: gain > 1 });
+    if (was >= 3 && G.mult === 1) G.fx.push({ text: 'combo lost', x: p.x, y: p.y + p.r + 30, t: 0, life: 1, col: '#ff8a6a' });
+    if (skipped) { burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166'], 20, 170, 2.4); G.shake = Math.max(G.shake, 3); }
+    const k = Math.min(G.mult - 1, 7), base = [523, 587, 659, 784, 880, 988, 1047, 1175][k];
+    Arcade.tone(base, 0.09, 'triangle', 0.12); Arcade.tone(base * 1.5, 0.12, 'triangle', 0.09, 0, 0.07);
+    if (skipped) Arcade.tone(base * 2, 0.16, 'triangle', 0.08, 0, 0.14);
+    Arcade.buzz(skipped || G.mult >= 4 ? 'win' : 'build');
     while (G.planets.length < 8 || G.planets[G.planets.length - 1].y > G.camY - VH) addPlanet();
   } else Arcade.tone(440, 0.07, 'triangle', 0.1);
   renderItems();
@@ -643,12 +661,6 @@ function draw() {
     ctx.fillStyle = '#585c65'; ctx.beginPath(); ctx.arc(r.r * 0.3, r.r * 0.25, r.r * 0.22, 0, 7); ctx.arc(-r.r * 0.35, -r.r * 0.2, r.r * 0.14, 0, 7); ctx.fill();
     ctx.restore();
   }
-  // aim line in orbit: where you'd go if you let go now
-  if (state === 'play' && m.mode === 'orbit') {
-    const tx = -Math.sin(m.a) * m.dir, ty = Math.cos(m.a) * m.dir;
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
-    ctx.beginPath(); ctx.moveTo(m.x + tx * 16, m.y + ty * 16); ctx.lineTo(m.x + tx * 80, m.y + ty * 80); ctx.stroke(); ctx.setLineDash([]);
-  }
   // tractor beam
   if (state === 'play' && m.magnet) {
     if (m.mode === 'fly' && m.magTarget) {
@@ -692,8 +704,6 @@ function drawO2(m, now) {
   ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(m.x, m.y, R, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(m.x, m.y, R, a0, a0 + Math.PI * 2 * Math.min(1, k)); ctx.stroke();
   if (k > 1) { ctx.strokeStyle = '#7dffb2'; ctx.beginPath(); ctx.arc(m.x, m.y, R + 3.5, a0, a0 + Math.PI * 2 * (k - 1) / 0.6); ctx.stroke(); }
-  ctx.font = '700 6.5px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = col;
-  ctx.fillText('O₂', m.x, m.y - R - 4);
   ctx.globalAlpha = 1; ctx.lineCap = 'butt';
 }
 
@@ -713,30 +723,45 @@ function hud(dt) {
   scorePop = Math.max(0, scorePop - dt * 4);
   if (state === 'play') {
     ctx.save(); ctx.translate(W / 2, top + 30); ctx.scale(1 + scorePop * 0.25, 1 + scorePop * 0.25); txt(G.score, 0, 12, 42, '#fff'); ctx.restore();
-    if (G.streak > 0) txt(`STREAK x${1 + Math.min(G.streak, 4)}`, W / 2, top + 68, 13, '#ffd166', 800);
+    // combo multiplier, and a bar that drains while a quick hop still counts
+    const m = G.me, left = m.mode === 'orbit' && m.p && m.p.kind !== 'home' ? 1 - (G.t - G.landT) / QUICK : 0;
+    if (G.mult > 1) {
+      const hot = G.mult >= 6 ? '#ff6ad5' : G.mult >= 3 ? '#ffb13d' : '#ffd166';
+      const wob = G.mult >= 6 ? Math.sin(now * 14) * 1.5 : 0;
+      txt(`x${G.mult} COMBO`, W / 2 + wob, top + 70, 16 + Math.min(8, G.mult), hot, 800);
+    }
+    if (left > 0) {
+      const bw = 84, bx = W / 2 - bw / 2, by = top + (G.mult > 1 ? 80 : 58);
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(bx, by, bw, 4);
+      ctx.fillStyle = '#8fe8ff'; ctx.fillRect(bx, by, bw * left, 4);
+    }
     if (G.crystals) { crystal(ctx, W - 58, top + 20, 8, 0); txt(G.crystals, W - 44, top + 26, 18, '#fff', 800, 'left'); }
   }
   if (state === 'title') {
     txt('ORBIT HOP', W / 2, H * 0.15, 46, '#ffffff', 800);
     txt('Tap to leave orbit and coast to the next planet.', W / 2, H * 0.15 + 34, 14, '#c9d2e6', 600);
     txt('Get there before your oxygen runs out.', W / 2, H * 0.15 + 54, 14, '#c9d2e6', 600);
+    txt('Hop fast or skip a planet to build a combo.', W / 2, H * 0.15 + 80, 14, '#ffd166', 700);
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3.5); txt('TAP TO LAUNCH', W / 2, H * 0.82, 20, '#fff'); ctx.globalAlpha = 1;
     txt(`best ${best}`, W / 2, H * 0.82 + 26, 14, '#8d97b3', 600);
+    placeShop(H * 0.82 - 88, 1);
   }
   if (state === 'intro' && G.introT > 0.25 && G.introT < LIFT_END) { ctx.globalAlpha = 0.5; txt('tap to skip', W / 2, H - 30 - safeBottom(), 12, '#c9d2e6', 600); ctx.globalAlpha = 1; }
   if (state === 'dead' && deadT > 0.4) {
     const k = Math.min(1, (deadT - 0.4) / 0.25), ease = 1 - Math.pow(1 - k, 3);
     ctx.fillStyle = `rgba(3,5,10,${0.55 * ease})`; ctx.fillRect(0, 0, W, H);
-    const pw = Math.min(320, W - 40), ph = 220, px = W / 2 - pw / 2, py = H * 0.27 + (1 - ease) * 30;
+    const pw = Math.min(320, W - 40), ph = 236, px = W / 2 - pw / 2, py = H * 0.22 + (1 - ease) * 30;
     ctx.globalAlpha = ease; panel(px, py, pw, ph);
     txt(G.why, W / 2, py + 40, 20, '#ff8a6a');
     txt(G.score, W / 2, py + 112, 64, '#fff');
     if (G.newBest) txt('NEW BEST', W / 2, py + 148, 16, '#ffd166');
     else txt(`best ${best}`, W / 2, py + 148, 15, '#8d97b3', 600);
-    crystal(ctx, W / 2 - 58, py + 186, 8, 0);
-    txt(`+${G.crystals}  ·  ${wallet} in the bank`, W / 2 + 8, py + 192, 14, '#e6ecf8', 700);
+    if (G.bestMult > 1) txt(`top combo x${G.bestMult}`, W / 2, py + 172, 14, '#ffb13d', 700);
+    crystal(ctx, W / 2 - 58, py + 204, 8, 0);
+    txt(`+${G.crystals}  ·  ${wallet} in the bank`, W / 2 + 8, py + 210, 14, '#e6ecf8', 700);
     ctx.globalAlpha = 1;
-    if (deadT > 0.7) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); txt('TAP TO FLY AGAIN', W / 2, py + ph + 48, 19, '#fff'); ctx.globalAlpha = 1; }
+    placeShop(py + ph + 18, ease);
+    if (deadT > 0.7) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); txt('TAP TO FLY AGAIN', W / 2, py + ph + 120, 19, '#fff'); ctx.globalAlpha = 1; }
   }
 }
 const satEl = document.createElement('div');
@@ -768,8 +793,15 @@ itemsEl.addEventListener('pointerdown', (e) => {
   e.preventDefault(); e.stopPropagation();
   if (b) useItem(b.dataset.item);
 });
+// The shop button sits in the middle of the title and game-over screens, and glows when you can buy something.
+function placeShop(y, a) {
+  shopBtn.style.top = Math.round(y) + 'px'; shopBtn.style.opacity = a;
+}
+const canAfford = () => Object.values(ITEMS).some((it) => wallet >= it.price) || Object.entries(UPGRADES).some(([id, u]) => u.cost[upg[id]] != null && wallet >= u.cost[upg[id]]);
 function showButtons() {
   shopBtn.hidden = !(state === 'title' || state === 'dead');
+  if (state === 'dead') shopBtn.style.opacity = 0;
+  shopBtn.classList.add('mid'); shopBtn.classList.toggle('glow', canAfford());
   shopBtn.querySelector('b').textContent = wallet;
   renderItems();
 }
@@ -847,5 +879,5 @@ function frame(now) {
   draw(); hud(dt);
 }
 requestAnimationFrame(frame);
-window.OrbitDebug = { get G() { return G; }, tap, update, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
+window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
   setWallet: (n) => { wallet = n; showButtons(); }, openShop, o2Max };
