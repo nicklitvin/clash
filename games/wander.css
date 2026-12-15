@@ -162,16 +162,31 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .campw.rest { display: flex; flex-direction: column; justify-content: center; min-height: 100%; }
 
 /* skill tree (at camp) */
-.tree { width: 100%; max-width: 460px; text-align: center; animation: tipin .3s ease-out; align-self: center; }
+.tree { width: 100%; max-width: 460px; text-align: center; animation: tipin .3s ease-out; margin: auto 0; }
 .tree > small { font: 800 12px "Exo 2", sans-serif; letter-spacing: .22em; color: #ffd76a; }
 .tree h2 { margin: 2px 0 10px; font: 800 24px "Exo 2", sans-serif; color: var(--text); }
 .tree h2 b { color: #ffd76a; font-size: 30px; text-shadow: 0 0 14px rgba(255,215,106,.6); }
-.branches { display: grid; grid-template-columns: repeat(3, 1fr); font: 800 13px "Exo 2", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-.tgrid { position: relative; height: 340px; margin: 4px 0 8px; border-radius: 18px; background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.04), transparent 70%); }
+.ttabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
+.ttabs button { position: relative; padding: 7px 4px 6px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted); }
+.ttabs b { font: 800 14px "Exo 2", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #888); }
+.ttabs span { font-size: 11.5px; display: flex; align-items: center; gap: 4px; }
+.ttabs span i { width: 7px; height: 7px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 6px #ffd76a; }
+.ttabs button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #120f16); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.ttabs button.on b { color: var(--c); }
+.tgrid { position: relative; margin: 4px 0 8px; border-radius: 18px; background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%); }
 .tlines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tlines line { stroke-width: 3; stroke-linecap: round; }
-.node { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+.tlines line { stroke-width: 3; stroke-linecap: round; stroke: rgba(255,255,255,.13); }
+.tlines line.on { stroke: var(--c); }
+.gate { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed rgba(255,255,255,.14); }
+.gate span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); white-space: nowrap; padding: 2px 9px; border-radius: 9px; background: #0d0a12;
+  font: 800 9.5px "Exo 2", sans-serif; letter-spacing: .08em; color: #8a8090; border: 1px solid rgba(255,255,255,.12); }
+.gate.ok { border-top-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.gate.ok span { color: var(--c); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.node { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; display: grid; place-items: center; padding: 0; z-index: 1;
   border: 2px solid rgba(255,255,255,.14); background: #141018; color: rgba(255,255,255,.28); transition: transform .12s; }
+.node.sp { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 15px; border-width: 2.5px; }
+.node.sp::before { content: ""; position: absolute; inset: 3px; border-radius: 11px; border: 1px solid currentColor; opacity: .45; }
+.node.sp svg { width: 27px; height: 27px; }
 .node svg { width: 24px; height: 24px; }
 .node i { position: absolute; right: -5px; bottom: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #0b0910; border: 1.5px solid currentColor;
   font: 800 11px/15px "Exo 2", sans-serif; font-style: normal; color: inherit; }
@@ -184,12 +199,15 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 @keyframes nodeGlow { 50% { box-shadow: 0 0 24px color-mix(in srgb, var(--c) 85%, transparent); } }
 @keyframes nodePop { 0% { transform: scale(1.6); } 100% { transform: scale(1.18); } }
 .tree .hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 2px; min-height: 52px; }
+.tree .hint b { color: var(--c); }
 .tinfo { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--c);
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #17131d), #17131d); min-height: 52px; }
 .tinfo .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--c); border: 2px solid var(--c); background: #120f16; }
 .tinfo .ico svg { width: 22px; height: 22px; }
 .tinfo .txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .tinfo .txt b { font: 800 17px "Exo 2", sans-serif; color: var(--c); }
+.tinfo .txt small { font: 800 10px "Exo 2", sans-serif; letter-spacing: .16em; color: #ffd76a; }
+.tinfo.sp .ico { border-radius: 11px; }
 .tinfo .txt span { font-size: 13px; color: var(--text); }
 .tinfo .buy { flex: none; padding: 9px 12px; border-radius: 12px; border: 1.5px solid #ffd76a; background: rgba(255,215,106,.15); color: #ffd76a; font: 800 14px "Exo 2", sans-serif; }
 .tinfo .max { flex: none; font: 800 12px "Exo 2", sans-serif; color: var(--muted); letter-spacing: .06em; max-width: 92px; text-align: right; }
@@ -200,4 +218,7 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .treebtn span { margin-left: auto; font-size: 13px; color: var(--muted); }
 .treebtn.hot { border-color: #ffd76a; box-shadow: 0 0 18px rgba(255,215,106,.35); animation: nodeGlow 1.4s ease-in-out infinite; --c: #ffd76a; }
 .treebtn.hot span { color: #ffd76a; font-weight: 700; }
-.overlay:has(.tree) { background: rgba(8,6,12,.96); align-items: center; }
+.overlay:has(.tree) { background: #08060c; align-items: flex-start; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.tree .hint, .tree .tinfo { position: sticky; bottom: 0; z-index: 3; margin: 0; }
+.tree .hint { background: #08060c; padding: 8px 0; }
+.tree .tinfo { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #17131d), #17131d) #17131d; box-shadow: 0 -10px 20px #08060c; }

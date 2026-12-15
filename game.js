@@ -180,8 +180,16 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.22.0';
+const GAME_VERSION = '0.23.0';
 const PATCH_NOTES = [
+  { v: '0.23.0', date: 'Dec 15, 2026', notes: [
+    'Wanderblade: the skill tree is much bigger. Blade, Guard and Arcane each have 12 traits on six tiers, shown one branch at a time. Traits link to more than one trait above them, so you pick your own path.',
+    'Wanderblade: the deeper tiers open only once you have spent enough points in that branch.',
+    'Wanderblade: 12 special abilities to unlock in the tree, including Riposte, Execute, Blade Dance, Shockwave, Aegis, Wrath, Spellblade, Static Field and Spell Echo.',
+    'Wanderblade: bosses give a skill point too.',
+    'Wanderblade: spells are harder to get and to upgrade. Scrolls turn up less often and only teach spells up to rank 3. Past that it takes the forge, which costs more, and spells, gear and gold drops are all pricier or smaller.',
+    'Wanderblade: runs from the old tree get their skill points back to spend on the new one.',
+  ] },
   { v: '0.22.0', date: 'Dec 15, 2026', notes: [
     'Wanderblade: a skill tree replaces the random level-up blessings. Each level gives a point; spend them at camp on Blade, Guard and Arcane traits. Deeper traits cost more and need the one above them.',
     'Wanderblade: the merchant sells an Elixir of Forgetting that resets your skill tree.',
