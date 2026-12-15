@@ -180,8 +180,20 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.23.0';
+const GAME_VERSION = '0.24.0';
 const PATCH_NOTES = [
+  { v: '0.24.0', date: 'Dec 15, 2026', notes: [
+    'Orbit Hop: skipping planets pays much more. Each planet skipped adds +2 to your combo, and skipping 2 or 3 at once is worth 7 or 13 points before the multiplier. The multiplier now goes up to x25.',
+    'Orbit Hop: combos look the part. A glowing badge heats up through HOT, BLAZING, INFERNO and COSMIC, your exhaust takes on its colour, big skips freeze the screen with a DOUBLE or TRIPLE SKIP banner, and a lost combo shatters.',
+    'Orbit Hop: some planets change your speed. FAST planets whip you round and fling you off quicker, SLOW ones drag.',
+    'Orbit Hop: the Gravity sensor upgrade is now a Magnetic hull that pulls your rocket in when you pass close to a planet.',
+    'Orbit Hop: a new game-over screen with a counting score, a rank medal, your best combo and biggest skip, and confetti for a new best.',
+    'Wanderblade: the skill tree is one big map you drag around. Blade (shaped like a sword), Guard (a shield) and Arcane (a ring of stars) grow from one root, with bridges between them. Tiers are gone, and costs vary from trait to trait.',
+    'Wanderblade: more healing traits: Vampiric Edge, Troll Blood, Renewal, Siphon, Blood Oath and Sanctuary.',
+    'Wanderblade: your knight always fights the nearest enemy.',
+    'Wanderblade: at most one shop, forge or spring a floor. Swipe toward one and once inside its ring your knight walks in, even mid-fight.',
+    'Wanderblade: the merchant, blacksmith, camp and Fallen screens are all redrawn. The Fallen screen shows what killed you and your run.',
+  ] },
   { v: '0.23.0', date: 'Dec 15, 2026', notes: [
     'Wanderblade: the skill tree is much bigger. Blade, Guard and Arcane each have 12 traits on six tiers, shown one branch at a time. Traits link to more than one trait above them, so you pick your own path.',
     'Wanderblade: the deeper tiers open only once you have spent enough points in that branch.',

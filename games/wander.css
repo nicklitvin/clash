@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .screen.camp { background: radial-gradient(ellipse at 50% 0%, rgba(255,120,40,.18), transparent 60%), #0b0910; }
 .campw { max-width: 480px; margin: 0 auto; }
 .camp-top { text-align: center; }
-.camp-top .fire { filter: drop-shadow(0 0 16px rgba(255,140,60,.7)); animation: flick 1.4s ease-in-out infinite; }
+.camp-top .fire { filter: drop-shadow(0 0 16px rgba(255,140,60,.7)); animation: flick 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes flick { 50% { transform: scale(1.04, .97); } }
 .camp-top small { display: block; font: 800 12px "Exo 2", sans-serif; letter-spacing: .24em; color: #ff9a4a; }
 .camp-top h1 { font-size: 28px; margin: 2px 0 4px; }
@@ -162,26 +162,26 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .campw.rest { display: flex; flex-direction: column; justify-content: center; min-height: 100%; }
 
 /* skill tree (at camp) */
-.tree { width: 100%; max-width: 460px; text-align: center; animation: tipin .3s ease-out; margin: auto 0; }
-.tree > small { font: 800 12px "Exo 2", sans-serif; letter-spacing: .22em; color: #ffd76a; }
-.tree h2 { margin: 2px 0 10px; font: 800 24px "Exo 2", sans-serif; color: var(--text); }
-.tree h2 b { color: #ffd76a; font-size: 30px; text-shadow: 0 0 14px rgba(255,215,106,.6); }
-.ttabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
-.ttabs button { position: relative; padding: 7px 4px 6px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted); }
-.ttabs b { font: 800 14px "Exo 2", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #888); }
+.tree { width: 100%; max-width: 520px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; text-align: center; animation: tipin .3s ease-out; }
+.thead small { font: 800 12px "Exo 2", sans-serif; letter-spacing: .22em; color: #ffd76a; }
+.thead h2 { margin: 0 0 8px; font: 800 22px "Exo 2", sans-serif; color: var(--text); }
+.thead h2 b { color: #ffd76a; font-size: 28px; text-shadow: 0 0 14px rgba(255,215,106,.6); }
+.ttabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.ttabs button { position: relative; padding: 6px 4px 5px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted); transition: .2s; }
+.ttabs b { font: 800 13.5px "Exo 2", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #888); }
 .ttabs span { font-size: 11.5px; display: flex; align-items: center; gap: 4px; }
 .ttabs span i { width: 7px; height: 7px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 6px #ffd76a; }
 .ttabs button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #120f16); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
 .ttabs button.on b { color: var(--c); }
-.tgrid { position: relative; margin: 4px 0 8px; border-radius: 18px; background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%); }
-.tlines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tlines line { stroke-width: 3; stroke-linecap: round; stroke: rgba(255,255,255,.13); }
-.tlines line.on { stroke: var(--c); }
-.gate { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed rgba(255,255,255,.14); }
-.gate span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); white-space: nowrap; padding: 2px 9px; border-radius: 9px; background: #0d0a12;
-  font: 800 9.5px "Exo 2", sans-serif; letter-spacing: .08em; color: #8a8090; border: 1px solid rgba(255,255,255,.12); }
-.gate.ok { border-top-color: color-mix(in srgb, var(--c) 40%, transparent); }
-.gate.ok span { color: var(--c); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+/* the tree: a big map you drag around */
+.tview { flex: 1; min-height: 200px; position: relative; overflow: hidden; border-radius: 20px; touch-action: none; cursor: grab;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,215,106,.06), transparent 60%), #0c0911; border: 1px solid rgba(255,255,255,.07); box-shadow: inset 0 0 30px rgba(0,0,0,.6); }
+.tworld { position: absolute; left: 0; top: 0; will-change: transform; }
+.tlines { position: absolute; left: 0; top: 0; overflow: visible; }
+.tlines line { stroke-width: 3; stroke-linecap: round; stroke: rgba(255,255,255,.1); }
+.tlines line.open { stroke: color-mix(in srgb, var(--c) 45%, transparent); stroke-dasharray: 5 6; }
+.tlines line.on { stroke: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
+.flabel { position: absolute; transform: translate(40px, -50%); font: 800 15px "Exo 2", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--c); opacity: .75; pointer-events: none; white-space: nowrap; }
 .node { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; display: grid; place-items: center; padding: 0; z-index: 1;
   border: 2px solid rgba(255,255,255,.14); background: #141018; color: rgba(255,255,255,.28); transition: transform .12s; }
 .node.sp { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 15px; border-width: 2.5px; }
@@ -198,8 +198,6 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .node.pop { animation: nodePop .45s ease-out; }
 @keyframes nodeGlow { 50% { box-shadow: 0 0 24px color-mix(in srgb, var(--c) 85%, transparent); } }
 @keyframes nodePop { 0% { transform: scale(1.6); } 100% { transform: scale(1.18); } }
-.tree .hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 2px; min-height: 52px; }
-.tree .hint b { color: var(--c); }
 .tinfo { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--c);
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #17131d), #17131d); min-height: 52px; }
 .tinfo .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--c); border: 2px solid var(--c); background: #120f16; }
@@ -218,7 +216,54 @@ body:has(#overlay:not([hidden])) .pad, body:has(#overlay:not([hidden])) .tip { v
 .treebtn span { margin-left: auto; font-size: 13px; color: var(--muted); }
 .treebtn.hot { border-color: #ffd76a; box-shadow: 0 0 18px rgba(255,215,106,.35); animation: nodeGlow 1.4s ease-in-out infinite; --c: #ffd76a; }
 .treebtn.hot span { color: #ffd76a; font-weight: 700; }
-.overlay:has(.tree) { background: #08060c; align-items: flex-start; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
-.tree .hint, .tree .tinfo { position: sticky; bottom: 0; z-index: 3; margin: 0; }
-.tree .hint { background: #08060c; padding: 8px 0; }
-.tree .tinfo { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, #17131d), #17131d) #17131d; box-shadow: 0 -10px 20px #08060c; }
+.node.root { width: 58px; height: 58px; margin: -29px 0 0 -29px; color: #120f16; background: radial-gradient(circle, #fff3c0, #ffd76a); border-color: #ffd76a; box-shadow: 0 0 24px rgba(255,215,106,.6); }
+.node.bridge { border-style: dashed; }
+.node.bridge.got { border-style: solid; }
+.overlay:has(.tree) { background: #08060c; align-items: stretch; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 10px); }
+.tfoot { flex: none; padding-top: 8px; }
+.tfoot .hint { color: var(--muted); font-size: 13px; margin: 0; min-height: 64px; display: grid; place-items: center; }
+.tfoot .hint b { color: #ffd76a; }
+.tfoot .tinfo { min-height: 64px; box-sizing: border-box; }
+.tbtns { display: flex; gap: 8px; }
+.tbtns .go { margin-top: 8px; padding: 12px; font-size: 18px; }
+.tbtns .go.alt { flex: 0 0 auto; width: auto; font-size: 14px; padding: 8px 12px; }
+.tbtns .go.alt small { font-size: 11px; }
+
+/* little scenes on the screens */
+.scene { display: block; width: 100%; max-width: 300px; margin: 0 auto; overflow: visible; }
+.scene .flick { animation: glow 1.1s ease-in-out infinite alternate; }
+.scene .blink { animation: blink 4s infinite; transform-box: fill-box; transform-origin: center; }
+.scene .spk { animation: spark 1.2s ease-out infinite; }
+.scene .twk { animation: twinkle 3s ease-in-out infinite; }
+@keyframes glow { from { opacity: .65; } to { opacity: 1; } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes spark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), -42px); } }
+@keyframes twinkle { 50% { opacity: .25; } }
+.camp-scene { max-width: 340px; margin-bottom: 4px; }
+/* shop / forge */
+.place .phead { text-align: center; padding: 10px 6px 6px; margin-bottom: 4px; border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--pc) 22%, transparent), transparent 70%), linear-gradient(#1a1420, #0f0c14); border: 1.5px solid color-mix(in srgb, var(--pc) 35%, transparent); }
+.place .phead .scene { max-width: 260px; margin-bottom: 4px; }
+.place .greet { margin: 2px 0 6px; color: var(--muted); font-style: italic; font-size: 13.5px; }
+.place .purse { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px; border-radius: 12px; background: rgba(255,210,63,.1); border: 1px solid rgba(255,210,63,.35); color: var(--gold); font: 800 17px "Exo 2", sans-serif; }
+.place .row { border: 1px solid color-mix(in srgb, var(--c, #fff) 22%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--c, #fff) 9%, #1a1620), #1a1620); }
+/* fallen */
+.screen.fallen-bg { background: radial-gradient(ellipse at 50% 20%, rgba(255,60,80,.16), transparent 60%), linear-gradient(rgba(5,4,7,.55), #050407 60%); }
+.fallen { position: relative; max-width: 440px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.fallen .grave { max-width: 230px; animation: rise .9s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+.fallen h1.lose { margin: 4px 0 0; font-size: 44px; letter-spacing: .16em; color: #ff6a72; text-shadow: 0 0 26px rgba(255,74,90,.7); animation: tipin .6s .3s both; }
+.epitaph { margin: 4px 0 6px; color: #d8cfc0; font-style: italic; font-size: 15px; animation: tipin .6s .45s both; }
+.fallen .record { margin: 2px 0 8px; color: var(--gold); font: 800 15px "Exo 2", sans-serif; letter-spacing: .06em; text-shadow: 0 0 12px rgba(255,210,63,.6); animation: tipin .6s .55s both; }
+.fallen .prev { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+.fstats div { padding: 9px 4px 7px; border-radius: 14px; background: rgba(26,22,32,.9); border: 1px solid rgba(255,255,255,.08); animation: tipin .45s both; }
+.fstats b { display: block; font: 800 22px "Exo 2", sans-serif; color: #f4e2b8; }
+.fstats span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.fkit { display: flex; gap: 8px; justify-content: center; }
+.fspec { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.fspec span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); color: var(--c); font: 700 12px "Exo 2", sans-serif; background: color-mix(in srgb, var(--c) 10%, #120f16); }
+.fspec svg { width: 15px; height: 15px; }
+.ash { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.ash i { position: absolute; top: -10px; width: 3px; height: 3px; border-radius: 50%; background: #ff8a6a; opacity: .5; animation: ash 6s linear infinite; }
+@keyframes ash { to { transform: translate(30px, 105vh); opacity: 0; } }

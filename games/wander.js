@@ -43,6 +43,7 @@ const ICO = {
 const MAX_RANK = 5, SLOTS = 3, SCROLL_CAP = 3;   // scrolls you find teach up to rank 3; past that it's the forge
 const DODGE = { side: 2.1, fwd: 2.6, back: 2.1, cd: 0.25, inv: 0.22 };   // a dash takes ~0.15s; the safe window covers it and a little more
 // places along the floor, just off the path: the knight only goes in if you swipe him onto one
+const PLACE_OFF = 2.5, PLACE_PULL = 1.7;   // stops sit this far off the path; step within PLACE_PULL and your knight heads in
 const PLACES = {
   shop: { n: 'Merchant', col: '#ffd23f', label: 'SHOP' },
   forge: { n: 'Blacksmith', col: '#ff8a3d', label: 'FORGE' },
@@ -56,55 +57,71 @@ const power = (id) => (1 + 0.3 * (rankOf(id) - 1)) * (1 + R.arcana);
 const abCd = (id) => ABIL[id].cd * (1 - 0.07 * (rankOf(id) - 1)) * (1 - R.cdr);
 
 // ---------------------------------------------------------------- the skill tree
-// Every level (and every boss) gives a skill point. Spend them at camp. Each branch has 12 traits on
-// six tiers: a trait needs one of the traits linked above it, and the deeper tiers also need enough
-// points already spent in that branch. Traits marked special add a new ability, not just numbers.
+// One big tree you drag around, with three fields growing from a single root: Blade (shaped like a
+// sword), Guard (a shield) and Arcane (a scatter of stars), plus bridges between them. Every level
+// and every boss gives a skill point. A trait needs any one trait linked to it that you already have.
 const BRANCHES = [
-  { n: 'Blade', col: '#ff8a3d' },
-  { n: 'Guard', col: '#6fb8ff' },
-  { n: 'Arcane', col: '#c9a2ff' },
+  { n: 'Blade', col: '#ff8a3d', x: 200 },
+  { n: 'Guard', col: '#6fb8ff', x: 620 },
+  { n: 'Arcane', col: '#c9a2ff', x: 1040 },
 ];
-const TIER_COST = [1, 1, 1, 2, 2, 3];
-const TIER_GATE = [0, 0, 0, 4, 7, 11];     // points spent in the branch before a tier opens
+const BRIDGE_COL = '#ffd76a', TREE_W = 1240, TREE_H = 830;
+// [id, field (-1 = root or a bridge), x, y in grid steps from the field's centre, links, cost, name, what it does, stats, special?]
 const TREE = [
-  ['b_sharp', 0, 0, 0, null, 'Sharpen', '+12% damage', { dmgMul: 0.12 }],
-  ['b_quick', 0, 1, -1, ['b_sharp'], 'Quick Hands', '+12% attack speed', { aspdMul: 0.12 }],
-  ['b_keen', 0, 1, 1, ['b_sharp'], 'Keen Eye', '+8% critical hits', { crit: 0.08 }],
-  ['b_blood', 0, 2, -1, ['b_quick'], 'Bloodthirst', 'Heal 4% of the damage you deal', { leech: 0.04 }],
-  ['b_rip', 0, 2, 0, ['b_quick', 'b_keen'], 'Riposte', 'After you dodge, your next swing is a sure critical hit', { riposte: 1 }, 1],
-  ['b_heavy', 0, 2, 1, ['b_keen'], 'Giant Slayer', '+25% damage to elites and bosses', { brutal: 0.25 }],
-  ['b_cleave', 0, 3, -1, ['b_blood', 'b_rip'], 'Cleave', 'Swings also hit foes beside your target', { cleave: 0.6 }, 1],
-  ['b_frenzy', 0, 3, 0, ['b_rip'], 'Frenzy', 'Each swing at the same foe is 6% faster, up to 30%', { frenzy: 1 }],
-  ['b_deadly', 0, 3, 1, ['b_rip', 'b_heavy'], 'Deadly', 'Critical hits deal 3x instead of 2x', { critMul: 1 }],
-  ['b_exec', 0, 4, -1, ['b_cleave', 'b_frenzy'], 'Execute', 'Swings finish off foes below 15% health (not bosses)', { exec: 0.15 }, 1],
-  ['b_master', 0, 4, 1, ['b_frenzy', 'b_deadly'], 'Weapon Master', '+20% damage and +10% attack speed', { dmgMul: 0.2, aspdMul: 0.1 }],
-  ['b_dance', 0, 5, 0, ['b_exec', 'b_master'], 'Blade Dance', 'Your dashes slash every foe you pass through for 150% damage', { dance: 1.5 }, 1],
-  ['g_tough', 1, 0, 0, null, 'Toughness', '+20 max health', { maxHp: 20 }],
-  ['g_plate', 1, 1, -1, ['g_tough'], 'Plate', 'Take 8% less damage', { armor: 0.08 }],
-  ['g_wind', 1, 1, 1, ['g_tough'], 'Second Wind', '+1 health a second', { regen: 1 }],
-  ['g_thorns', 1, 2, -1, ['g_plate'], 'Thorns', 'Melee attackers take 35% back', { thorns: 0.35 }],
-  ['g_shock', 1, 2, 0, ['g_plate', 'g_wind'], 'Shockwave', 'Drinking a potion blasts foes away and stuns them', { shock: 1 }, 1],
-  ['g_iron', 1, 2, 1, ['g_wind'], 'Iron Skin', '+40 max health', { maxHp: 40 }],
-  ['g_steady', 1, 3, -1, ['g_thorns', 'g_shock'], 'Steady', 'Red circles and arrows hurt 25% less', { steady: 0.25 }],
-  ['g_fort', 1, 3, 0, ['g_shock'], 'Fortress', 'Take 8% less damage, +25 max health', { armor: 0.08, maxHp: 25 }],
-  ['g_rally', 1, 3, 1, ['g_shock', 'g_iron'], 'Rally', 'Each kill heals 2% of your health', { rally: 0.02 }],
-  ['g_aegis', 1, 4, -1, ['g_steady', 'g_fort'], 'Aegis', 'A shield blocks one hit, then recharges for 10s', { aegis: 1 }, 1],
-  ['g_stand', 1, 4, 1, ['g_fort', 'g_rally'], 'Last Stand', 'Once a floor, live through a killing blow', { lastStand: 1 }, 1],
-  ['g_wrath', 1, 5, 0, ['g_aegis', 'g_stand'], 'Wrath', 'Getting hurt builds wrath. When full, your knight slams the ground: big damage and a stun all around', { wrath: 1 }, 1],
-  ['a_boots', 2, 0, 0, null, 'Swift Boots', '+12% move speed', { spdMul: 0.12 }],
-  ['a_focus', 2, 1, -1, ['a_boots'], 'Focus', 'Spells recharge 10% faster', { cdr: 0.1 }],
-  ['a_greed', 2, 1, 1, ['a_boots'], 'Greed', '+30% gold', { goldMul: 0.3 }],
-  ['a_arcana', 2, 2, -1, ['a_focus'], 'Arcana', '+20% spell damage', { arcana: 0.2 }],
-  ['a_blade', 2, 2, 0, ['a_focus', 'a_greed'], 'Spellblade', 'Casting a spell charges your next 3 swings with +60% damage', { sblade: 3 }, 1],
-  ['a_haggle', 2, 2, 1, ['a_greed'], 'Haggler', 'Shops and the forge cost 20% less', { haggle: 0.2 }],
-  ['a_static', 2, 3, -1, ['a_arcana', 'a_blade'], 'Static Field', 'Every 2.5s, lightning zaps a foe near you', { static: 1 }, 1],
-  ['a_harvest', 2, 3, 0, ['a_blade'], 'Soul Harvest', 'Each kill takes 0.4s off your spell recharges', { harvest: 0.4 }],
-  ['a_alch', 2, 3, 1, ['a_blade', 'a_haggle'], 'Alchemy', 'Potions heal twice as much, and camp gives you one', { alchemy: 1 }],
-  ['a_arch', 2, 4, -1, ['a_static', 'a_harvest'], 'Archmage', '+35% spell damage, 8% faster recharge', { arcana: 0.35, cdr: 0.08 }],
-  ['a_wild', 2, 4, 1, ['a_harvest', 'a_alch'], 'Wild Magic', 'Spells have a 20% chance to recharge at once', { wild: 0.2 }, 1],
-  ['a_echo', 2, 5, 0, ['a_arch', 'a_wild'], 'Spell Echo', 'Every 3rd spell you cast fires twice', { echo: 1 }, 1],
-].map(([id, br, row, side, req, n, d, add, sp]) => ({ id, br, row, side, req, n, d, add, sp: !!sp, cost: TIER_COST[row] }));
+  ['root', -1, 0, -1, null, 0, 'Wanderer', 'Where every path starts', {}],
+  // Blade: a long blade down the middle, a crossguard near the top
+  ['b_sharp', 0, 0, 0, ['root'], 1, 'Sharpen', '+10% damage', { dmgMul: 0.1 }],
+  ['b_quick', 0, 0, 1, ['b_sharp'], 1, 'Quick Hands', '+10% attack speed', { aspdMul: 0.1 }],
+  ['b_blood', 0, -1, 2, ['b_quick'], 1, 'Bloodthirst', 'Heal 3% of the damage you deal', { leech: 0.03 }],
+  ['b_keen', 0, -2, 2, ['b_blood'], 2, 'Keen Eye', '+8% critical hits', { crit: 0.08 }],
+  ['b_heavy', 0, 1, 2, ['b_quick'], 2, 'Giant Slayer', '+25% damage to elites and bosses', { brutal: 0.25 }],
+  ['b_rip', 0, 2, 2, ['b_heavy'], 3, 'Riposte', 'After you dodge, your next swing is a sure critical hit', { riposte: 1 }, 1],
+  ['b_spine', 0, 0, 3, ['b_quick'], 2, 'Honed Edge', '+15% damage', { dmgMul: 0.15 }],
+  ['b_cleave', 0, -1, 4, ['b_spine'], 3, 'Cleave', 'Swings also hit foes beside your target', { cleave: 0.6 }, 1],
+  ['b_frenzy', 0, 1, 4, ['b_spine'], 2, 'Frenzy', 'Each swing at the same foe is 6% faster, up to 30%', { frenzy: 1 }],
+  ['b_vamp', 0, 0, 5, ['b_spine'], 2, 'Vampiric Edge', 'Critical hits heal 3% of your health', { critHeal: 0.03 }],
+  ['b_exec', 0, -1, 6, ['b_cleave', 'b_vamp'], 3, 'Execute', 'Swings finish off foes below 15% health (not bosses)', { exec: 0.15 }, 1],
+  ['b_deadly', 0, 1, 6, ['b_frenzy', 'b_vamp'], 4, 'Deadly', 'Critical hits deal 3x instead of 2x', { critMul: 1 }],
+  ['b_master', 0, 0, 7, ['b_vamp'], 4, 'Weapon Master', '+20% damage and +10% attack speed', { dmgMul: 0.2, aspdMul: 0.1 }],
+  ['b_dance', 0, 0, 8.2, ['b_master'], 5, 'Blade Dance', 'Your dashes slash every foe you pass through for 150% damage', { dance: 1.5 }, 1],
+  // Guard: a wide shield that narrows to a point
+  ['g_tough', 1, 0, 0, ['root'], 1, 'Toughness', '+20 max health', { maxHp: 20 }],
+  ['g_wind', 1, -0.75, 1, ['g_tough'], 1, 'Second Wind', '+1 health a second', { regen: 1 }],
+  ['g_iron', 1, 0.75, 1, ['g_tough'], 2, 'Iron Skin', '+40 max health', { maxHp: 40 }],
+  ['g_plate', 1, -2.1, 1.3, ['g_wind'], 2, 'Plate', 'Take 8% less damage', { armor: 0.08 }],
+  ['g_thorns', 1, 2.1, 1.3, ['g_iron'], 1, 'Thorns', 'Melee attackers take 35% back', { thorns: 0.35 }],
+  ['g_troll', 1, -2, 2.6, ['g_plate'], 2, 'Troll Blood', '+2 health a second while under half health', { regenLow: 2 }],
+  ['g_shock', 1, 0, 2.3, ['g_wind', 'g_iron'], 3, 'Shockwave', 'Drinking a potion blasts foes away and stuns them', { shock: 1 }, 1],
+  ['g_rally', 1, 2, 2.6, ['g_thorns'], 2, 'Rally', 'Each kill heals 2% of your health', { rally: 0.02 }],
+  ['g_steady', 1, -1.3, 3.6, ['g_troll', 'g_shock'], 2, 'Steady', 'Red circles and arrows hurt 25% less', { steady: 0.25 }],
+  ['g_fort', 1, 1.3, 3.6, ['g_shock', 'g_rally'], 3, 'Fortress', 'Take 8% less damage, +25 max health', { armor: 0.08, maxHp: 25 }],
+  ['g_aegis', 1, -0.75, 4.7, ['g_steady'], 3, 'Aegis', 'A shield blocks one hit, then recharges for 10s', { aegis: 1 }, 1],
+  ['g_renew', 1, 0.75, 4.7, ['g_fort'], 2, 'Renewal', 'All your healing is 30% stronger', { healMul: 0.3 }],
+  ['g_stand', 1, 0, 5.8, ['g_aegis', 'g_renew'], 3, 'Last Stand', 'Once a floor, live through a killing blow', { lastStand: 1 }, 1],
+  ['g_wrath', 1, 0, 7, ['g_stand'], 5, 'Wrath', 'Getting hurt builds wrath. When full, your knight slams the ground: big damage and a stun all around', { wrath: 1 }, 1],
+  // Arcane: a scatter of stars that winds down to the Echo
+  ['a_boots', 2, 0, 0, ['root'], 1, 'Swift Boots', '+12% move speed', { spdMul: 0.12 }],
+  ['a_focus', 2, -1.5, 1, ['a_boots'], 1, 'Focus', 'Spells recharge 10% faster', { cdr: 0.1 }],
+  ['a_greed', 2, 1.6, 0.8, ['a_boots'], 1, 'Greed', '+30% gold', { goldMul: 0.3 }],
+  ['a_arcana', 2, -2.2, 2.2, ['a_focus'], 2, 'Arcana', '+20% spell damage', { arcana: 0.2 }],
+  ['a_blade', 2, 0, 2, ['a_focus', 'a_greed'], 2, 'Spellblade', 'Casting a spell charges your next 3 swings with +60% damage', { sblade: 3 }, 1],
+  ['a_haggle', 2, 2.2, 2.1, ['a_greed'], 2, 'Haggler', 'Shops and the forge cost 20% less', { haggle: 0.2 }],
+  ['a_siphon', 2, -1, 3.3, ['a_arcana', 'a_blade'], 2, 'Siphon', 'Heal 6% of the damage your spells deal', { siphon: 0.06 }],
+  ['a_static', 2, 1, 3.3, ['a_blade'], 3, 'Static Field', 'Every 2.5s, lightning zaps a foe near you', { static: 1 }, 1],
+  ['a_alch', 2, -2.3, 4.4, ['a_siphon'], 3, 'Alchemy', 'Potions heal twice as much, and camp gives you one', { alchemy: 1 }],
+  ['a_harvest', 2, 2.3, 4.3, ['a_static', 'a_haggle'], 2, 'Soul Harvest', 'Each kill takes 0.4s off your spell recharges', { harvest: 0.4 }],
+  ['a_arch', 2, -0.9, 5.2, ['a_siphon', 'a_static'], 4, 'Archmage', '+35% spell damage, 8% faster recharge', { arcana: 0.35, cdr: 0.08 }],
+  ['a_wild', 2, 1.3, 5.6, ['a_harvest', 'a_arch'], 3, 'Wild Magic', 'Spells have a 20% chance to recharge at once', { wild: 0.2 }, 1],
+  ['a_echo', 2, 0.1, 6.9, ['a_arch', 'a_wild'], 5, 'Spell Echo', 'Every 3rd spell you cast fires twice', { echo: 1 }, 1],
+  // bridges between the fields
+  ['x_bg', -1, 410, 2.6, ['b_rip', 'g_plate'], 2, 'Battle Hardened', '+8% damage, +15 max health, +0.5 health a second', { dmgMul: 0.08, maxHp: 15, regen: 0.5 }],
+  ['x_ga', -1, 835, 1.9, ['g_thorns', 'a_focus'], 2, 'Warded Mind', 'Take 6% less damage, spells recharge 8% faster', { armor: 0.06, cdr: 0.08 }],
+  ['x_bg2', -1, 410, 5.9, ['b_exec', 'g_steady'], 3, 'Blood Oath', 'Heal 3% of the damage you deal, +1 health a second', { leech: 0.03, regen: 1 }],
+  ['x_ga2', -1, 835, 5.6, ['g_renew', 'a_arch'], 3, 'Sanctuary', 'Spells heal you for 3% of your health when cast', { castHeal: 0.03 }],
+].map(([id, br, gx, gy, req, cost, n, d, add, sp]) => ({ id, br, req, cost, n, d, add, sp: !!sp,
+  x: br >= 0 ? BRANCHES[br].x + gx * 64 : gx || BRANCHES[1].x, y: 70 + (gy + 1) * 74 }));
 const NODE = Object.fromEntries(TREE.map((t) => [t.id, t]));
+const nodeCol = (t) => t.br >= 0 ? BRANCHES[t.br].col : BRIDGE_COL;
 const TI = {
   sword: '<path d="M5 19L17 7l2-4-4 2L3 17zM4 15l5 5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   bolt: '<path d="M13 2L5 13h6l-1 9 8-12h-6z" fill="currentColor"/>',
@@ -142,17 +159,26 @@ const TI = {
   hat: '<path d="M12 2l3 6H9z M5 9h14l-2 13H7z" fill="currentColor"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="9" r="1.7" fill="currentColor"/><circle cx="15" cy="15" r="1.7" fill="currentColor"/><circle cx="15" cy="9" r="1.7" fill="currentColor"/><circle cx="9" cy="15" r="1.7" fill="currentColor"/>',
   echo: '<circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  edge: '<path d="M12 2v15M8 17h8M12 17v5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 2l3 4v9h-6V6z" fill="currentColor" opacity=".5"/>',
+  vamp: '<path d="M4 6c3 2 5 2 8 0 3 2 5 2 8 0-1 7-4 12-8 15C8 18 5 13 4 6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 9l1.2 4M15 9l-1.2 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  troll: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8v7M8.5 11.5h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  renew: '<path d="M20 12a8 8 0 1 1-3-6.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M18 2v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9v6M9 12h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  siphon: '<path d="M6 3c0 6 12 6 12 12a6 6 0 0 1-12 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13c2 2.5 3 3.6 3 5a3 3 0 0 1-6 0c0-1.4 1-2.5 3-5z" fill="currentColor"/>',
+  hard: '<path d="M4 20L14 10M14 10l2-6 4 4-6 2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 21a6 6 0 0 1-6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+  ward: '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7l1.8 4 4 .2-3.1 2.6 1 4L12 15.6 8.3 17.8l1-4-3.1-2.6 4-.2z" fill="currentColor" opacity=".8"/>',
+  root: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
 };
 const TREE_ICO = Object.fromEntries(Object.entries({
-  b_sharp: 'sword', b_quick: 'bolt', b_keen: 'eye', b_blood: 'drop', b_rip: 'parry', b_heavy: 'giant', b_cleave: 'cleave', b_frenzy: 'frenzy', b_deadly: 'star', b_exec: 'skull', b_master: 'crown', b_dance: 'dance',
-  g_tough: 'heart', g_plate: 'shield', g_wind: 'wind', g_thorns: 'thorns', g_shock: 'shock', g_iron: 'iron', g_steady: 'steady', g_fort: 'fort', g_rally: 'rally', g_aegis: 'aegis', g_stand: 'stand', g_wrath: 'wrath',
-  a_boots: 'boot', a_focus: 'clock', a_greed: 'coin', a_arcana: 'spark', a_blade: 'sblade', a_haggle: 'tag', a_static: 'static', a_harvest: 'soul', a_alch: 'potion', a_arch: 'hat', a_wild: 'dice', a_echo: 'echo',
+  root: 'root', b_sharp: 'sword', b_quick: 'bolt', b_keen: 'eye', b_blood: 'drop', b_rip: 'parry', b_heavy: 'giant', b_spine: 'edge', b_cleave: 'cleave', b_frenzy: 'frenzy', b_vamp: 'vamp', b_deadly: 'star', b_exec: 'skull', b_master: 'crown', b_dance: 'dance',
+  g_tough: 'heart', g_plate: 'shield', g_wind: 'wind', g_thorns: 'thorns', g_troll: 'troll', g_shock: 'shock', g_iron: 'iron', g_steady: 'steady', g_fort: 'fort', g_rally: 'rally', g_renew: 'renew', g_aegis: 'aegis', g_stand: 'stand', g_wrath: 'wrath',
+  a_boots: 'boot', a_focus: 'clock', a_greed: 'coin', a_arcana: 'spark', a_blade: 'sblade', a_haggle: 'tag', a_siphon: 'siphon', a_static: 'static', a_harvest: 'soul', a_alch: 'potion', a_arch: 'hat', a_wild: 'dice', a_echo: 'echo',
+  x_bg: 'hard', x_ga: 'ward', x_bg2: 'drop', x_ga2: 'renew',
 }).map(([k, v]) => [k, TI[v]]));
-const treeSpent = () => Object.keys(R.tree).reduce((a, k) => a + NODE[k].cost, 0);
-const branchSpent = (br) => Object.keys(R.tree).reduce((a, k) => a + (NODE[k].br === br ? NODE[k].cost : 0), 0);
+const TREE_V = 3;
+const treeSpent = () => Object.keys(R.tree).reduce((a, k) => a + (NODE[k] ? NODE[k].cost : 0), 0);
+const branchSpent = (br) => Object.keys(R.tree).reduce((a, k) => a + (NODE[k] && NODE[k].br === br ? NODE[k].cost : 0), 0);
 const linked = (t) => !t.req || t.req.some((r) => R.tree[r]);
-const gateOk = (t) => branchSpent(t.br) >= TIER_GATE[t.row];
-function canLearn(id) { const t = NODE[id]; return !!t && !R.tree[id] && linked(t) && gateOk(t) && R.sp >= t.cost; }
+function canLearn(id) { const t = NODE[id]; return !!t && !R.tree[id] && linked(t) && R.sp >= t.cost; }
 function applyAdd(r, add, sign) {
   for (const [k, v] of Object.entries(add)) {
     r[k] = Math.round(((r[k] || 0) + v * sign) * 1000) / 1000;
@@ -166,13 +192,21 @@ function learnNode(id) {
   return true;
 }
 function respec() {
-  for (const id of Object.keys(R.tree)) { applyNode(id, -1); R.sp += NODE[id].cost; }
-  R.tree = {}; R.hp = Math.max(1, R.hp); save();
+  for (const id of Object.keys(R.tree)) { if (id === 'root' || !NODE[id]) continue; applyNode(id, -1); R.sp += NODE[id].cost; }
+  R.tree = { root: 1 }; R.hp = Math.max(1, R.hp); save();
 }
-// the first, smaller tree (v0.22): runs saved with it get their points back
-const OLD_TREE = { b1: [1, { dmgMul: 0.15 }], b2: [1, { aspdMul: 0.15 }], b3: [2, { crit: 0.1 }], b4: [2, { leech: 0.05 }], b5: [3, { critMul: 1 }], b6: [3, { cleave: 0.6 }],
-  g1: [1, { maxHp: 25 }], g2: [1, { armor: 0.1 }], g3: [2, { regen: 1.5 }], g4: [2, { thorns: 0.4 }], g5: [3, { maxHp: 60 }], g6: [3, { lastStand: 1 }],
-  a1: [1, { spdMul: 0.15 }], a2: [1, { cdr: 0.12 }], a3: [2, { arcana: 0.25 }], a4: [2, { goldMul: 0.35 }], a5: [3, { arcana: 0.4, cdr: 0.1 }], a6: [3, { alchemy: 1 }] };
+// older trees: runs saved with them get every point back ([cost, stats] as they were)
+const OLD_TREE = {
+  1: { b1: [1, { dmgMul: 0.15 }], b2: [1, { aspdMul: 0.15 }], b3: [2, { crit: 0.1 }], b4: [2, { leech: 0.05 }], b5: [3, { critMul: 1 }], b6: [3, { cleave: 0.6 }],
+    g1: [1, { maxHp: 25 }], g2: [1, { armor: 0.1 }], g3: [2, { regen: 1.5 }], g4: [2, { thorns: 0.4 }], g5: [3, { maxHp: 60 }], g6: [3, { lastStand: 1 }],
+    a1: [1, { spdMul: 0.15 }], a2: [1, { cdr: 0.12 }], a3: [2, { arcana: 0.25 }], a4: [2, { goldMul: 0.35 }], a5: [3, { arcana: 0.4, cdr: 0.1 }], a6: [3, { alchemy: 1 }] },
+  2: { b_sharp: [1, { dmgMul: 0.12 }], b_quick: [1, { aspdMul: 0.12 }], b_keen: [1, { crit: 0.08 }], b_blood: [1, { leech: 0.04 }], b_rip: [1, { riposte: 1 }], b_heavy: [1, { brutal: 0.25 }],
+    b_cleave: [2, { cleave: 0.6 }], b_frenzy: [2, { frenzy: 1 }], b_deadly: [2, { critMul: 1 }], b_exec: [2, { exec: 0.15 }], b_master: [2, { dmgMul: 0.2, aspdMul: 0.1 }], b_dance: [3, { dance: 1.5 }],
+    g_tough: [1, { maxHp: 20 }], g_plate: [1, { armor: 0.08 }], g_wind: [1, { regen: 1 }], g_thorns: [1, { thorns: 0.35 }], g_shock: [1, { shock: 1 }], g_iron: [1, { maxHp: 40 }],
+    g_steady: [2, { steady: 0.25 }], g_fort: [2, { armor: 0.08, maxHp: 25 }], g_rally: [2, { rally: 0.02 }], g_aegis: [2, { aegis: 1 }], g_stand: [2, { lastStand: 1 }], g_wrath: [3, { wrath: 1 }],
+    a_boots: [1, { spdMul: 0.12 }], a_focus: [1, { cdr: 0.1 }], a_greed: [1, { goldMul: 0.3 }], a_arcana: [1, { arcana: 0.2 }], a_blade: [1, { sblade: 3 }], a_haggle: [1, { haggle: 0.2 }],
+    a_static: [2, { static: 1 }], a_harvest: [2, { harvest: 0.4 }], a_alch: [2, { alchemy: 1 }], a_arch: [2, { arcana: 0.35, cdr: 0.08 }], a_wild: [2, { wild: 0.2 }], a_echo: [3, { echo: 1 }] },
+};
 
 // ---------------------------------------------------------------- foes
 // kind: melee walks up and hits; ranged keeps its distance and shoots; slam winds up a big
@@ -209,12 +243,12 @@ function newRunState() {
   return { floor: 1, gold: 0, potions: 1, xp: 0, level: 1, kills: 0, maxHp: 100, hp: 100, atk: 12, aspdMul: 1, dmgMul: 1, crit: 0.05, leech: 0, cdr: 0, arcana: 0,
     spdMul: 1, goldMul: 1, thorns: 0, regen: 0, armor: 0, critMul: 0, cleave: 0, lastStand: 0, alchemy: 0,
     riposte: 0, brutal: 0, frenzy: 0, exec: 0, dance: 0, shock: 0, steady: 0, rally: 0, aegis: 0, wrath: 0, sblade: 0, static: 0, harvest: 0, wild: 0, haggle: 0, echo: 0, owned: {}, slots: [null, null, null],
-    sp: 0, tree: {}, elixirs: 0, buys: { stone: 0, amulet: 0 }, camp: null };
+    sp: 0, tree: { root: 1 }, treeV: TREE_V, elixirs: 0, buys: { stone: 0, amulet: 0 }, camp: null };
 }
 const xpNeed = (l) => 16 + 14 * (l - 1) + 2 * (l - 1) * (l - 1);
 function save() { try { if (R) localStorage.setItem(SAVE_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
-function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.owned ? fixRun(Object.assign(newRunState(), d)) : null; } catch (e) { return null; } }
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.owned ? fixRun(Object.assign(newRunState(), { treeV: 0 }, d)) : null; } catch (e) { return null; } }
 // older runs could carry 4 abilities (and Dash): keep the first 3 that still exist
 function fixRun(r) {
   const keep = (r.slots || []).filter((id) => id && ABIL[id] && r.owned[id]).slice(0, SLOTS), owned = {};
@@ -223,9 +257,13 @@ function fixRun(r) {
   if (r.camp) r.camp.offers = (r.camp.offers || []).filter((id) => ABIL[id]);
   // level-up blessings became skill points
   r.sp = (r.sp || 0) + (r.perksDue || 0); r.perksDue = 0; r.tree = r.tree || {};
-  // traits from the old, smaller tree are refunded
-  for (const id of Object.keys(r.tree)) if (OLD_TREE[id]) { applyAdd(r, OLD_TREE[id][1], -1); r.sp += OLD_TREE[id][0]; delete r.tree[id]; }
+  // traits from an older tree are refunded
+  if ((r.treeV || 0) < TREE_V) {
+    for (const id of Object.keys(r.tree)) { const o = OLD_TREE[2][id] || OLD_TREE[1][id]; if (o) { applyAdd(r, o[1], -1); r.sp += o[0]; } }
+    r.tree = {}; r.treeV = TREE_V;
+  }
   for (const id of Object.keys(r.tree)) if (!NODE[id]) delete r.tree[id];
+  r.tree.root = 1;
   r.hp = Math.max(1, r.hp);
   return r;
 }
@@ -265,12 +303,13 @@ function genFloor(n) {
     F.foes.push(b); F.bossFoe = b;
   }
   // a shop or forge (and sometimes a spring) off to one side of the path
-  const kinds = boss ? ['spring', 'shop'] : n === 1 ? ['shop'] : (() => { const a = rng() < 0.55 ? 'shop' : 'forge'; return [a, rng() < 0.6 ? (a === 'shop' ? 'forge' : 'shop') : 'spring']; })();
-  const fracs = boss ? [0.4, 0.66] : kinds.length === 1 ? [0.72] : [0.48, 0.8];
+  // one stop a floor at most: a merchant, a blacksmith or a spring (the boss floor gets a spring)
+  const roll = rng(), kinds = boss ? ['spring'] : n === 1 ? ['shop'] : [roll < 0.38 ? 'shop' : roll < 0.7 ? 'forge' : 'spring'];
+  const fracs = boss ? [0.45] : [0.55 + rng() * 0.2];
   F.places = kinds.map((kind, i) => {
-    const y = -len * fracs[i], px = pathX(y), left = px - 2 >= 1.3, right = px + 2 <= 8.7;
+    const y = -len * fracs[i], px = pathX(y), left = px - PLACE_OFF >= 1.2, right = px + PLACE_OFF <= 8.8;
     const dir = left && right ? (rng() < 0.5 ? -1 : 1) : left ? -1 : 1;
-    return { kind, x: px + dir * 2, y, used: false, sold: [] };
+    return { kind, x: clamp(px + dir * PLACE_OFF, 1.2, 8.8), y, used: false, sold: [] };
   });
   for (let ty = -4, side = 0; ty > -len + 3; ty -= 6, side ^= 1) F.torches.push({ x: side ? wallR(ty) - 0.05 : wallL(ty) + 0.05, y: ty, side, ph: rng() * 10 });
   // two torches either side of the great door
@@ -614,6 +653,7 @@ function drawPlace(g, p, X, Y) {
   // the spot to land on
   g.fillStyle = hexA(P.col, 0.1); g.strokeStyle = hexA(P.col, p.used ? 0.3 : 0.55 + 0.3 * Math.sin(t * 4)); g.lineWidth = 2.5;
   g.setLineDash([6, 5]); g.lineDashOffset = -t * 12; g.beginPath(); g.arc(0, 0, T * 0.85, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
+  if (!p.used) { g.strokeStyle = hexA(P.col, 0.16 + 0.08 * Math.sin(t * 3)); g.lineWidth = 1.5; g.setLineDash([2, 7]); g.beginPath(); g.arc(0, 0, T * PLACE_PULL, 0, TAU); g.stroke(); g.setLineDash([]); }
   if (p.kind === 'shop') {
     g.fillStyle = '#6b4220'; g.fillRect(-s, -s * 0.1, s * 2, s * 0.8);               // counter
     g.fillStyle = '#4a2c14'; g.fillRect(-s * 0.95, -s * 1.2, s * 0.14, s * 1.2); g.fillRect(s * 0.81, -s * 1.2, s * 0.14, s * 1.2);
@@ -865,6 +905,8 @@ function hitFoe(e, amt, o = {}) {
   e.hp -= amt; e.hitT = 0.12; wake(e);
   if (o.kb && !e.boss) { const a = Math.atan2(e.y - hero.y, e.x - hero.x), k = o.kb * 0.4 / (e.r / 0.36); e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; }
   if (R.leech && o.mine) healHero(amt * R.leech, true);
+  if (R.siphon && o.spell) healHero(amt * R.siphon, true);
+  if (crit && R.critHeal && o.mine) healHero(R.maxHp * R.critHeal, true);
   fxText(e.x + rnd(-0.2, 0.2), e.y - e.r - 0.1, Math.round(amt) + (crit ? '!' : ''), crit ? '#ffd23f' : o.col || '#fff', crit);
   if (e.hp <= 0) killFoe(e);
 }
@@ -915,7 +957,7 @@ function gainXp(n) {
   hudDirty = true;
 }
 function healHero(n, quiet) {
-  const before = R.hp; R.hp = Math.min(R.maxHp, R.hp + n);
+  const before = R.hp; R.hp = Math.min(R.maxHp, R.hp + n * (1 + (R.healMul || 0)));
   if (!quiet && R.hp - before >= 1) fxText(hero.x, hero.y - 0.6, '+' + Math.round(R.hp - before), '#6dff9e', true);
   hudDirty = true;
 }
@@ -947,7 +989,11 @@ function hurtHero(dmg, src, melee) {
     F.fx.push({ kind: 'ring', x: hero.x, y: hero.y, r: 2, col: '#6fb8ff', t: 0, life: 0.7, w: 5 });
     Arcade.tone(300, 0.3, 'square', 0.1, 900); Arcade.buzz('win');
   }
-  if (R.hp <= 0) { die(); return; }
+  if (R.hp <= 0) {
+    const d = src && src.d;
+    R.killer = !d ? 'the dark' : d.boss ? d.n : (src.elite ? 'an elite ' : /^[AEIOU]/.test(d.n) ? 'an ' : 'a ') + d.n;
+    die(); return;
+  }
   if (R.wrath) { hero.wrath += dmg; if (hero.wrath >= R.maxHp * 0.3) { hero.wrath = 0; wrathSlam(); } }
 }
 function wrathSlam() {
@@ -984,6 +1030,7 @@ function cast(id) {
   if (!castEffect(id)) return false;
   cds[id] = abCd(id);
   if (R.sblade) hero.sb = R.sblade;
+  if (R.castHeal) healHero(R.maxHp * R.castHeal);
   if (R.wild && Math.random() < R.wild) { cds[id] = 0; fxText(hero.x, hero.y - 1, 'WILD MAGIC', '#c9a2ff', true); }
   if (R.echo && ++hero.echoN % 3 === 0) F.echo = { id, t: 0.45 };
   Arcade.buzz('click');
@@ -1002,7 +1049,7 @@ function castEffect(id) {
     case 'mend': healHero(R.maxHp * (0.28 + 0.05 * (rankOf(id) - 1))); sparks(hero.x, hero.y, '#6dff9e', 16, 2, 0.6); Arcade.tone(520, 0.3, 'sine', 0.12, 1040); break;
     case 'nova': {
       const rr = 2.6 + 0.15 * rankOf(id);
-      for (const e of awakeFoes()) if (d2(e, hero) <= rr + e.r) { hitFoe(e, atk * 1.2 * p, { col: '#a8e6ff' }); if (e.boss) e.slow = 2.5; else e.frz = 2 + 0.3 * rankOf(id); }
+      for (const e of awakeFoes()) if (d2(e, hero) <= rr + e.r) { hitFoe(e, atk * 1.2 * p, { col: '#a8e6ff', spell: true }); if (e.boss) e.slow = 2.5; else e.frz = 2 + 0.3 * rankOf(id); }
       F.fx.push({ kind: 'blast', x: hero.x, y: hero.y, r: rr, col: '#a8e6ff', t: 0, life: 0.45 }, { kind: 'ring', x: hero.x, y: hero.y, r: rr, col: '#fff', t: 0, life: 0.5, w: 4 });
       Arcade.tone(1800, 0.3, 'sine', 0.08, 400); break;
     }
@@ -1012,7 +1059,7 @@ function castEffect(id) {
       const hit = [first], pts = [[hero.x, hero.y], [first.x, first.y]];
       let cur = first;
       while (hit.length < 3 + rankOf(id)) { const nx = nearestFoe(3.2, cur, hit); if (!nx) break; hit.push(nx); pts.push([(cur.x + nx.x) / 2 + rnd(-0.3, 0.3), (cur.y + nx.y) / 2 + rnd(-0.3, 0.3)], [nx.x, nx.y]); cur = nx; }
-      for (const e of hit) hitFoe(e, atk * 1.8 * p, { col: '#c9a2ff' });
+      for (const e of hit) hitFoe(e, atk * 1.8 * p, { col: '#c9a2ff', spell: true });
       F.fx.push({ kind: 'line', pts, col: '#e6d6ff', w: 3, t: 0, life: 0.25 }, { kind: 'line', pts, col: '#9a6aff', w: 7, t: 0, life: 0.2 });
       Arcade.tone(1500, 0.2, 'sawtooth', 0.07, 200); break;
     }
@@ -1071,19 +1118,21 @@ function step(dt) {
     return;
   }
   if (state === 'dead') { hero.dead = Math.min(1, hero.dead + dt); stepWorld(dt); return; }
+  R.time = (R.time || 0) + dt;
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
   if (hero.inv > 0) hero.inv -= dt;
   if (hero.dodgeCd > 0) hero.dodgeCd -= dt;
   if (hero.guard > 0) hero.guard -= dt;
   if (hero.cry > 0) hero.cry -= dt;
   if (R.regen) healHero(R.regen * dt, true);
+  if (R.regenLow && R.hp < R.maxHp / 2) healHero(R.regenLow * dt, true);
   if (hero.aegisT > 0) hero.aegisT -= dt;
   if (hero.ripT > 0) hero.ripT -= dt;
   if (R.static && (hero.staticT -= dt) <= 0) {
     // Static Field: a crackle of lightning jumps to someone close
     const e = nearestFoe(4.5);
     if (e) {
-      hero.staticT = 2.5; hitFoe(e, R.atk * R.dmgMul * 0.8 * (1 + R.arcana), { col: '#d9c2ff' });
+      hero.staticT = 2.5; hitFoe(e, R.atk * R.dmgMul * 0.8 * (1 + R.arcana), { col: '#d9c2ff', spell: true });
       const pts = [[hero.x, hero.y - 0.3], [(hero.x + e.x) / 2 + rnd(-0.4, 0.4), (hero.y + e.y) / 2 + rnd(-0.4, 0.4)], [e.x, e.y]];
       F.fx.push({ kind: 'line', pts, col: '#f0e6ff', w: 2, t: 0, life: 0.18 }, { kind: 'line', pts, col: '#9a6aff', w: 5, t: 0, life: 0.15 });
       Arcade.tone(1700, 0.06, 'sawtooth', 0.04, 600);
@@ -1111,7 +1160,7 @@ function stepHero(dt) {
   // whirlwind: slash everything around you a few times a second
   if (hero.whirl > 0) {
     hero.whirl -= dt; hero.whirlTick -= dt;
-    if (hero.whirlTick <= 0) { hero.whirlTick = 0.25; for (const e of awakeFoes()) if (d2(e, hero) <= 1.6 + e.r) hitFoe(e, R.atk * R.dmgMul * 0.55 * power('whirl'), { mine: true, col: '#ff8a95', kb: 0.15 }); }
+    if (hero.whirlTick <= 0) { hero.whirlTick = 0.25; for (const e of awakeFoes()) if (d2(e, hero) <= 1.6 + e.r) hitFoe(e, R.atk * R.dmgMul * 0.55 * power('whirl'), { mine: true, spell: true, col: '#ff8a95', kb: 0.15 }); }
     if (!F.fx.some((f) => f.kind === 'spin')) F.fx.push({ kind: 'spin', r: 1.3, col: 'rgba(255,140,150,.6)', t: 0, life: Math.max(0.1, hero.whirl) });
   }
   if (hero.dash) {
@@ -1128,11 +1177,17 @@ function stepHero(dt) {
     clampHero(); return;
   }
   // pick a fight: the closest enemy that's awake
-  let tg = hero.target;
-  if (!tg || tg.dead || d2(tg, hero) > 7.5) tg = hero.target = nearestFoe(7);
+  // always go for whoever is closest (stick with the current one only if it's practically a tie)
+  let tg = nearestFoe(7);
+  const cur = hero.target;
+  if (tg && cur && cur !== tg && !cur.dead && cur.awake && d2(cur, hero) < d2(tg, hero) + 0.25) tg = cur;
+  hero.target = tg;
   for (const e of F.foes) if (!e.awake && !e.dead && d2(e, hero) < e.aggro) wake(e);
   let goal = null;
-  if (tg) {
+  // a shop, forge or spring close by pulls him in, fight or no fight
+  const stop = F.places.find((p) => !p.used && Math.hypot(p.x - hero.x, p.y - hero.y) < PLACE_PULL);
+  if (stop) goal = stop;
+  else if (tg) {
     const reach = hero.r + tg.r + 0.32, dd = d2(tg, hero);
     hero.face = turn(hero.face, Math.atan2(tg.y - hero.y, tg.x - hero.x), dt * 12);
     if (dd > reach) goal = tg;
@@ -1290,7 +1345,7 @@ function stepWorld(dt) {
       z.done = true;
       F.fx.push({ kind: 'blast', x: z.x, y: z.y, r: z.r, col: z.friendly ? '#ff7a3d' : '#ff4a3a', t: 0, life: 0.4 });
       sparks(z.x, z.y, z.friendly ? '#ffb35a' : '#ff6a4a', 14, 3.5, 0.5);
-      if (z.friendly) { for (const e of awakeFoes()) if (Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r * 0.5) { hitFoe(e, z.dmg, { col: '#ffb35a', kb: 0.5 }); if (!e.dead) e.frz = Math.max(e.frz, e.boss ? 0 : 1.5); } shake = 14; Arcade.noise(0.6, 0.3, 80); Arcade.buzz('boom'); }
+      if (z.friendly) { for (const e of awakeFoes()) if (Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r * 0.5) { hitFoe(e, z.dmg, { col: '#ffb35a', kb: 0.5, spell: true }); if (!e.dead) e.frz = Math.max(e.frz, e.boss ? 0 : 1.5); } shake = 14; Arcade.noise(0.6, 0.3, 80); Arcade.buzz('boom'); }
       else { if (Math.hypot(hero.x - z.x, hero.y - z.y) < z.r + hero.r * 0.4) hurtHero(z.dmg, z.from, false); shake = Math.max(shake, 5); Arcade.noise(0.25, 0.15, 150); }
     }
   }
@@ -1307,7 +1362,7 @@ function stepWorld(dt) {
       if (dd <= mv) {
         p.done = true;
         F.fx.push({ kind: 'blast', x: p.tx, y: p.ty, r: p.r, col: '#ff7a3d', t: 0, life: 0.4 });
-        for (const e of awakeFoes()) if (Math.hypot(e.x - p.tx, e.y - p.ty) <= p.r + e.r * 0.5) hitFoe(e, p.dmg, { mine: true, col: '#ffb35a', kb: 0.35 });
+        for (const e of awakeFoes()) if (Math.hypot(e.x - p.tx, e.y - p.ty) <= p.r + e.r * 0.5) hitFoe(e, p.dmg, { mine: true, spell: true, col: '#ffb35a', kb: 0.35 });
         sparks(p.tx, p.ty, '#ffb35a', 16, 4, 0.5); shake = Math.max(shake, 6); Arcade.noise(0.3, 0.2, 200);
       } else { p.x += dx / dd * mv; p.y += dy / dd * mv; }
     }
@@ -1318,7 +1373,7 @@ function stepWorld(dt) {
     a.t += dt; a.cd -= dt;
     const e = nearestFoe(8, a);
     let gx = hero.x + 0.8, gy = hero.y + 0.4;
-    if (e) { gx = e.x; gy = e.y; if (Math.hypot(e.x - a.x, e.y - a.y) < e.r + 0.45 && a.cd <= 0) { a.cd = 0.55; hitFoe(e, a.dmg, { mine: true, col: '#7dffe0' }); } }
+    if (e) { gx = e.x; gy = e.y; if (Math.hypot(e.x - a.x, e.y - a.y) < e.r + 0.45 && a.cd <= 0) { a.cd = 0.55; hitFoe(e, a.dmg, { mine: true, spell: true, col: '#7dffe0' }); } }
     const ang = Math.atan2(gy - a.y, gx - a.x), dd = Math.hypot(gx - a.x, gy - a.y);
     if (dd > (e ? e.r + 0.35 : 0.4)) { a.x += Math.cos(ang) * Math.min(dd, 3.6 * dt); a.y += Math.sin(ang) * Math.min(dd, 3.6 * dt); }
     a.face = turn(a.face, ang, dt * 10);
@@ -1350,7 +1405,7 @@ function blink(e) {
 }
 function collect(l) {
   switch (l.kind) {
-    case 'coin': { const v = Math.max(1, Math.round(l.val)); R.gold += v; Arcade.tone(1300 + Math.random() * 300, 0.04, 'square', 0.04); break; }
+    case 'coin': { const v = Math.max(1, Math.round(l.val)); R.gold += v; R.goldEarned = (R.goldEarned || 0) + v; Arcade.tone(1300 + Math.random() * 300, 0.04, 'square', 0.04); break; }
     case 'heart': healHero(R.maxHp * 0.12); Arcade.tone(700, 0.1, 'sine', 0.1, 1000); break;
     case 'potion':
       if (R.potions < 5) { R.potions++; fxText(hero.x, hero.y - 0.6, '+1 potion', '#ff6a7a', true); } else healHero(R.maxHp * 0.3);
@@ -1514,60 +1569,143 @@ function tip(title, text, col) {
 }
 
 // ---------------------------------------------------------------- the skill tree screen (at camp)
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-let treeTab = 0;
+// faint shapes behind each field: a sword, a shield, a ring of stars
+const TREE_ART = (() => {
+  const B = BRANCHES, bx = B[0].x, gx = B[1].x, ax = B[2].x, Y = (gy) => 70 + (gy + 1) * 74;
+  const stars = Array.from({ length: 26 }, (_, i) => { const a = i * 2.39996, r = 60 + (i * 37) % 200; return `<circle cx="${(ax + Math.cos(a) * r * 1.05).toFixed(0)}" cy="${(Y(3.4) + Math.sin(a) * r).toFixed(0)}" r="${1 + (i % 3) * 0.7}"/>`; }).join('');
+  return `<g fill="${B[0].col}" opacity=".07"><path d="M${bx - 22} ${Y(2.6)}h44v${Y(7.6) - Y(2.6)}l-22 ${Y(8.6) - Y(7.6)}l-22 -${Y(8.6) - Y(7.6)}z"/><rect x="${bx - 165}" y="${Y(2) - 16}" width="330" height="32" rx="16"/><rect x="${bx - 12}" y="${Y(0.3)}" width="24" height="${Y(1.9) - Y(0.3)}" rx="8"/></g>
+    <path fill="${B[1].col}" opacity=".07" d="M${gx - 180} ${Y(0.7)} Q${gx} ${Y(0.1)} ${gx + 180} ${Y(0.7)} L${gx + 172} ${Y(3.4)} Q${gx + 150} ${Y(5.8)} ${gx} ${Y(7.6)} Q${gx - 150} ${Y(5.8)} ${gx - 172} ${Y(3.4)}Z"/>
+    <g fill="${B[2].col}" opacity=".35">${stars}</g><circle cx="${ax}" cy="${Y(3.4)}" r="215" fill="none" stroke="${B[2].col}" stroke-width="2" stroke-dasharray="3 9" opacity=".18"/>`;
+})();
+const TV = { x: null, y: 0 };   // where the tree view is panned to (kept between visits)
 function showTree(done, sel) {
   const ov = $('overlay');
-  if (sel) treeTab = NODE[sel].br;
-  const br = treeTab, col = BRANCHES[br].col, spent = branchSpent(br);
-  const nodeState = (t) => R.tree[t.id] ? 'got' : linked(t) && gateOk(t) ? (R.sp >= t.cost ? 'can' : 'next') : 'lock';
-  const ROW = 90, TOP = 34, pos = (t) => ({ x: 50 + t.side * 32, y: TOP + t.row * ROW });
-  const mine = TREE.filter((t) => t.br === br);
-  const lines = mine.filter((t) => t.req).flatMap((t) => t.req.map((r) => { const a = pos(NODE[r]), b = pos(t), on = R.tree[t.id] && R.tree[r]; return `<line x1="${a.x}%" y1="${a.y}" x2="${b.x}%" y2="${b.y}" class="${on ? 'on' : ''}"/>`; })).join('');
-  // the deeper tiers open once you've put enough points into this branch
-  const gates = [3, 4, 5].map((row) => { const need = TIER_GATE[row], ok = spent >= need; return `<div class="gate${ok ? ' ok' : ''}" style="top:${TOP + (row - 0.5) * ROW}px"><span>${ok ? `TIER ${ROMAN[row]}` : `TIER ${ROMAN[row]} · ${need - spent} more point${need - spent === 1 ? '' : 's'} here`}</span></div>`; }).join('');
-  const nodes = mine.map((t) => { const p = pos(t), st = nodeState(t); return `<button class="node ${st}${t.sp ? ' sp' : ''}${sel === t.id ? ' sel' : ''}" data-n="${t.id}" style="left:${p.x}%;top:${p.y}px"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg><i>${st === 'got' ? '✓' : t.cost}</i></button>`; }).join('');
+  const nodeState = (t) => R.tree[t.id] ? 'got' : linked(t) ? (R.sp >= t.cost ? 'can' : 'next') : 'lock';
+  const lines = TREE.filter((t) => t.req).flatMap((t) => t.req.map((r) => {
+    const a = NODE[r], on = R.tree[t.id] && R.tree[r], open = R.tree[r] && !R.tree[t.id];
+    return `<line x1="${a.x}" y1="${a.y}" x2="${t.x}" y2="${t.y}" class="${on ? 'on' : open ? 'open' : ''}" style="--c:${nodeCol(t)}"/>`;
+  })).join('');
+  const nodes = TREE.map((t) => { const st = nodeState(t); return `<button class="node ${st}${t.sp ? ' sp' : ''}${t.id === 'root' ? ' root' : ''}${t.br < 0 && t.id !== 'root' ? ' bridge' : ''}${sel === t.id ? ' sel' : ''}" data-n="${t.id}" style="left:${t.x}px;top:${t.y}px;--c:${nodeCol(t)}"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg>${t.cost ? `<i>${st === 'got' ? '✓' : t.cost}</i>` : ''}</button>`; }).join('');
+  const labels = BRANCHES.map((b) => `<span class="flabel" style="left:${b.x}px;top:${NODE[b.n === 'Blade' ? 'b_sharp' : b.n === 'Guard' ? 'g_tough' : 'a_boots'].y}px;--c:${b.col}">${b.n}</span>`).join('');
   const t = sel && NODE[sel];
-  let info = '<p class="hint">Tap a trait. Square ones are <b>special abilities</b>.<br>Each needs a linked trait above it.</p>';
+  let info = '<p class="hint">Drag to look around. Tap a trait to see it.<br>Square traits are <b>special abilities</b>.</p>';
   if (t) {
     const st = nodeState(t);
-    const why = !linked(t) ? 'Needs ' + t.req.map((r) => NODE[r].n).join(' or ') : !gateOk(t) ? `Spend ${TIER_GATE[t.row] - spent} more in ${BRANCHES[br].n}` : `Needs ${t.cost} pts`;
-    const btn = st === 'got' ? '<span class="max">LEARNED</span>' : st === 'can' ? `<button class="buy" id="learnBtn">Learn · ${t.cost} pt${t.cost > 1 ? 's' : ''}</button>` : `<span class="max">${why}</span>`;
-    info = `<div class="tinfo${t.sp ? ' sp' : ''}"><span class="ico"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg></span><div class="txt">${t.sp ? '<small>SPECIAL ABILITY</small>' : ''}<b>${t.n}</b><span>${t.d}</span></div>${btn}</div>`;
+    const why = !linked(t) ? 'Needs ' + t.req.map((r) => NODE[r].n).join(' or ') : `Needs ${t.cost} pts`;
+    const btn = st === 'got' ? `<span class="max">${t.id === 'root' ? '' : 'LEARNED'}</span>` : st === 'can' ? `<button class="buy" id="learnBtn">Learn · ${t.cost} pt${t.cost > 1 ? 's' : ''}</button>` : `<span class="max">${why}</span>`;
+    info = `<div class="tinfo${t.sp ? ' sp' : ''}" style="--c:${nodeCol(t)}"><span class="ico"><svg viewBox="0 0 24 24">${TREE_ICO[t.id]}</svg></span><div class="txt">${t.sp ? '<small>SPECIAL ABILITY</small>' : t.br < 0 && t.id !== 'root' ? '<small style="color:var(--c)">BRIDGE</small>' : ''}<b>${t.n}</b><span>${t.d}</span></div>${btn}</div>`;
   }
-  ov.innerHTML = `<div class="tree" style="--c:${col}"><small>SKILL TREE</small><h2><b>${R.sp}</b> point${R.sp === 1 ? '' : 's'} to spend</h2>
-    <div class="ttabs">${BRANCHES.map((b, i) => `<button data-tab="${i}" class="${i === br ? 'on' : ''}" style="--c:${b.col}"><b>${b.n}</b><span>${branchSpent(i)} pts${TREE.some((x) => x.br === i && canLearn(x.id)) ? ' <i></i>' : ''}</span></button>`).join('')}</div>
-    <div class="tgrid" style="height:${TOP * 2 + ROW * 5}px">${gates}<svg class="tlines">${lines}</svg>${nodes}</div>
-    ${info}
-    ${R.elixirs ? `<button class="go alt" id="respecBtn">Drink an Elixir of Forgetting <small>refund all ${treeSpent()} points · you have ${R.elixirs}</small></button>` : ''}
-    <button class="go" id="treeDone">Done</button></div>`;
+  ov.innerHTML = `<div class="tree"><div class="thead"><small>SKILL TREE</small><h2><b>${R.sp}</b> point${R.sp === 1 ? '' : 's'} to spend</h2></div>
+    <div class="ttabs">${BRANCHES.map((b, i) => `<button data-tab="${i}" style="--c:${b.col}"><b>${b.n}</b><span>${branchSpent(i)} pts${TREE.some((x) => x.br === i && canLearn(x.id)) ? ' <i></i>' : ''}</span></button>`).join('')}</div>
+    <div class="tview" id="tview"><div class="tworld" style="width:${TREE_W}px;height:${TREE_H}px"><svg class="tlines" width="${TREE_W}" height="${TREE_H}">${TREE_ART}${lines}</svg>${labels}${nodes}</div></div>
+    <div class="tfoot">${info}
+    <div class="tbtns">${R.elixirs ? `<button class="go alt" id="respecBtn">Forget all <small>elixir ×${R.elixirs} · ${treeSpent()} pts back</small></button>` : ''}<button class="go" id="treeDone">Done</button></div></div></div>`;
   ov.hidden = false;
-  const opened = performance.now(), ok = () => performance.now() - opened > 250;
-  const redraw = (id) => {
-    const y = ov.scrollTop; showTree(done, id); ov.scrollTop = y;
-    // keep the chosen trait clear of the info panel stuck to the bottom
-    const n = id && ov.querySelector(`[data-n="${id}"]`), pnl = ov.querySelector('.tinfo');
-    if (n && pnl) { const over = n.getBoundingClientRect().bottom + 14 - pnl.getBoundingClientRect().top; if (over > 0) ov.scrollTop += over; }
+  const view = $('tview'), world = view.firstChild, tabs = ov.querySelectorAll('[data-tab]');
+  const vw = view.clientWidth, vh = view.clientHeight;
+  if (TV.x == null) { TV.x = BRANCHES[1].x - vw / 2; TV.y = 0; }
+  const fit = () => { TV.x = clamp(TV.x, -30, TREE_W - vw + 30); TV.y = clamp(TV.y, -20, Math.max(-20, TREE_H - vh + 20)); };
+  const apply = () => {
+    fit(); world.style.transform = `translate(${-TV.x}px,${-TV.y}px)`;
+    // the tab for the field in the middle of the view lights up
+    const cx = TV.x + vw / 2; let near = 0;
+    BRANCHES.forEach((b, i) => { if (Math.abs(b.x - cx) < Math.abs(BRANCHES[near].x - cx)) near = i; });
+    tabs.forEach((tb, i) => tb.classList.toggle('on', i === near));
   };
-  ov.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { if (!ok()) return; Arcade.buzz('click'); Arcade.tone(700, 0.04); redraw(b.dataset.n); }; });
-  ov.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (!ok() || +b.dataset.tab === treeTab) return; treeTab = +b.dataset.tab; Arcade.buzz('click'); Arcade.tone(600, 0.04); redraw(); }; });
+  apply();
+  // drag to pan, with a little glide when you let go
+  let drag = null, glide = 0;
+  const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; };
+  view.addEventListener('pointerdown', (e) => { stopGlide(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0, moved: false }; });
+  view.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly, now = performance.now(), dt = Math.max(1, now - drag.lt);
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.moved = true; try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    if (!drag.moved) return;
+    TV.x -= dx; TV.y -= dy; drag.vx = -dx / dt; drag.vy = -dy / dt; drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now; apply();
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) {
+      const n = e.target.closest && e.target.closest('[data-n]');
+      if (n) { Arcade.buzz('click'); Arcade.tone(700, 0.04); showTree(done, n.dataset.n); }
+      return;
+    }
+    let vx = d.vx * 16, vy = d.vy * 16;
+    const step = () => { vx *= 0.92; vy *= 0.92; TV.x += vx; TV.y += vy; apply(); if (Math.hypot(vx, vy) > 0.3) glide = requestAnimationFrame(step); };
+    if (performance.now() - d.lt < 80) glide = requestAnimationFrame(step);
+  };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) drag = null; });
+  // the tabs glide the view over to a field
+  tabs.forEach((tb, i) => { tb.onclick = () => {
+    stopGlide(); Arcade.buzz('click'); Arcade.tone(600, 0.04);
+    const fx = BRANCHES[i].x - vw / 2, fy = 0, sx = TV.x, sy = TV.y, t0 = performance.now();
+    const go = () => { const k = Math.min(1, (performance.now() - t0) / 320), e = 1 - Math.pow(1 - k, 3); TV.x = sx + (fx - sx) * e; TV.y = sy + (fy - sy) * e; apply(); if (k < 1) glide = requestAnimationFrame(go); };
+    glide = requestAnimationFrame(go);
+  }; });
   const lb = $('learnBtn');
   if (lb) lb.onclick = () => {
     if (!learnNode(sel)) return;
     if (NODE[sel].sp) { Arcade.tone(523, 0.1, 'triangle', 0.12); Arcade.tone(659, 0.1, 'triangle', 0.12, 0, 0.09); Arcade.tone(1046, 0.25, 'triangle', 0.12, 0, 0.18); }
     else { Arcade.tone(523, 0.1, 'triangle', 0.12); Arcade.tone(784, 0.16, 'triangle', 0.12, 0, 0.1); }
     Arcade.buzz('win'); hudDirty = true;
-    redraw(sel);
+    showTree(done, sel);
     ov.querySelector(`[data-n="${sel}"]`).classList.add('pop');
   };
   const rb = $('respecBtn');
   if (rb) rb.onclick = () => {
     if (!treeSpent()) { toast('Nothing to forget yet'); Arcade.buzz('nope'); return; }
-    if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.firstChild.textContent = 'Tap again to forget every trait '; Arcade.buzz('nope'); return; }
+    if (!rb.dataset.sure) { rb.dataset.sure = '1'; rb.firstChild.textContent = 'Tap again to forget '; Arcade.buzz('nope'); return; }
     R.elixirs--; respec(); Arcade.tone(880, 0.3, 'sine', 0.1, 220); Arcade.buzz('build'); hudDirty = true; showTree(done);
   };
-  $('treeDone').onclick = () => { ov.hidden = true; ov.innerHTML = ''; Arcade.buzz('click'); save(); if (done) done(); };
+  $('treeDone').onclick = () => { stopGlide(); ov.hidden = true; ov.innerHTML = ''; Arcade.buzz('click'); save(); if (done) done(); };
 }
+
+// ---------------------------------------------------------------- little scenes for the screens
+const SCENE = {
+  shop: `<svg viewBox="0 0 240 118" class="scene"><defs><radialGradient id="lantern"><stop offset="0" stop-color="#ffd76a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="196" cy="44" r="34" fill="url(#lantern)" class="flick"/>
+    <rect x="34" y="20" width="8" height="86" fill="#4a2c14"/><rect x="198" y="20" width="8" height="86" fill="#4a2c14"/>
+    ${Array.from({ length: 8 }, (_, i) => `<path d="M${26 + i * 24} 14h24v14a12 9 0 0 1-24 0z" fill="${i % 2 ? '#f4ead0' : '#ffd23f'}"/>`).join('')}
+    <rect x="22" y="8" width="196" height="8" rx="3" fill="#7a4a22"/>
+    <path d="M120 40c-16 0-24 14-24 30v14h48V70c0-16-8-30-24-30z" fill="#3a2550"/><path d="M120 44c-10 0-15 10-15 20 6 4 24 4 30 0 0-10-5-20-15-20z" fill="#140c1c"/>
+    <circle cx="114" cy="60" r="2.6" fill="#ffd76a" class="blink"/><circle cx="126" cy="60" r="2.6" fill="#ffd76a" class="blink"/>
+    <line x1="196" y1="16" x2="196" y2="34" stroke="#2a1a0c" stroke-width="2"/><rect x="189" y="34" width="14" height="18" rx="3" fill="#ffd76a" class="flick"/><rect x="189" y="34" width="14" height="18" rx="3" fill="none" stroke="#5a3a1a" stroke-width="2"/>
+    <rect x="16" y="82" width="208" height="30" rx="4" fill="#6b4220"/><rect x="16" y="82" width="208" height="6" rx="3" fill="#8a5a2c"/>
+    <path d="M52 82v-12h8v12zM50 70h12" stroke="#ff4a6a" stroke-width="0" fill="#e8304a"/><circle cx="56" cy="74" r="7" fill="#e8304a"/><rect x="53" y="62" width="6" height="6" fill="#c8c0d8"/>
+    <circle cx="74" cy="76" r="5" fill="#6dff9e"/><rect x="72" y="67" width="4" height="5" fill="#c8c0d8"/>
+    <circle cx="166" cy="76" r="6" fill="#b48cff"/><rect x="163" y="65" width="6" height="6" fill="#c8c0d8"/>
+    <g fill="#ffd23f" stroke="#b8860b" stroke-width="1"><ellipse cx="184" cy="80" rx="8" ry="3"/><ellipse cx="184" cy="77" rx="8" ry="3"/><ellipse cx="184" cy="74" rx="8" ry="3"/></g></svg>`,
+  forge: `<svg viewBox="0 0 240 118" class="scene"><defs><radialGradient id="coals"><stop offset="0" stop-color="#ffb35a"/><stop offset=".5" stop-color="#ff5a1f" stop-opacity=".6"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient></defs>
+    <path d="M150 0h50v40l14 30H136l14-30z" fill="#3a3440"/><path d="M146 70h72v40h-72z" fill="#2c2730"/>
+    <ellipse cx="182" cy="78" rx="46" ry="26" fill="url(#coals)" class="flick"/><rect x="152" y="74" width="60" height="10" rx="4" fill="#ff7a2a" class="flick"/>
+    <path d="M40 66h82l-10 10H64l-6 12h16v12H46V88h8l-6-12H34c-4 0-6-6 6-10z" fill="#4c505c"/><rect x="40" y="62" width="74" height="6" rx="2" fill="#7a7e8c"/>
+    <rect x="60" y="54" width="44" height="8" rx="3" fill="#ff9a3d" class="flick"/>
+    <g transform="rotate(-35 112 30)"><rect x="104" y="20" width="34" height="14" rx="3" fill="#6a6e7c"/><rect x="118" y="32" width="5" height="40" rx="2" fill="#7a4a22"/></g>
+    ${Array.from({ length: 7 }, (_, i) => `<circle cx="${70 + i * 5}" cy="56" r="1.6" fill="#ffd27a" class="spk" style="--dx:${(i - 3) * 9}px;animation-delay:${i * 0.17}s"/>`).join('')}
+    <rect x="8" y="110" width="224" height="8" fill="#1c1820"/></svg>`,
+  camp: `<svg viewBox="0 0 260 112" class="scene camp-scene"><circle cx="214" cy="22" r="11" fill="#f4e8c8" opacity=".9"/><circle cx="219" cy="19" r="10" fill="#0b0910"/>
+    ${Array.from({ length: 16 }, (_, i) => `<circle cx="${(i * 67) % 250 + 6}" cy="${(i * 29) % 46 + 6}" r="${i % 3 ? 0.9 : 1.5}" fill="#fff" class="twk" style="animation-delay:${(i * 0.37) % 3}s"/>`).join('')}
+    <path d="M0 96q60-14 130-6t130-4v26H0z" fill="#16121c"/>
+    <path d="M22 96l34-50 34 50z" fill="#3b2f4c"/><path d="M56 46l-10 50h20z" fill="#211a2c"/>
+    <path d="M206 98l6-44" stroke="#c8d0e0" stroke-width="3" stroke-linecap="round"/><path d="M201 64h22" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(110 46) scale(.62)"><g class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></g></g></svg>`,
+  grave: `<svg viewBox="0 0 220 150" class="scene grave"><defs><radialGradient id="candle"><stop offset="0" stop-color="#ffd76a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="110" cy="138" rx="100" ry="14" fill="#1a1520"/>
+    <path d="M70 136V62a40 40 0 0 1 80 0v74z" fill="#4a4556"/><path d="M76 136V64a34 34 0 0 1 68 0v72z" fill="#5c566a"/>
+    <path d="M110 48v40M96 62h28" stroke="#3a3544" stroke-width="5" stroke-linecap="round"/>
+    <text x="110" y="112" text-anchor="middle" font-family="Exo 2, sans-serif" font-weight="800" font-size="13" fill="#3a3544" letter-spacing="2">R.I.P.</text>
+    <g transform="rotate(14 178 100)"><path d="M178 64v62" stroke="#c8d0e0" stroke-width="4"/><path d="M170 72h16" stroke="#8a6a3a" stroke-width="5" stroke-linecap="round"/><circle cx="178" cy="62" r="3" fill="#ffd23f"/></g>
+    <path d="M24 132c4-8 10-12 18-12s12 6 14 12z" fill="#8a8f9c"/><path d="M30 126h22" stroke="#5c6070" stroke-width="2"/>
+    <circle cx="58" cy="118" r="16" fill="url(#candle)" class="flick"/><rect x="55" y="120" width="6" height="14" fill="#efe6d0"/><path d="M58 112q3 4 0 8q-3-4 0-8z" fill="#ffb35a" class="flick"/>
+    ${Array.from({ length: 6 }, (_, i) => `<path d="M${30 + i * 32} 138l3-9 3 9" stroke="#3c5a34" stroke-width="2" fill="none"/>`).join('')}</svg>`,
+};
+const GREET = {
+  shop: ['Wares for the brave, prices for the rich.', 'Coin first, questions never.', 'Back from the dark? Let\'s trade.', 'Everything here was found on someone less lucky.'],
+  forge: ['Bring me a spell, I\'ll give it an edge.', 'Hot iron waits for no one.', 'Steel remembers every strike.', 'Hold still. This might sting.'],
+};
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // ---------------------------------------------------------------- shops, forges and springs on the floor
 const STOCK = { stone: { n: 'Whetstone', d: '+2 attack', base: 90, col: '#c8d0e0' }, amulet: { n: 'Heart Amulet', d: '+20 max health', base: 90, col: '#ff6b7a' } };
@@ -1586,8 +1724,8 @@ function stepPlaces() {
   for (const p of F.places) {
     if (p.used) continue;
     const d = Math.hypot(p.x - hero.x, p.y - hero.y);
-    if (!p.tipped && p.y < hero.y && hero.y - p.y < 6) { p.tipped = true; if (markSeen('tip-place')) tip(`${PLACES[p.kind].n} ahead`, 'Swipe your knight onto it as he walks by to go in.', PLACES[p.kind].col); }
-    if (d > 0.85 || awakeFoes().some((e) => d2(e, hero) < 6)) continue;
+    if (!p.tipped && p.y < hero.y && hero.y - p.y < 6) { p.tipped = true; if (markSeen('tip-place2')) tip(`${PLACES[p.kind].n} ahead`, 'Swipe toward it. Once he is inside the dotted ring, your knight walks in.', PLACES[p.kind].col); }
+    if (d > 0.6) continue;
     enterPlace(p); return;
   }
 }
@@ -1614,7 +1752,9 @@ function openPlace(p, again) {
     rows = `<h3>TEMPER YOUR SPELLS</h3>${mine.length ? mine.map((id) => rowAb(id, R.owned[id] >= MAX_RANK ? '<span class="max">MAX</span>' : buyBtn(upCost(R.owned[id]), `data-up="${id}"`))).join('') : '<p class="none">No spells to temper yet. Find scrolls in chests.</p>'}
       <h3>GEAR</h3>${['stone', 'amulet'].map((k) => { const st = STOCK[k]; return `<div class="row" style="--c:${st.col}"><span class="eq dot"></span><div class="txt"><b>${st.n}</b><span>${st.d}</span></div>${buyBtn(stockPrice(k), `data-st="${k}"`)}</div>`; }).join('')}`;
   }
-  ov.innerHTML = `<div class="place" style="--pc:${P.col}"><small>${P.label}</small><h2>${P.n}</h2><p class="g">$${R.gold}</p>${rows}<button class="go" id="leaveBtn">Leave</button></div>`;
+  if (!p.greet) p.greet = pick(GREET[p.kind]);
+  ov.innerHTML = `<div class="place" style="--pc:${P.col}"><div class="phead">${SCENE[p.kind]}<small>${P.label}</small><h2>${P.n}</h2><p class="greet">"${p.greet}"</p>
+    <p class="purse"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="#ffd23f"/><circle cx="12" cy="12" r="6" fill="none" stroke="#b8860b" stroke-width="2"/></svg>${R.gold}</p></div>${rows}<button class="go" id="leaveBtn">Leave</button></div>`;
   ov.hidden = false;
   if (!again) { Arcade.tone(660, 0.1, 'triangle', 0.12); Arcade.tone(880, 0.12, 'triangle', 0.1, 0, 0.08); Arcade.buzz('click'); }
   const opened = again ? 0 : performance.now(), ok = () => performance.now() - opened > 400;   // a swipe or spell tap shouldn't buy something by accident
@@ -1644,10 +1784,10 @@ function showCamp() {
   if (c.fresh && R.sp > 0) { c.fresh = false; save(); scr.innerHTML = ''; showTree(() => showCamp()); return; }
   c.fresh = false;
   scr.innerHTML = `<div class="campw rest">
-    <div class="camp-top"><svg viewBox="0 0 64 64" width="64" height="64" class="fire"><path d="M32 8c3 10 16 14 16 30a16 16 0 0 1-32 0c0-8 5-13 8-16 0 6 3 8 6 8 0-10-2-16 2-22z" fill="#ff8a3d"/><path d="M32 30c2 5 8 7 8 14a8 8 0 0 1-16 0c0-4 3-6 4-8 1 3 2 4 4 4 0-4-1-6 0-10z" fill="#ffd27a"/><path d="M14 56l36-8M50 56l-36-8" stroke="#6b4220" stroke-width="5" stroke-linecap="round"/></svg>
+    <div class="camp-top">${SCENE.camp}
       <small>CAMP</small><h1>Floor ${R.floor - 1} cleared</h1>
       <p>Level ${R.level} · ${Math.ceil(R.hp)}/${R.maxHp} health${c.rest ? ` <em>(+${c.rest})</em>` : ''} · <span class="g">$${R.gold}</span>${c.pot ? ' · <em>+1 potion</em>' : ''}</p></div>
-    <button class="treebtn${R.sp ? ' hot' : ''}" id="treeBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="19" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 5v7M12 12l-6 7M12 12l6 7" stroke="currentColor" stroke-width="2"/></svg><b>Skill tree</b><span>${R.sp ? `${R.sp} point${R.sp === 1 ? '' : 's'} to spend` : `${Object.keys(R.tree).length} of ${TREE.length} traits`}</span></button>
+    <button class="treebtn${R.sp ? ' hot' : ''}" id="treeBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="19" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 5v7M12 12l-6 7M12 12l6 7" stroke="currentColor" stroke-width="2"/></svg><b>Skill tree</b><span>${R.sp ? `${R.sp} point${R.sp === 1 ? '' : 's'} to spend` : `${Object.keys(R.tree).length - 1} of ${TREE.length - 1} traits`}</span></button>
     <div class="kit">${R.slots.map((id) => id ? `<span class="kchip" style="--c:${ABIL[id].col}"><svg viewBox="0 0 24 24">${ICO[id]}</svg><b>${ABIL[id].n}</b><i>rank ${R.owned[id]}</i></span>` : '<span class="kchip empty"><b>?</b><i>empty</i></span>').join('')}</div>
     <button class="go" id="descend">Descend to floor ${R.floor}${R.floor % 5 === 0 ? ' · Boss' : ''}</button>
     <button class="go alt" id="campHome">Main screen</button></div>`;
@@ -1680,11 +1820,20 @@ function showTitle() {
   };
 }
 function showDeath(isBest) {
-  const scr = $('screen'); scr.hidden = false; scr.className = 'screen';
-  $('pad').hidden = true; $('overlay').hidden = true;
-  scr.innerHTML = `<div class="end"><h1 class="lose">FALLEN</h1><p class="sub">on floor</p><div class="big">${R.floor}</div>
-    <p class="sub">Level ${R.level} · ${R.kills} foes defeated${isBest ? '<br><b class="best">A new record!</b>' : `<br>Deepest: floor ${Arcade.best(BEST_KEY)}`}</p>
-    <button class="go" id="againBtn">New run</button><button class="go alt" id="homeBtn">Main screen</button></div>`;
+  const scr = $('screen'); scr.hidden = false; scr.className = 'screen fallen-bg';
+  $('pad').hidden = true; $('overlay').hidden = true; $('hud').hidden = true; $('bossBar').hidden = true;
+  const specials = Object.keys(R.tree).filter((id) => NODE[id] && NODE[id].sp);
+  const stats = [['Floor', R.floor], ['Level', R.level], ['Foes slain', R.kills], ['Gold earned', R.goldEarned || 0], ['Traits', Object.keys(R.tree).length - 1], ['Time', fmtTime(R.time || 0)]];
+  scr.innerHTML = `<div class="fallen"><div class="ash">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 100}%;animation-delay:${(i * 0.61) % 5}s;animation-duration:${5 + (i % 4)}s"></i>`).join('')}</div>
+    ${SCENE.grave}
+    <h1 class="lose">FALLEN</h1>
+    <p class="epitaph">Slain by ${R.killer || 'the dark'}<br>on floor ${R.floor}, in ${F ? F.theme.name.replace(/^(?!The )/, 'the ') : 'the dungeon'}</p>
+    ${isBest ? '<p class="record">★ Deepest you have ever gone ★</p>' : `<p class="prev">Your deepest: floor ${Arcade.best(BEST_KEY)}</p>`}
+    <div class="fstats">${stats.map(([k, v], i) => `<div style="animation-delay:${0.5 + i * 0.08}s"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+    ${R.slots.some(Boolean) || specials.length ? `<div class="fkit">${R.slots.filter(Boolean).map((id) => `<span class="kchip" style="--c:${ABIL[id].col}"><svg viewBox="0 0 24 24">${ICO[id]}</svg><b>${ABIL[id].n}</b><i>rank ${R.owned[id]}</i></span>`).join('')}</div>
+    ${specials.length ? `<div class="fspec">${specials.map((id) => `<span style="--c:${nodeCol(NODE[id])}"><svg viewBox="0 0 24 24">${TREE_ICO[id]}</svg>${NODE[id].n}</span>`).join('')}</div>` : ''}` : ''}
+    <button class="go" id="againBtn">Rise again</button><button class="go alt" id="homeBtn">Main screen</button></div>`;
+  Arcade.tone(196, 0.6, 'sine', 0.08); Arcade.tone(147, 0.9, 'sine', 0.08, 0, 0.35);
   $('againBtn').onclick = () => { Arcade.buzz('click'); R = newRunState(); startFloor(); };
   $('homeBtn').onclick = () => { Arcade.buzz('click'); showTitle(); };
 }
@@ -1721,8 +1870,8 @@ function howTo() {
     <p><b>You don't steer.</b> Your knight walks the dungeon, picks fights and swings his sword on his own.</p>
     <p><b>Swipe</b> anywhere: left or right to sidestep, up to dash forward, down to dash back. He can't be hit mid-dash. Use it on <b>red circles</b>, arrows and big swings.</p>
     <p><b>Tap a spell</b> to cast it. Spells aim themselves. You carry up to 3.</p>
-    <p><b>Shops, forges and springs</b> sit beside the path. Swipe your knight onto one to go in: buy spells and potions, temper your spells, or heal.</p>
-    <p><b>Level ups</b> and bosses give skill points. Spend them at camp on the skill tree: three branches of 12 traits. Each trait needs a linked one above it, and the deeper tiers open once you've spent enough in that branch. Square traits are <b>special abilities</b>. The merchant sells an elixir that resets the tree.</p>
+    <p><b>Shops, forges and springs</b> sit off the path, at most one a floor. Swipe toward one: once your knight is inside its dotted ring he walks in, even in the middle of a fight.</p>
+    <p><b>Level ups</b> and bosses give skill points. Spend them at camp on the skill tree: one big tree you drag around, with Blade, Guard and Arcane growing from the middle and bridges between them. A trait needs any trait linked to it. Square traits are <b>special abilities</b>. The merchant sells an elixir that resets the tree.</p>
     <p><b>Scrolls</b> teach spells up to rank 3. Only the forge takes them higher.</p>
     <p>A boss waits every 5th floor. At the end of each floor, your knight opens the big door and heads deeper.</p></div>`);
 }

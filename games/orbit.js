@@ -58,7 +58,7 @@ const ITEMS = {
 };
 const UPGRADES = {
   o2: { name: 'Bigger air tanks', what: (l) => `${(3.2 + l * 0.5).toFixed(1)} s of oxygen per hop`, cost: [40, 90, 160, 260], col: '#7dffb2' },
-  grav: { name: 'Gravity sensor', what: (l) => `planets catch you ${l * 7}% further out`, cost: [60, 140, 260], col: '#ffd166' },
+  grav: { name: 'Magnetic hull', what: (l) => `planets pull your rocket in from ${magR(l)} m out`, cost: [60, 140, 260], col: '#ffd166' },
   pull: { name: 'Crystal scoop', what: (l) => `grab crystals from ${22 + l * 10} m away`, cost: [30, 80, 150], col: '#6fe3ff' },
   hull: { name: 'Hull plating', what: (l) => (l ? 'every flight starts with a shield' : 'start every flight with a shield'), cost: [200], col: '#5fd0ff' },
 };
@@ -73,7 +73,7 @@ const PAINTS = [
 let paint = PAINTS.find((p) => p.id === store.get('orbit-paint', 'classic') && paints.includes(p.id)) || PAINTS[0];
 
 const o2Max = () => 3.2 + upg.o2 * 0.5;
-const gravMul = () => 1 + upg.grav * 0.07;
+const magR = (l = upg.grav) => l * 30;   // Magnetic hull: how far outside a planet's catch zone its pull reaches
 const pickR = () => 22 + upg.pull * 10;
 
 // ---------------------------------------------------------------- planets
@@ -208,7 +208,7 @@ const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math
 
 const HOME_R = 34;
 function newGame() {
-  G = { planets: [], rocks: [], gems: [], fx: [], score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
+  G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, broke: null, bestSkip: 0, stop: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
     zoom: 2, introT: 0, flash: 0 };
   const p0 = { x: WW / 2, y: 0, r: HOME_R, well: HOME_R + 62, type: 'terra', col: PTYPES.terra.col, kind: 'home', visited: true, id: 0, seed: 7,
     rot: 0, spin: 0.05, ring: null };
@@ -233,7 +233,10 @@ function addPlanet() {
   const r = kind === 'tiny' ? rand(13, 17) : rand(20, 32);
   const ringed = (type === 'gas' && Math.random() < 0.7) || (type === 'ice' && Math.random() < 0.3);
   const reach = (kind === 'tiny' ? 38 : 52) - diff * 12;
-  const p = { x, y, bx: x, r, well: r + reach, type, col: PTYPES[type].col, kind, id: n, seed: Math.floor(Math.random() * 1e9),
+  // some planets change your speed: a fast one whips you round and flings you off, a slow one drags
+  let zone = null;
+  if (n > 4 && kind !== 'unstable') { const z = Math.random(); if (z < 0.17) zone = 'fast'; else if (z < 0.29) zone = 'slow'; }
+  const p = { x, y, bx: x, r, well: r + reach, type, col: PTYPES[type].col, kind, id: n, zone, zk: zone === 'fast' ? 1.5 : zone === 'slow' ? 0.62 : 1, seed: Math.floor(Math.random() * 1e9),
     amp: kind === 'moving' ? rand(60, 115) : 0, ph: Math.random() * 7, spd: rand(0.9, 1.5) + diff * 0.7, fuse: 0,
     rot: rand(-0.4, 0.4), spin: type === 'gas' ? 0 : rand(-0.18, 0.18), ring: ringed ? { tilt: rand(-0.45, 0.45), w: rand(1.45, 1.8) } : null };
   G.planets.push(p);
@@ -243,7 +246,7 @@ function addPlanet() {
     G.rocks.push({ x: rand(0, WW), y: (y + prev.y) / 2 + rand(-30, 30), vx: rand(40, 90 + diff * 60) * (Math.random() < 0.5 ? -1 : 1), r: rr, a: 0, va: rand(-2, 2), pts });
   }
 }
-const wellOf = (p) => p.well * gravMul();
+const wellOf = (p) => p.well;
 
 function burst(x, y, cols, n, sp = 120, size = 2.2) {
   for (let i = 0; i < n; i++) {
@@ -272,7 +275,7 @@ function finishIntro() {
 function launch() {
   const m = G.me;
   if (m.mode !== 'orbit') return false;
-  const sp = speed() * 1.35, tx = -Math.sin(m.a) * m.dir, ty = Math.cos(m.a) * m.dir;
+  const sp = speed() * 1.35 * (m.p.zk || 1), tx = -Math.sin(m.a) * m.dir, ty = Math.cos(m.a) * m.dir;
   m.mode = 'fly'; m.vx = tx * sp; m.vy = ty * sp; m.flyT = 0; m.from = m.p;
   m.quick = G.t - G.landT < QUICK;
   Arcade.tone(180, 0.18, 'sawtooth', 0.06, 90); Arcade.noise(0.18, 0.08, 900); Arcade.buzz('click');
@@ -280,6 +283,12 @@ function launch() {
 }
 const speed = () => Math.min(330, 200 + G.hops * 2.2);
 const QUICK = 1.1;   // leave a planet within this many seconds of landing for a quick hop
+const MULT_MAX = 25;
+// the combo heats up as it climbs
+const TIERS = [[15, 'COSMIC', '#7dfcff'], [10, 'INFERNO', '#ff4af0'], [6, 'BLAZING', '#ff6a3d'], [3, 'HOT', '#ffb13d'], [1, '', '#ffd166']];
+const tierOf = (m) => TIERS.find((t) => m >= t[0]);
+const SKIP_NAMES = ['', 'SKIP!', 'DOUBLE SKIP!', 'TRIPLE SKIP!', 'MEGA SKIP!', 'GALAXY SKIP!'];
+const RANKS = [[0, 'Space Cadet', '#9aa3b2'], [30, 'Pilot', '#d08a4a'], [100, 'Navigator', '#c9d2e6'], [250, 'Ace', '#ffd166'], [500, 'Star Captain', '#7dfcff'], [1000, 'Cosmic Legend', '#ff6ad5']];
 
 function useItem(id) {
   if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Arcade.buzz('nope'); return; }
@@ -329,7 +338,11 @@ function useShield(x, y) {
 
 // ---------------------------------------------------------------- update
 function update(rdt) {
+  if (G.stop > 0) { G.stop -= rdt; rdt *= 0.08; }   // the freeze-frame after a big skip
   const dt = rdt * (G.slowT > 0 ? 0.45 : 1);
+  G.comboPop = Math.max(0, G.comboPop - rdt * 3);
+  if (G.banner && (G.banner.t += rdt) > 1.5) G.banner = null;
+  if (G.broke && (G.broke.t += rdt) > 0.9) G.broke = null;
   G.slowT = Math.max(0, G.slowT - rdt);
   G.t += dt;
   const m = G.me;
@@ -345,7 +358,7 @@ function update(rdt) {
   else if (state === 'play' && m.mode === 'orbit') {
     const p = m.p, target = clamp(m.targetRad || m.rad, p.r + 14, wellOf(p) - 8);
     m.rad += (target - m.rad) * Math.min(1, dt * 6);
-    m.a += m.dir * speed() / m.rad * dt;
+    m.a += m.dir * speed() * (p.zk || 1) / m.rad * dt;
     m.x = p.x + Math.cos(m.a) * m.rad; m.y = p.y + Math.sin(m.a) * m.rad;
     m.ang = m.a + m.dir * Math.PI / 2;
     m.thrust += (0.22 - m.thrust) * Math.min(1, dt * 5);
@@ -363,6 +376,7 @@ function update(rdt) {
     m.flyT += dt;
     m.o2 -= dt;
     if (m.magnet) steerToPlanet(dt);
+    if (upg.grav) magnetPull(dt);
     m.x += m.vx * m.spdMul * dt; m.y += m.vy * m.spdMul * dt;
     m.ang = Math.atan2(m.vy, m.vx);
     m.thrust += ((m.boostT > 0 ? 1.6 : 1) - m.thrust) * Math.min(1, dt * 8);
@@ -401,9 +415,12 @@ function update(rdt) {
     G.rocks = G.rocks.filter((r) => !r.dead);
   }
   // exhaust trail
-  if (state === 'play' && m.mode === 'fly') { m.trail.push({ x: m.x - Math.cos(m.ang) * 15, y: m.y - Math.sin(m.ang) * 15, t: 0 }); }
+  if (state === 'play' && m.mode === 'fly') {
+    const tr = tierOf(G.mult);
+    m.trail.push({ x: m.x - Math.cos(m.ang) * 15, y: m.y - Math.sin(m.ang) * 15, t: 0, col: G.mult >= 3 ? (G.mult >= 15 ? `hsl(${(G.t * 400) % 360},100%,65%)` : tr[2]) : null, fast: m.from && m.from.zone === 'fast' });
+  }
   for (const s of m.trail) s.t += dt;
-  m.trail = m.trail.filter((s) => s.t < 0.5);
+  m.trail = m.trail.filter((s) => s.t < (s.col ? 0.75 : 0.5));
   // oxygen ring fades in when you're using air
   m.o2Show += ((state === 'play' && (m.mode === 'fly' || m.o2 < o2Max() - 0.05) ? 1 : 0) - m.o2Show) * Math.min(1, dt * 8);
   // camera: keep the planet you're on low on the screen
@@ -428,31 +445,60 @@ function land(p, dx, dy, d) {
   if (!p.visited) {
     p.visited = true;
     // Combo: quick hops and skipped planets build a multiplier; a slow, plain hop resets it.
-    const skipped = Math.max(0, p.id - G.maxId - 1);
+    const skipped = Math.max(0, p.id - G.maxId - 1); G.maxIdPrev = G.maxId;
     for (const q of G.planets) if (q.id < p.id) q.visited = true;   // the ones you jumped over pay nothing later
     G.maxId = Math.max(G.maxId, p.id); G.hops += 1 + skipped;
     const quick = m.quick && m.from && m.from.kind !== 'home';
-    const was = G.mult;
-    if (quick || skipped) G.mult = Math.min(10, G.mult + (quick ? 1 : 0) + skipped);
+    const was = G.mult, wasTier = tierOf(was);
+    // skips pay big: +2 combo per planet jumped, and 3 / 7 / 13 / 21 points before the multiplier
+    if (quick || skipped) G.mult = Math.min(MULT_MAX, G.mult + (quick ? 1 : 0) + skipped * 2);
     else G.mult = 1;
-    G.bestMult = Math.max(G.bestMult, G.mult);
-    const gain = (1 + skipped) * G.mult;
-    G.score += gain; scorePop = 1 + Math.min(1, gain / 10);
-    const tags = [];
-    if (skipped) tags.push(skipped > 1 ? `SKIP ×${skipped}!` : 'SKIP!');
-    if (quick) tags.push('QUICK');
-    const hot = G.mult >= 6 ? '#ff6ad5' : G.mult >= 3 ? '#ffb13d' : '#ffd166';
-    if (tags.length) G.fx.push({ text: tags.join(' + '), x: p.x, y: p.y - p.r - 44, t: 0, life: 1.2, col: skipped ? '#7dffb2' : '#8fe8ff', big: true });
-    G.fx.push({ text: `+${gain}`, x: p.x, y: p.y - p.r - 24, t: 0, life: 1, col: gain > 1 ? hot : '#ffffff', big: gain > 1 });
-    if (was >= 3 && G.mult === 1) G.fx.push({ text: 'combo lost', x: p.x, y: p.y + p.r + 30, t: 0, life: 1, col: '#ff8a6a' });
-    if (skipped) { burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166'], 20, 170, 2.4); G.shake = Math.max(G.shake, 3); }
-    const k = Math.min(G.mult - 1, 7), base = [523, 587, 659, 784, 880, 988, 1047, 1175][k];
-    Arcade.tone(base, 0.09, 'triangle', 0.12); Arcade.tone(base * 1.5, 0.12, 'triangle', 0.09, 0, 0.07);
-    if (skipped) Arcade.tone(base * 2, 0.16, 'triangle', 0.08, 0, 0.14);
+    G.bestMult = Math.max(G.bestMult, G.mult); G.bestSkip = Math.max(G.bestSkip, skipped);
+    const base = 1 + skipped * (skipped + 1), gain = base * G.mult, tier = tierOf(G.mult);
+    G.score += gain; scorePop = 1 + Math.min(1.5, gain / 12);
+    const hot = tier[2];
+    if (quick && !skipped) G.fx.push({ text: 'QUICK', x: p.x, y: p.y - p.r - 44, t: 0, life: 1, col: '#8fe8ff', big: true });
+    G.fx.push({ text: `+${gain}`, x: p.x, y: p.y - p.r - 22, t: 0, life: 1.1, col: gain > 1 ? hot : '#ffffff', big: gain > 1, huge: gain >= 20 });
+    if (G.mult > was) {
+      G.comboPop = 1;
+      G.fx.push({ ring: true, x: p.x, y: p.y, t: 0, life: 0.55, col: hot, grow: p.r + 50, w: 3 });
+      burst(p.x, p.y, [hot, '#ffffff'], 10 + Math.min(20, G.mult), 150, 2.2);
+      if (tier !== wasTier && tier[1]) G.banner = { text: tier[1] + '!', sub: `x${G.mult} combo`, col: hot, t: 0 };
+    }
+    if (skipped) {
+      // a big moment: freeze a beat, flash, and mark every planet you flew past
+      G.banner = { text: SKIP_NAMES[Math.min(skipped, 5)], sub: `+${gain}`, col: '#7dffb2', t: 0, big: true };
+      G.stop = 0.09 + 0.05 * Math.min(skipped, 3); G.flash = Math.max(G.flash, 0.35 + 0.15 * skipped); G.shake = Math.max(G.shake, 3 + skipped * 2);
+      burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166', hot], 26 + skipped * 10, 200, 2.6);
+      for (const q of G.planets) if (q.id < p.id && q.id > G.maxIdPrev) { G.fx.push({ star: true, x: q.x, y: q.y, t: 0, life: 0.9, col: '#ffd166' }); burst(q.x, q.y, ['#ffd166', '#fff'], 8, 90, 1.8); }
+    }
+    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; Arcade.tone(300, 0.25, 'sawtooth', 0.06, 120); }
+    const k = Math.min(G.mult - 1, 7), base0 = [523, 587, 659, 784, 880, 988, 1047, 1175][k], base1 = base0 * (G.mult > 8 ? 1 + Math.min(1, (G.mult - 8) / 17) : 1);
+    Arcade.tone(base1, 0.09, 'triangle', 0.12); Arcade.tone(base1 * 1.5, 0.12, 'triangle', 0.09, 0, 0.07);
+    if (skipped) for (let i = 0; i < skipped + 1; i++) Arcade.tone(base1 * 2 * Math.pow(1.122, i), 0.14, 'triangle', 0.08, 0, 0.14 + i * 0.07);
+    if (p.zone) G.fx.push({ text: p.zone === 'fast' ? 'SPEED UP' : 'SLOW DOWN', x: p.x, y: p.y + p.r + 30, t: 0, life: 1.1, col: p.zone === 'fast' ? '#ffb13d' : '#7fb6ff' });
     Arcade.buzz(skipped || G.mult >= 4 ? 'win' : 'build');
     while (G.planets.length < 8 || G.planets[G.planets.length - 1].y > G.camY - VH) addPlanet();
   } else Arcade.tone(440, 0.07, 'triangle', 0.1);
   renderItems();
+}
+// Magnetic hull: near a planet (just outside its catch zone) the rocket gets drawn in
+function magnetPull(dt) {
+  const m = G.me; m.pull = null;
+  let best = null, bk = 0;
+  for (const p of G.planets) {
+    if (p === m.from || p.dead) continue;
+    const d = Math.hypot(p.x - m.x, p.y - m.y), out = d - wellOf(p);
+    if (out < 0 || out > magR()) continue;
+    const k = 1 - out / magR();
+    if (k > bk) { bk = k; best = p; }
+  }
+  if (!best) return;
+  m.pull = best; m.pullK = bk;
+  const want = Math.atan2(best.y - m.y, best.x - m.x), cur = Math.atan2(m.vy, m.vx);
+  let da = want - cur; da = Math.atan2(Math.sin(da), Math.cos(da));
+  const turn = clamp(da, -1, 1) * (1.6 + 0.9 * upg.grav) * bk * dt, sp = Math.hypot(m.vx, m.vy);
+  m.vx = Math.cos(cur + turn) * sp; m.vy = Math.sin(cur + turn) * sp;
 }
 // Tractor beam: bend the flight toward the nearest planet, preferring ones ahead of you.
 function steerToPlanet(dt) {
@@ -581,6 +627,18 @@ function drawPlanet(g, p, t, onIt, px) {
   }
   if (atmo) { g.strokeStyle = hexA(atmo, 0.55); g.lineWidth = 0.8; g.beginPath(); g.arc(x, y, R + 0.4, Math.PI * 0.9, Math.PI * 1.75); g.stroke(); }
   if (p.ring) drawRing(g, x, y, R, p.ring, ringCols, false);
+  if (p.zone) {
+    // speed planets: chevrons racing (or crawling) round the catch zone
+    const fast = p.zone === 'fast', col = fast ? '#ffb13d' : '#7fb6ff', n = fast ? 7 : 5, wr = wellOf(p) - 3, rot = t * (fast ? 2.4 : -0.45);
+    g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const a = rot + i * Math.PI * 2 / n, cx = x + Math.cos(a) * wr, cy = y + Math.sin(a) * wr, dir = a + (fast ? Math.PI / 2 : -Math.PI / 2);
+      g.globalAlpha = 0.75;
+      for (const off of [0, 5]) { const bx = cx - Math.cos(dir) * off, by = cy - Math.sin(dir) * off; g.beginPath(); g.moveTo(bx + Math.cos(dir + 2.4) * 4, by + Math.sin(dir + 2.4) * 4); g.lineTo(bx, by); g.lineTo(bx + Math.cos(dir - 2.4) * 4, by + Math.sin(dir - 2.4) * 4); g.stroke(); }
+    }
+    g.globalAlpha = 1; g.lineCap = 'butt';
+    if (!p.visited) { g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(fast ? 'FAST' : 'SLOW', x, y + wr + 13); }
+  }
   if (p.kind === 'moving') {
     g.strokeStyle = p.col; g.globalAlpha = 0.55; g.lineWidth = 1.4; g.lineJoin = 'round';
     for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(x + sd * (R + 11), y - 4.5); g.lineTo(x + sd * (R + 16), y); g.lineTo(x + sd * (R + 11), y + 4.5); g.stroke(); }
@@ -670,7 +728,16 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,90,110,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(now * 6), 0, 7); ctx.stroke();
   }
   // exhaust puffs
-  for (const s of m.trail) { const k = s.t / 0.5; ctx.fillStyle = `rgba(200,205,215,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 + k * 4, 0, 7); ctx.fill(); }
+  for (const s of m.trail) {
+    if (s.col) { const k = s.t / 0.75; ctx.globalAlpha = 0.75 * (1 - k); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, (2.6 + Math.min(G.mult, 15) * 0.12) * (1 - k * 0.6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else { const k = s.t / 0.5; ctx.fillStyle = `rgba(200,205,215,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 + k * 4, 0, 7); ctx.fill(); }
+  }
+  // magnetic hull pulling you in
+  if (state === 'play' && m.mode === 'fly' && m.pull) {
+    const p = m.pull; ctx.strokeStyle = `rgba(255,209,102,${0.25 + 0.45 * m.pullK})`; ctx.lineWidth = 1.2; ctx.setLineDash([2, 5]); ctx.lineDashOffset = now * 40;
+    for (const o of [-0.35, 0, 0.35]) { const a = Math.atan2(m.y - p.y, m.x - p.x) + o * 0.5; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.quadraticCurveTo((m.x + p.x) / 2 + Math.cos(a + 1.57) * 14 * o, (m.y + p.y) / 2 + Math.sin(a + 1.57) * 14 * o, p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
   // the rocket
   if (state !== 'dead') {
     drawRocket(ctx, m.x, m.y, m.ang, paint, m.thrust, t);
@@ -681,10 +748,13 @@ function draw() {
   for (const f of G.fx) {
     const k = f.t / f.life;
     if (f.text) {
-      ctx.globalAlpha = 1 - k * k; ctx.font = `800 ${f.big ? 16 : 14}px "Exo 2", sans-serif`; ctx.textAlign = 'center';
+      ctx.globalAlpha = 1 - k * k; ctx.font = `800 ${f.huge ? 22 : f.big ? 16 : 14}px "Exo 2", sans-serif`; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(f.text, f.x + 0.8, f.y - k * 24 + 0.8); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - k * 24);
     } else if (f.ring) {
-      ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.col || '#ffd08a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + k * 40, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.col || '#ffd08a'; ctx.lineWidth = f.w || 2; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + k * (f.grow || 40), 0, 7); ctx.stroke();
+    } else if (f.star) {
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y - k * 20); ctx.rotate(k * 3); const s = 7 + 5 * Math.sin(k * Math.PI);
+      ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? s * 0.45 : s; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore();
     } else if (f.smoke) {
       ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = '#c9ccd3'; ctx.beginPath(); ctx.arc(f.x, f.y, f.size * (1 + k * 1.5), 0, 7); ctx.fill();
     } else { ctx.globalAlpha = 1 - k * k; ctx.fillStyle = f.col; ctx.fillRect(f.x - f.size / 2, f.y - f.size / 2, f.size, f.size); }
@@ -723,17 +793,47 @@ function hud(dt) {
   scorePop = Math.max(0, scorePop - dt * 4);
   if (state === 'play') {
     ctx.save(); ctx.translate(W / 2, top + 30); ctx.scale(1 + scorePop * 0.25, 1 + scorePop * 0.25); txt(G.score, 0, 12, 42, '#fff'); ctx.restore();
-    // combo multiplier, and a bar that drains while a quick hop still counts
+    // combo badge: grows hotter with the multiplier; the ring around it drains while a quick hop still counts
     const m = G.me, left = m.mode === 'orbit' && m.p && m.p.kind !== 'home' ? 1 - (G.t - G.landT) / QUICK : 0;
-    if (G.mult > 1) {
-      const hot = G.mult >= 6 ? '#ff6ad5' : G.mult >= 3 ? '#ffb13d' : '#ffd166';
-      const wob = G.mult >= 6 ? Math.sin(now * 14) * 1.5 : 0;
-      txt(`x${G.mult} COMBO`, W / 2 + wob, top + 70, 16 + Math.min(8, G.mult), hot, 800);
+    const bx = W / 2, by = top + 92, tier = tierOf(G.mult), col = G.mult >= 15 ? `hsl(${(now * 160) % 360},100%,70%)` : tier[2];
+    if (G.mult > 1 || left > 0) {
+      const R = 22 + Math.min(10, G.mult * 0.6), pop = 1 + G.comboPop * 0.45, wob = G.mult >= 6 ? Math.sin(now * 13) * 0.06 : 0;
+      ctx.save(); ctx.translate(bx, by); ctx.scale(pop, pop); ctx.rotate(wob);
+      if (G.mult >= 3) {
+        // flames licking up around the badge
+        if (Math.random() < 0.5 + Math.min(0.5, G.mult / 20)) G.hudFx.push({ x: bx + rand(-R, R) * 0.8, y: by + rand(-R, R) * 0.5, vy: -rand(30, 70), t: 0, life: rand(0.4, 0.8), col, s: rand(2, 4.5) });
+        ctx.shadowColor = col; ctx.shadowBlur = 12 + Math.min(18, G.mult);
+      }
+      ctx.fillStyle = G.mult > 1 ? '#0a0c16' : 'rgba(10,12,22,.6)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3; ctx.strokeStyle = G.mult > 1 ? col : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+      if (left > 0) { ctx.strokeStyle = '#8fe8ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke(); ctx.lineCap = 'butt'; }
+      if (G.mult > 1) { txt('x' + G.mult, 0, R * 0.32, Math.round(R * 0.95), '#fff'); }
+      else { ctx.globalAlpha = 0.7; txt('QUICK', 0, 4, 10, '#8fe8ff'); ctx.globalAlpha = 1; }
+      ctx.restore();
+      if (tier[1]) txt(tier[1], bx, by + R * pop + 20, 12, col, 800);
     }
-    if (left > 0) {
-      const bw = 84, bx = W / 2 - bw / 2, by = top + (G.mult > 1 ? 80 : 58);
-      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(bx, by, bw, 4);
-      ctx.fillStyle = '#8fe8ff'; ctx.fillRect(bx, by, bw * left, 4);
+    for (const f of G.hudFx) { f.t += dt; f.y += f.vy * dt; const k = f.t / f.life; ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (1 - k * 0.5), 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.t < f.life);
+    // a broken combo shatters and falls away
+    if (G.broke) {
+      const k = G.broke.t / 0.9; ctx.globalAlpha = 1 - k;
+      txt('x' + G.broke.mult, bx - 14 - k * 30, by + k * k * 120, 24, G.broke.col); txt('COMBO LOST', bx + 10 + k * 20, by + 30 + k * k * 90, 13, '#ff8a6a');
+      ctx.globalAlpha = 1;
+    }
+    // the screen edges glow at a big combo
+    if (G.mult >= 6) {
+      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, hexA(G.mult >= 15 ? '#7dfcff' : tier[2], Math.min(0.3, 0.08 + (G.mult - 6) * 0.015) * (0.8 + 0.2 * Math.sin(now * 6))));
+      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    }
+    // the big banner: skips and new heat levels
+    if (G.banner) {
+      const b = G.banner, k = b.t / 1.5, inK = Math.min(1, b.t / 0.18), sc = (b.big ? 1.15 : 1) * (0.6 + 0.4 * (1 - Math.pow(1 - inK, 3))) + (inK < 1 ? 0 : 0.04 * Math.sin(b.t * 20) * (1 - k));
+      ctx.save(); ctx.translate(W / 2, H * 0.36 - k * 30); ctx.scale(sc, sc); ctx.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+      ctx.shadowColor = b.col; ctx.shadowBlur = 24; txt(b.text, 0, 0, 38, b.col); ctx.shadowBlur = 0;
+      txt(b.sub, 0, 30, 20, '#fff');
+      ctx.restore(); ctx.globalAlpha = 1;
     }
     if (G.crystals) { crystal(ctx, W - 58, top + 20, 8, 0); txt(G.crystals, W - 44, top + 26, 18, '#fff', 800, 'left'); }
   }
@@ -741,27 +841,73 @@ function hud(dt) {
     txt('ORBIT HOP', W / 2, H * 0.15, 46, '#ffffff', 800);
     txt('Tap to leave orbit and coast to the next planet.', W / 2, H * 0.15 + 34, 14, '#c9d2e6', 600);
     txt('Get there before your oxygen runs out.', W / 2, H * 0.15 + 54, 14, '#c9d2e6', 600);
-    txt('Hop fast or skip a planet to build a combo.', W / 2, H * 0.15 + 80, 14, '#ffd166', 700);
+    txt('Hop fast or skip planets to build a combo.', W / 2, H * 0.15 + 80, 14, '#ffd166', 700);
+    txt('Skipping two or three at once pays huge.', W / 2, H * 0.15 + 100, 13, '#7dffb2', 700);
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3.5); txt('TAP TO LAUNCH', W / 2, H * 0.82, 20, '#fff'); ctx.globalAlpha = 1;
     txt(`best ${best}`, W / 2, H * 0.82 + 26, 14, '#8d97b3', 600);
     placeShop(H * 0.82 - 88, 1);
   }
   if (state === 'intro' && G.introT > 0.25 && G.introT < LIFT_END) { ctx.globalAlpha = 0.5; txt('tap to skip', W / 2, H - 30 - safeBottom(), 12, '#c9d2e6', 600); ctx.globalAlpha = 1; }
   if (state === 'dead' && deadT > 0.4) {
-    const k = Math.min(1, (deadT - 0.4) / 0.25), ease = 1 - Math.pow(1 - k, 3);
-    ctx.fillStyle = `rgba(3,5,10,${0.55 * ease})`; ctx.fillRect(0, 0, W, H);
-    const pw = Math.min(320, W - 40), ph = 236, px = W / 2 - pw / 2, py = H * 0.22 + (1 - ease) * 30;
-    ctx.globalAlpha = ease; panel(px, py, pw, ph);
-    txt(G.why, W / 2, py + 40, 20, '#ff8a6a');
-    txt(G.score, W / 2, py + 112, 64, '#fff');
-    if (G.newBest) txt('NEW BEST', W / 2, py + 148, 16, '#ffd166');
-    else txt(`best ${best}`, W / 2, py + 148, 15, '#8d97b3', 600);
-    if (G.bestMult > 1) txt(`top combo x${G.bestMult}`, W / 2, py + 172, 14, '#ffb13d', 700);
-    crystal(ctx, W / 2 - 58, py + 204, 8, 0);
-    txt(`+${G.crystals}  ·  ${wallet} in the bank`, W / 2 + 8, py + 210, 14, '#e6ecf8', 700);
+    const k = Math.min(1, (deadT - 0.4) / 0.3), ease = 1 - Math.pow(1 - k, 3);
+    ctx.fillStyle = `rgba(3,5,10,${0.62 * ease})`; ctx.fillRect(0, 0, W, H);
+    const rank = [...RANKS].reverse().find((r) => G.score >= r[0]), nextRank = RANKS[RANKS.indexOf(rank) + 1];
+    const pw = Math.min(340, W - 32), ph = 352, px = W / 2 - pw / 2, py = Math.max(top + 4, H * 0.1) + (1 - ease) * 40;
+    // a glow in the rank's colour behind the card
+    const gl = ctx.createRadialGradient(W / 2, py + 120, 10, W / 2, py + 120, pw * 0.9);
+    gl.addColorStop(0, hexA(rank[2], 0.22 * ease)); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(0, py - 100, W, ph + 200);
+    ctx.globalAlpha = ease; panel(px, py, pw, ph, 22);
+    ctx.strokeStyle = hexA(rank[2], 0.5); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 22) : ctx.rect(px, py, pw, ph); ctx.stroke();
+    txt(G.why.toUpperCase(), W / 2, py + 30, 14, '#ff8a6a', 800);
+    // the score counts up
+    const ck = clamp((deadT - 0.6) / 1.1, 0, 1), shown = Math.round(G.score * (1 - Math.pow(1 - ck, 3)));
+    if (ck < 1 && ck > 0 && Math.floor(shown / 3) !== Math.floor((G.lastShown || 0) / 3)) Arcade.tone(600 + shown % 12 * 40, 0.03, 'square', 0.03);
+    G.lastShown = shown;
+    const sp = ck >= 1 ? 1 + 0.1 * Math.max(0, 1 - (deadT - 1.7) * 4) : 1;
+    ctx.save(); ctx.translate(W / 2, py + 92); ctx.scale(sp, sp); txt(shown, 0, 0, 62, '#fff'); ctx.restore();
+    // rank medal
+    const my = py + 130;
+    if (deadT > 1.7) {
+      const mk = clamp((deadT - 1.7) / 0.35, 0, 1), ms = 0.4 + 0.6 * (1 - Math.pow(1 - mk, 3));
+      ctx.save(); ctx.globalAlpha = ease * mk; ctx.translate(W / 2 - 74, my + 6); ctx.scale(ms, ms);
+      ctx.fillStyle = '#c8405a'; ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-11, 22); ctx.lineTo(-4, 18); ctx.lineTo(0, 24); ctx.lineTo(2, 8); ctx.fill();
+      ctx.fillStyle = '#3d7fe0'; ctx.beginPath(); ctx.moveTo(8, 6); ctx.lineTo(11, 22); ctx.lineTo(4, 18); ctx.lineTo(0, 24); ctx.lineTo(-2, 8); ctx.fill();
+      ctx.shadowColor = rank[2]; ctx.shadowBlur = 14; ctx.fillStyle = rank[2]; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+      ctx.restore(); ctx.globalAlpha = ease * mk;
+      txt(rank[1].toUpperCase(), W / 2 + 14, my + 12, 20, rank[2], 800);
+      ctx.globalAlpha = ease;
+    }
+    // three stat tiles
+    const tiles = [['PLANETS', G.maxId, '#c9d2e6'], ['TOP COMBO', 'x' + G.bestMult, tierOf(G.bestMult)[2]], ['BIGGEST SKIP', G.bestSkip || '-', '#7dffb2']];
+    const tw = (pw - 48) / 3;
+    tiles.forEach(([lab, val, col], i) => {
+      const tx = px + 16 + i * (tw + 8), ty = py + 162, tk = clamp((deadT - 0.9 - i * 0.12) / 0.3, 0, 1);
+      ctx.globalAlpha = ease * tk;
+      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx, ty + (1 - tk) * 10, tw, 58, 12) : ctx.rect(tx, ty, tw, 58); ctx.fill();
+      txt(lab, tx + tw / 2, ty + 20 + (1 - tk) * 10, 10, '#8d97b3', 800);
+      txt(String(val), tx + tw / 2, ty + 46 + (1 - tk) * 10, 20, col, 800);
+    });
+    ctx.globalAlpha = ease;
+    // how close you came to your best (or the next rank)
+    const barY = py + 246, bw = pw - 48, bx2 = px + 24;
+    if (G.newBest) {
+      ctx.save(); ctx.translate(W / 2, barY + 8); const nb = 1 + 0.06 * Math.sin(now * 8); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 16; txt('★ NEW BEST ★', 0, 0, 22, '#ffd166'); ctx.restore();
+      if (!G.confetti && deadT > 1.75) { G.confetti = true; for (let i = 0; i < 70; i++) G.hudFx.push({ x: W / 2 + rand(-40, 40), y: py + 92, vx: rand(-220, 220), vy: rand(-380, -120), t: 0, life: rand(1.2, 2.2), col: ['#ffd166', '#ff6ad5', '#7dfcff', '#7dffb2', '#ff8a3d'][i % 5], s: rand(2.5, 4.5), g: 1 }); Arcade.buzz('win'); Arcade.tone(784, 0.1, 'triangle', 0.12); Arcade.tone(1047, 0.1, 'triangle', 0.12, 0, 0.1); Arcade.tone(1568, 0.25, 'triangle', 0.12, 0, 0.2); }
+    } else {
+      const goal = best, fk = goal ? clamp(G.score / goal, 0, 1) * clamp((deadT - 1) / 0.8, 0, 1) : 0;
+      ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(bx2, barY, bw, 6);
+      ctx.fillStyle = rank[2]; ctx.fillRect(bx2, barY, bw * fk, 6);
+      txt(`${Math.max(0, goal - G.score + 1)} more to beat your best (${goal})`, W / 2, barY + 24, 12, '#8d97b3', 700);
+    }
+    if (nextRank && !G.newBest) txt(`${nextRank[0] - G.score} to reach ${nextRank[1]}`, W / 2, barY + 42, 11, hexA(nextRank[2], 0.8), 700);
+    crystal(ctx, W / 2 - 66, py + ph - 26, 8, 0);
+    txt(`+${G.crystals}  ·  ${wallet} in the bank`, W / 2 + 6, py + ph - 20, 14, '#e6ecf8', 700);
     ctx.globalAlpha = 1;
-    placeShop(py + ph + 18, ease);
-    if (deadT > 0.7) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); txt('TAP TO FLY AGAIN', W / 2, py + ph + 120, 19, '#fff'); ctx.globalAlpha = 1; }
+    for (const f of G.hudFx) { if (!f.g) continue; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 520 * dt; f.vx *= 1 - dt; const q = f.t / f.life; ctx.globalAlpha = 1 - q; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 8 + f.s); ctx.fillRect(-f.s, -f.s * 0.5, f.s * 2, f.s); ctx.restore(); }
+    ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.g && f.t < f.life);
+    placeShop(py + ph + 16, ease);
+    if (deadT > 0.7) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); txt('TAP TO FLY AGAIN', W / 2, py + ph + 112, 19, '#fff'); ctx.globalAlpha = 1; }
   }
 }
 const satEl = document.createElement('div');
