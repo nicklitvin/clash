@@ -52,7 +52,10 @@ choose a device or simulator and press Run.
    bash "${PROJECT_DIR}/copy-web.sh"
    ```
 
-6. Pick your signing team and run.
+6. Add the Google Mobile Ads package (**File > Add Package Dependencies**,
+   `https://github.com/googleads/swift-package-manager-google-mobile-ads.git`, Up to Next Major 12.0.0)
+   to the Clash target.
+7. Pick your signing team and run.
 
 ## Automatic TestFlight builds (GitHub Actions)
 
@@ -67,13 +70,34 @@ The workflow never creates or changes certificates or profiles. Its setup (repos
 secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `DIST_CERT_P12`, `DIST_CERT_PASSWORD`)
 is described at the top of the workflow file. Until they are set, runs stop without failing.
 
+## Ads (AdMob)
+
+The only ad in the app is a 320x100 banner on Orbit Hop's game-over screen. The game draws a
+little TV at the top of that screen and the banner sits on its screen: it never covers the
+game, is never full screen, and goes away as soon as you fly again or open a menu.
+
+- `games/ads.js` tells the app where the TV screen is; `AdSlot` in `Clash/GameView.swift` puts
+  a Google Mobile Ads `BannerView` exactly there.
+- If no ad loads (offline, no fill, or ads turned off), the TV shows a "house ad" for one of the
+  other games instead. On the web, it always shows the house ad unless an AdSense unit is set in
+  `games/ads.js`.
+- **The app ships with Google's test IDs**, so TestFlight builds show "Test Ad" banners. To earn
+  money, create an app and a banner ad unit in your AdMob account, then in `Clash/Info.plist` set:
+  - `GADApplicationIdentifier` to your AdMob app ID (`ca-app-pub-...~...`)
+  - `ClashBannerAdUnitID` to your banner ad unit ID (`ca-app-pub-.../...`); leave it empty to turn ads off
+  - `SKAdNetworkItems`: add the full list from Google's iOS quick start guide
+- Before release: in App Store Connect, update the app's privacy details for the Google Mobile Ads
+  SDK. The app does not ask for tracking permission (App Tracking Transparency), so ads are not
+  personalised with the IDFA. For users in the EEA and UK, Google requires a consent message:
+  set one up under **Privacy & messaging** in AdMob.
+
 ## Files
 
 ```
 project.yml                  XcodeGen spec
 copy-web.sh                  build step that copies the web game into the app
 Clash/ClashApp.swift         app entry point (full screen, dark)
-Clash/GameView.swift         the WKWebView, haptics and navigation handling
+Clash/GameView.swift         the WKWebView, haptics, navigation handling and the ad banner
 Clash/BundleSchemeHandler.swift  serves the bundled game files at clash://game/
 Clash/NativeStore.swift      keeps the game's localStorage in UserDefaults
 Clash/Info.plist             app settings

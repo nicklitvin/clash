@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.24.0';
+const GAME_VERSION = '0.25.0';
 const PATCH_NOTES = [
+  { v: '0.25.0', date: 'Dec 17, 2026', notes: [
+    'Orbit Hop: no more freeze-frame on a big skip. A hot streak keeps flowing; the banner, flash and shake are still there.',
+    'Orbit Hop: a cleaner game-over screen: your score, a rank badge, one row of stats, and crystals and best along the bottom.',
+    'Orbit Hop: a little TV sits at the top of the game-over screen. In the iPhone app it shows a small ad; otherwise it shows one of the other games here. It never covers anything and goes away when you fly again.',
+  ] },
   { v: '0.24.0', date: 'Dec 15, 2026', notes: [
     'Orbit Hop: skipping planets pays much more. Each planet skipped adds +2 to your combo, and skipping 2 or 3 at once is worth 7 or 13 points before the multiplier. The multiplier now goes up to x25.',
     'Orbit Hop: combos look the part. A glowing badge heats up through HOT, BLAZING, INFERNO and COSMIC, your exhaust takes on its colour, big skips freeze the screen with a DOUBLE or TRIPLE SKIP banner, and a lost combo shatters.',

@@ -208,7 +208,7 @@ const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math
 
 const HOME_R = 34;
 function newGame() {
-  G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, broke: null, bestSkip: 0, stop: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
+  G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, broke: null, bestSkip: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
     zoom: 2, introT: 0, flash: 0 };
   const p0 = { x: WW / 2, y: 0, r: HOME_R, well: HOME_R + 62, type: 'terra', col: PTYPES.terra.col, kind: 'home', visited: true, id: 0, seed: 7,
     rot: 0, spin: 0.05, ring: null };
@@ -338,7 +338,6 @@ function useShield(x, y) {
 
 // ---------------------------------------------------------------- update
 function update(rdt) {
-  if (G.stop > 0) { G.stop -= rdt; rdt *= 0.08; }   // the freeze-frame after a big skip
   const dt = rdt * (G.slowT > 0 ? 0.45 : 1);
   G.comboPop = Math.max(0, G.comboPop - rdt * 3);
   if (G.banner && (G.banner.t += rdt) > 1.5) G.banner = null;
@@ -466,9 +465,9 @@ function land(p, dx, dy, d) {
       if (tier !== wasTier && tier[1]) G.banner = { text: tier[1] + '!', sub: `x${G.mult} combo`, col: hot, t: 0 };
     }
     if (skipped) {
-      // a big moment: freeze a beat, flash, and mark every planet you flew past
+      // a big moment: flash, shake, and mark every planet you flew past (no freeze: the flight keeps its flow)
       G.banner = { text: SKIP_NAMES[Math.min(skipped, 5)], sub: `+${gain}`, col: '#7dffb2', t: 0, big: true };
-      G.stop = 0.09 + 0.05 * Math.min(skipped, 3); G.flash = Math.max(G.flash, 0.35 + 0.15 * skipped); G.shake = Math.max(G.shake, 3 + skipped * 2);
+      G.flash = Math.max(G.flash, 0.35 + 0.15 * skipped); G.shake = Math.max(G.shake, 3 + skipped * 2);
       burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166', hot], 26 + skipped * 10, 200, 2.6);
       for (const q of G.planets) if (q.id < p.id && q.id > G.maxIdPrev) { G.fx.push({ star: true, x: q.x, y: q.y, t: 0, life: 0.9, col: '#ffd166' }); burst(q.x, q.y, ['#ffd166', '#fff'], 8, 90, 1.8); }
     }
@@ -848,67 +847,122 @@ function hud(dt) {
     placeShop(H * 0.82 - 88, 1);
   }
   if (state === 'intro' && G.introT > 0.25 && G.introT < LIFT_END) { ctx.globalAlpha = 0.5; txt('tap to skip', W / 2, H - 30 - safeBottom(), 12, '#c9d2e6', 600); ctx.globalAlpha = 1; }
+  let adRect = null;
   if (state === 'dead' && deadT > 0.4) {
     const k = Math.min(1, (deadT - 0.4) / 0.3), ease = 1 - Math.pow(1 - k, 3);
-    ctx.fillStyle = `rgba(3,5,10,${0.62 * ease})`; ctx.fillRect(0, 0, W, H);
-    const rank = [...RANKS].reverse().find((r) => G.score >= r[0]), nextRank = RANKS[RANKS.indexOf(rank) + 1];
-    const pw = Math.min(340, W - 32), ph = 352, px = W / 2 - pw / 2, py = Math.max(top + 4, H * 0.1) + (1 - ease) * 40;
-    // a glow in the rank's colour behind the card
-    const gl = ctx.createRadialGradient(W / 2, py + 120, 10, W / 2, py + 120, pw * 0.9);
-    gl.addColorStop(0, hexA(rank[2], 0.22 * ease)); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(0, py - 100, W, ph + 200);
+    ctx.fillStyle = `rgba(3,5,10,${0.68 * ease})`; ctx.fillRect(0, 0, W, H);
+    const rank = [...RANKS].reverse().find((r) => G.score >= r[0]);
+    // the TV up top: the ad plays on its screen (AdMob's 320x100 banner)
+    const sw = Math.min(320, W - 40), sh = 100, tvW = sw + 24, tvH = sh + 46, tvBase = safeTop() + 50;
+    const tk = clamp((deadT - 0.45) / 0.55, 0, 1), drop = tk < 1 ? 1 + 2.2 * Math.pow(tk - 1, 3) + 1.2 * Math.pow(tk - 1, 2) : 1;
+    const tvX = W / 2 - tvW / 2, tvY = tvBase - (1 - drop) * (tvBase + tvH + 40);
+    const scr = { x: tvX + 12, y: tvY + 12, w: sw, h: sh };
+    drawTV(tvX, tvY, tvW, tvH, scr, now, tk);
+    if (tk >= 1 && !menu) adRect = scr;
+    // the results card
+    const pw = Math.min(340, W - 32), ph = 238, px = W / 2 - pw / 2, py = tvBase + tvH + 20 + (1 - ease) * 30;
     ctx.globalAlpha = ease; panel(px, py, pw, ph, 22);
-    ctx.strokeStyle = hexA(rank[2], 0.5); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 22) : ctx.rect(px, py, pw, ph); ctx.stroke();
-    txt(G.why.toUpperCase(), W / 2, py + 30, 14, '#ff8a6a', 800);
+    txt(G.why.toUpperCase(), W / 2, py + 30, 12, '#ff8a6a', 800);
     // the score counts up
     const ck = clamp((deadT - 0.6) / 1.1, 0, 1), shown = Math.round(G.score * (1 - Math.pow(1 - ck, 3)));
     if (ck < 1 && ck > 0 && Math.floor(shown / 3) !== Math.floor((G.lastShown || 0) / 3)) Arcade.tone(600 + shown % 12 * 40, 0.03, 'square', 0.03);
     G.lastShown = shown;
     const sp = ck >= 1 ? 1 + 0.1 * Math.max(0, 1 - (deadT - 1.7) * 4) : 1;
-    ctx.save(); ctx.translate(W / 2, py + 92); ctx.scale(sp, sp); txt(shown, 0, 0, 62, '#fff'); ctx.restore();
-    // rank medal
-    const my = py + 130;
+    ctx.save(); ctx.translate(W / 2, py + 86); ctx.scale(sp, sp); txt(shown, 0, 0, 60, '#fff'); ctx.restore();
+    // rank pill
     if (deadT > 1.7) {
-      const mk = clamp((deadT - 1.7) / 0.35, 0, 1), ms = 0.4 + 0.6 * (1 - Math.pow(1 - mk, 3));
-      ctx.save(); ctx.globalAlpha = ease * mk; ctx.translate(W / 2 - 74, my + 6); ctx.scale(ms, ms);
-      ctx.fillStyle = '#c8405a'; ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-11, 22); ctx.lineTo(-4, 18); ctx.lineTo(0, 24); ctx.lineTo(2, 8); ctx.fill();
-      ctx.fillStyle = '#3d7fe0'; ctx.beginPath(); ctx.moveTo(8, 6); ctx.lineTo(11, 22); ctx.lineTo(4, 18); ctx.lineTo(0, 24); ctx.lineTo(-2, 8); ctx.fill();
-      ctx.shadowColor = rank[2]; ctx.shadowBlur = 14; ctx.fillStyle = rank[2]; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
-      ctx.restore(); ctx.globalAlpha = ease * mk;
-      txt(rank[1].toUpperCase(), W / 2 + 14, my + 12, 20, rank[2], 800);
-      ctx.globalAlpha = ease;
+      const mk = clamp((deadT - 1.7) / 0.3, 0, 1), ms = 0.7 + 0.3 * (1 - Math.pow(1 - mk, 3));
+      ctx.save(); ctx.globalAlpha = ease * mk; ctx.translate(W / 2, py + 116); ctx.scale(ms, ms);
+      ctx.font = '800 13px "Exo 2", Inter, sans-serif'; const lw = ctx.measureText(rank[1].toUpperCase()).width + 44;
+      ctx.fillStyle = hexA(rank[2], 0.13); ctx.strokeStyle = hexA(rank[2], 0.55); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-lw / 2, -13, lw, 26, 13) : ctx.rect(-lw / 2, -13, lw, 26); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = rank[2]; ctx.shadowBlur = 8; ctx.fillStyle = rank[2]; ctx.beginPath(); ctx.arc(-lw / 2 + 15, 0, 6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 1.6 : 3.8; ctx.lineTo(-lw / 2 + 15 + Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+      txt(rank[1].toUpperCase(), 10, 5, 13, rank[2], 800);
+      ctx.restore(); ctx.globalAlpha = ease;
     }
-    // three stat tiles
-    const tiles = [['PLANETS', G.maxId, '#c9d2e6'], ['TOP COMBO', 'x' + G.bestMult, tierOf(G.bestMult)[2]], ['BIGGEST SKIP', G.bestSkip || '-', '#7dffb2']];
-    const tw = (pw - 48) / 3;
-    tiles.forEach(([lab, val, col], i) => {
-      const tx = px + 16 + i * (tw + 8), ty = py + 162, tk = clamp((deadT - 0.9 - i * 0.12) / 0.3, 0, 1);
-      ctx.globalAlpha = ease * tk;
-      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx, ty + (1 - tk) * 10, tw, 58, 12) : ctx.rect(tx, ty, tw, 58); ctx.fill();
-      txt(lab, tx + tw / 2, ty + 20 + (1 - tk) * 10, 10, '#8d97b3', 800);
-      txt(String(val), tx + tw / 2, ty + 46 + (1 - tk) * 10, 20, col, 800);
+    // one row of stats with thin dividers
+    const stats = [['PLANETS', G.maxId, '#e6ecf8'], ['TOP COMBO', 'x' + G.bestMult, tierOf(G.bestMult)[2]], ['BIGGEST SKIP', G.bestSkip || '-', '#7dffb2']];
+    const cw = (pw - 24) / 3, sy = py + 146;
+    stats.forEach(([lab, val, col], i) => {
+      const cx = px + 12 + cw * (i + 0.5), sk = clamp((deadT - 0.9 - i * 0.1) / 0.3, 0, 1);
+      ctx.globalAlpha = ease * sk;
+      txt(String(val), cx, sy + 22 + (1 - sk) * 8, 22, col, 800);
+      txt(lab, cx, sy + 42 + (1 - sk) * 8, 10, '#7f89a6', 800);
+      if (i) { ctx.globalAlpha = ease * sk * 0.12; ctx.fillStyle = '#fff'; ctx.fillRect(px + 12 + cw * i, sy + 4, 1, 40); }
     });
     ctx.globalAlpha = ease;
-    // how close you came to your best (or the next rank)
-    const barY = py + 246, bw = pw - 48, bx2 = px + 24;
+    // footer: crystals earned, and your best
+    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(px + 20, py + ph - 46, pw - 40, 1);
+    const fy = py + ph - 19;
+    crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
     if (G.newBest) {
-      ctx.save(); ctx.translate(W / 2, barY + 8); const nb = 1 + 0.06 * Math.sin(now * 8); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 16; txt('★ NEW BEST ★', 0, 0, 22, '#ffd166'); ctx.restore();
-      if (!G.confetti && deadT > 1.75) { G.confetti = true; for (let i = 0; i < 70; i++) G.hudFx.push({ x: W / 2 + rand(-40, 40), y: py + 92, vx: rand(-220, 220), vy: rand(-380, -120), t: 0, life: rand(1.2, 2.2), col: ['#ffd166', '#ff6ad5', '#7dfcff', '#7dffb2', '#ff8a3d'][i % 5], s: rand(2.5, 4.5), g: 1 }); Arcade.buzz('win'); Arcade.tone(784, 0.1, 'triangle', 0.12); Arcade.tone(1047, 0.1, 'triangle', 0.12, 0, 0.1); Arcade.tone(1568, 0.25, 'triangle', 0.12, 0, 0.2); }
-    } else {
-      const goal = best, fk = goal ? clamp(G.score / goal, 0, 1) * clamp((deadT - 1) / 0.8, 0, 1) : 0;
-      ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(bx2, barY, bw, 6);
-      ctx.fillStyle = rank[2]; ctx.fillRect(bx2, barY, bw * fk, 6);
-      txt(`${Math.max(0, goal - G.score + 1)} more to beat your best (${goal})`, W / 2, barY + 24, 12, '#8d97b3', 700);
-    }
-    if (nextRank && !G.newBest) txt(`${nextRank[0] - G.score} to reach ${nextRank[1]}`, W / 2, barY + 42, 11, hexA(nextRank[2], 0.8), 700);
-    crystal(ctx, W / 2 - 66, py + ph - 26, 8, 0);
-    txt(`+${G.crystals}  ·  ${wallet} in the bank`, W / 2 + 6, py + ph - 20, 14, '#e6ecf8', 700);
+      const nb = 1 + 0.05 * Math.sin(now * 8);
+      ctx.save(); ctx.translate(px + pw - 26, fy - 5); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12; txt('★ NEW BEST', 0, 5, 15, '#ffd166', 800, 'right'); ctx.restore();
+      if (!G.confetti && deadT > 1.75) { G.confetti = true; for (let i = 0; i < 70; i++) G.hudFx.push({ x: W / 2 + rand(-40, 40), y: py + 86, vx: rand(-220, 220), vy: rand(-380, -120), t: 0, life: rand(1.2, 2.2), col: ['#ffd166', '#ff6ad5', '#7dfcff', '#7dffb2', '#ff8a3d'][i % 5], s: rand(2.5, 4.5), g: 1 }); Arcade.buzz('win'); Arcade.tone(784, 0.1, 'triangle', 0.12); Arcade.tone(1047, 0.1, 'triangle', 0.12, 0, 0.1); Arcade.tone(1568, 0.25, 'triangle', 0.12, 0, 0.2); }
+    } else txt(`BEST ${best}`, px + pw - 26, fy, 13, '#8d97b3', 800, 'right');
     ctx.globalAlpha = 1;
     for (const f of G.hudFx) { if (!f.g) continue; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 520 * dt; f.vx *= 1 - dt; const q = f.t / f.life; ctx.globalAlpha = 1 - q; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 8 + f.s); ctx.fillRect(-f.s, -f.s * 0.5, f.s * 2, f.s); ctx.restore(); }
     ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.g && f.t < f.life);
-    placeShop(py + ph + 16, ease);
+    placeShop(py + ph + 18, ease);
     if (deadT > 0.7) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4); txt('TAP TO FLY AGAIN', W / 2, py + ph + 112, 19, '#fff'); ctx.globalAlpha = 1; }
   }
+  if (window.Ads) { if (adRect) Ads.show(adRect); else Ads.hide(); }
+}
+// A little retro TV: antennas, a glowing bezel, knobs and a status strip. The ad sits over its screen.
+const noiseFrames = [0, 1, 2].map(() => {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 50;
+  const g = c.getContext('2d'), im = g.createImageData(160, 50);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 200 | 0; im.data[i] = v * 0.85; im.data[i + 1] = v * 0.95; im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+});
+function drawTV(x, y, w, h, scr, now, tk) {
+  const glow = '#7dfcff', mode = window.Ads ? Ads.mode : 'house', on = mode === 'ad' || mode === 'house';
+  ctx.save();
+  // antennas
+  ctx.strokeStyle = '#8b93b0'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  const ax = x + w / 2, wob = Math.sin(now * 2.2) * 0.04 + (1 - tk) * Math.sin(now * 30) * 0.12;
+  for (const s of [-1, 1]) {
+    const a = -Math.PI / 2 + s * (0.62 + wob * s), tx = ax + Math.cos(a) * 44, ty = y + 2 + Math.sin(a) * 44;
+    ctx.beginPath(); ctx.moveTo(ax, y + 2); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = s < 0 ? '#ff6ad5' : glow; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  ctx.fillStyle = '#2a3150'; ctx.beginPath(); ctx.ellipse(ax, y + 1, 14, 7, 0, Math.PI, 0); ctx.fill();
+  // feet
+  ctx.fillStyle = '#1c2238';
+  for (const fx of [x + 30, x + w - 46]) { ctx.beginPath(); ctx.moveTo(fx, y + h - 2); ctx.lineTo(fx + 16, y + h - 2); ctx.lineTo(fx + 12, y + h + 7); ctx.lineTo(fx + 4, y + h + 7); ctx.fill(); }
+  // body
+  const body = ctx.createLinearGradient(0, y, 0, y + h);
+  body.addColorStop(0, '#2b3355'); body.addColorStop(1, '#151a2e');
+  ctx.shadowColor = hexA(glow, 0.45); ctx.shadowBlur = 22;
+  ctx.fillStyle = body; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 16) : ctx.rect(x, y, w, h); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = hexA(glow, 0.55); ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 13) : ctx.rect(x + 4, y + 4, w - 8, h - 8); ctx.stroke();
+  // the screen: static while it tunes in (the ad covers it once it loads)
+  ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(scr.x, scr.y, scr.w, scr.h, 6) : ctx.rect(scr.x, scr.y, scr.w, scr.h); ctx.clip();
+  ctx.fillStyle = '#05070d'; ctx.fillRect(scr.x, scr.y, scr.w, scr.h);
+  if (!on) {
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.55;
+    ctx.drawImage(noiseFrames[Math.floor(now * 20) % 3], scr.x, scr.y, scr.w, scr.h); ctx.globalAlpha = 1;
+    const by = scr.y + ((now * 60) % (scr.h + 30)) - 15; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(scr.x, by, scr.w, 14);
+    if (tk >= 1) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); txt('TUNING IN', scr.x + scr.w / 2, scr.y + scr.h / 2 + 5, 13, '#d8fbff', 800); ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(scr.x - 1, scr.y - 1, scr.w + 2, scr.h + 2, 7) : ctx.rect(scr.x - 1, scr.y - 1, scr.w + 2, scr.h + 2); ctx.stroke();
+  // the strip under the screen: brand, an on-air light, what's showing, and two knobs
+  const sy = scr.y + scr.h + 17;
+  txt('ORBIT·TV', x + 16, sy + 4, 10, '#8b93b0', 800, 'left');
+  const led = on ? '#7dffb2' : (Math.sin(now * 10) > 0 ? '#ff4a6a' : '#5a2030');
+  ctx.fillStyle = led; ctx.shadowColor = led; ctx.shadowBlur = on ? 8 : 4; ctx.beginPath(); ctx.arc(x + 80, sy, 3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  txt(mode === 'ad' ? 'SPONSORED' : mode === 'house' ? 'MORE GAMES' : 'NO SIGNAL', x + 90, sy + 4, 9, '#6a7392', 800, 'left');
+  for (const [i, kx] of [[0, x + w - 44], [1, x + w - 22]]) {
+    ctx.fillStyle = '#0d1120'; ctx.beginPath(); ctx.arc(kx, sy, 7, 0, 7); ctx.fill();
+    ctx.strokeStyle = hexA(glow, 0.4); ctx.lineWidth = 1; ctx.stroke();
+    const ka = (i ? 0.8 : -0.6) + (on ? 0 : Math.sin(now * 3 + i) * 1.2);
+    ctx.strokeStyle = '#c9d2e6'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(kx, sy); ctx.lineTo(kx + Math.cos(ka - Math.PI / 2) * 5, sy + Math.sin(ka - Math.PI / 2) * 5); ctx.stroke();
+  }
+  ctx.restore();
 }
 const satEl = document.createElement('div');
 satEl.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden';

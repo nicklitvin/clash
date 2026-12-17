@@ -1,10 +1,16 @@
 import SwiftUI
+import GoogleMobileAds
 
 /// Clash for iOS: a native shell around the web game.
 /// The game itself (index.html, style.css, game.js, fonts) is copied into the app bundle at build time
 /// and runs offline inside a WKWebView.
 @main
 struct ClashApp: App {
+    init() {
+        // Ads only show in a small slot on Orbit Hop's game-over screen (see AdSlot in GameView.swift).
+        MobileAds.shared.start(completionHandler: nil)
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
