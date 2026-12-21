@@ -180,8 +180,12 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.25.0';
+const GAME_VERSION = '0.26.0';
 const PATCH_NOTES = [
+  { v: '0.26.0', date: 'Dec 21, 2026', notes: [
+    'New game: Muster. You are a sheepdog. Drag anywhere on the screen to steer your dog, tap to bark, and drive the whole flock through the gate of the pen before the clock runs out.',
+    'Every sheep you pen adds time, quick pens build a combo, and each cleared field brings more sheep, a narrower gate, stubborn black sheep and wolves you can bark away.',
+  ] },
   { v: '0.25.0', date: 'Dec 17, 2026', notes: [
     'Orbit Hop: no more freeze-frame on a big skip. A hot streak keeps flowing; the banner, flash and shake are still there.',
     'Orbit Hop: a cleaner game-over screen: your score, a rank badge, one row of stats, and crystals and best along the bottom.',

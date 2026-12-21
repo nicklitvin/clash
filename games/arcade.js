@@ -12,6 +12,8 @@
       svg: '<circle cx="16" cy="16" r="6" fill="currentColor"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-25 16 16)"/>' },
     { id: 'wander', name: 'Wanderblade', sub: 'One thumb RPG: your knight fights, you cast', url: url('wander.html'), col: '#e8b65a',
       svg: '<path d="M24 4l4 0 0 4-12 12-4-4z" fill="currentColor"/><path d="M9 17l6 6-2.5 2.5-6-6z" fill="currentColor"/><path d="M8.5 22.5l1 1-4 4-1-1z" fill="currentColor"/>' },
+    { id: 'muster', name: 'Muster', sub: 'Herding: steer your sheepdog, pen the flock', url: url('muster.html'), col: '#8ef07a',
+      svg: '<ellipse cx="14" cy="17" rx="9" ry="7" fill="currentColor"/><circle cx="9" cy="12" r="4" fill="currentColor"/><circle cx="16" cy="11" r="4" fill="currentColor"/><circle cx="20" cy="15" r="4" fill="currentColor"/><ellipse cx="25" cy="17" rx="4" ry="3.2" fill="currentColor"/><path d="M10 23v4M18 23v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
   ];
 
   const KEY = 'clash-settings-v1';
