@@ -110,26 +110,102 @@
     return api;
   }
 
+  // ---- analytics: events are saved on the device first and sent in batches when there is a connection ----
+  // They go to PostHog (posthog.com). Paste your project API key below (it starts with "phc_"; it is public,
+  // not a secret). Until a key is set, events just wait in the queue. Offline, or if sending fails, nothing
+  // breaks: the queue keeps the newest events and tries again later.
+  const TRACK = { host: 'https://us.i.posthog.com', key: '' };
+  const QKEY = 'arcade-events', QMAX = 400;
+  const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); });
+  let uid = 'anon';
+  try { uid = localStorage.getItem('arcade-uid') || ''; if (!uid) { uid = uuid(); localStorage.setItem('arcade-uid', uid); } } catch (e) { uid = 'anon'; }
+  const platform = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store ? 'ios' : 'web';
+  const readQ = () => { try { const q = JSON.parse(localStorage.getItem(QKEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; } };
+  const writeQ = (q) => { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-QMAX))); } catch (e) { /* ignore */ } };
+  let flushTimer = null, sending = false;
+  function track(event, props) {
+    try {
+      const q = readQ();
+      q.push({ event, uuid: uuid(), timestamp: new Date().toISOString(),
+        properties: Object.assign({ distinct_id: uid, game: current, platform, $lib: 'clash-arcade' }, props || {}) });
+      writeQ(q);
+      clearTimeout(flushTimer); flushTimer = setTimeout(flush, 2000);
+    } catch (e) { /* never let analytics break a game */ }
+  }
+  function flush() {
+    try {
+      if (sending || !TRACK.key || navigator.onLine === false || typeof fetch !== 'function') return;
+      const batch = readQ().slice(0, 50);
+      if (!batch.length) return;
+      sending = true;
+      const body = JSON.stringify({ api_key: TRACK.key, batch }), url = TRACK.host + '/batch/', keepalive = body.length < 60000;
+      const done = () => {
+        const sent = new Set(batch.map((e) => e.uuid)), rest = readQ().filter((e) => !sent.has(e.uuid));
+        writeQ(rest); sending = false;
+        if (rest.length) setTimeout(flush, 1000);
+      };
+      const fail = () => { sending = false; };
+      // the normal request first; if the browser refuses it (some app web views), a plain no-cors post.
+      // Each event has a uuid, so PostHog drops any duplicates.
+      fetch(url, { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body })
+        .then((r) => { if (r.ok) done(); else fail(); })
+        .catch(() => {
+          if (navigator.onLine === false) { fail(); return; }
+          fetch(url, { method: 'POST', mode: 'no-cors', keepalive, headers: { 'Content-Type': 'text/plain' }, body }).then(done, fail);
+        });
+    } catch (e) { sending = false; }
+  }
+  window.addEventListener('online', () => setTimeout(flush, 500));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  setTimeout(flush, 3000);
+
+  // ---- toasts: small cards that slide in at the top and never block a tap (achievements use them) ----
+  let toastBox = null; const toastQ = [];
+  function toast(html, col = '#ffd166') {
+    toastQ.push({ html, col });
+    if (toastQ.length === 1) nextToast();
+  }
+  function nextToast() {
+    if (!toastQ.length) return;
+    if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'arc-toasts'; document.body.appendChild(toastBox); }
+    const t = toastQ[0], el = document.createElement('div');
+    el.className = 'arc-toast'; el.style.setProperty('--c', t.col); el.innerHTML = t.html;
+    toastBox.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(() => { el.classList.remove('in'); setTimeout(() => { el.remove(); toastQ.shift(); nextToast(); }, 300); }, 2600);
+  }
+
   function go(id) {
     const g = GAMES.find((x) => x.id === id);
     if (!g) return;
     try { localStorage.setItem('arcade-last', id); } catch (e) { /* ignore */ }
     location.href = g.url;
   }
-  function enter(id) { current = id; try { localStorage.setItem('arcade-last', id); } catch (e) { /* ignore */ } }
+  function enter(id) { current = id; try { localStorage.setItem('arcade-last', id); } catch (e) { /* ignore */ } track('game_open'); }
   let current = null;
 
-  // The menu every game opens: switch game, plus the shared settings. `extra` adds the game's own rows.
+  const ICON = {
+    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    haptics: '<rect x="8" y="3.5" width="8" height="17" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8v8M19.5 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    lefty: '<path d="M9 21v-6.5L6.2 11a1.6 1.6 0 0 1 2.4-2.1L10 10.5V4.8a1.4 1.4 0 0 1 2.8 0V10l.1-1.2a1.4 1.4 0 0 1 2.8.2v1.4a1.4 1.4 0 0 1 2.7.4V15c0 3-1.8 6-4.4 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    vol: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>',
+  };
+  const ico = (k) => `<span class="arc-ico"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
+  // The menu every game opens: switch game, the game's own rows (`extra`), and the shared settings.
   function menu(extra = '', wire) {
-    const tog = (k, label) => `<button class="arc-row" data-set="${k}"><b>${label}</b><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
-    const s = sheet('GAMES', `
-      <div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
-        <svg viewBox="0 0 32 32" width="34" height="34">${g.svg}</svg>
-        <span class="arc-gt"><b>${g.name}</b><span>${g.id === current ? 'Playing now' : g.sub}</span></span></button>`).join('')}</div>
-      ${extra}
+    const here = GAMES.find((g) => g.id === current);
+    const tog = (k, label, sub) => `<button class="arc-row" data-set="${k}">${ico(k)}<span class="arc-rt"><b>${label}</b>${sub ? `<i>${sub}</i>` : ''}</span><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
+    const s = sheet('MENU', `
+      ${extra ? `<div class="arc-label">${here ? here.name.toUpperCase() : 'THIS GAME'}</div>${extra}` : ''}
+      <div class="arc-label">SETTINGS</div>
       <div class="arc-group">${tog('sound', 'Sound')}
-        <div class="arc-row${settings.sound ? '' : ' off'}" id="arcVolRow"><b>Volume</b><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"></div>
-        ${tog('haptics', 'Vibration')}${tog('lefty', 'Left-hand mode')}</div>`, { cls: 'arc-menu' });
+        <div class="arc-row arc-vol${settings.sound ? '' : ' off'}" id="arcVolRow">${ico('vol')}<span class="arc-rt"><b>Volume</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
+        ${tog('haptics', 'Vibration')}${tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
+      <div class="arc-label">GAMES</div>
+      <div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
+        <span class="arc-gi"><svg viewBox="0 0 32 32" width="30" height="30">${g.svg}</svg></span>
+        <span class="arc-gt"><b>${g.name}</b><span>${g.sub}</span></span>${g.id === current ? '<em class="arc-now">PLAYING</em>' : '<em class="arc-go">›</em>'}</button>`).join('')}</div>`, { cls: 'arc-menu' });
     s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { buzz('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
     s.el.querySelectorAll('[data-set]').forEach((b) => {
       b.onclick = () => {
@@ -139,8 +215,10 @@
         if (window.onArcadeSettings) window.onArcadeSettings(k);
       };
     });
-    const vol = s.el.querySelector('#arcVol');
-    vol.oninput = () => { settings.volume = vol.value / 100; applySettings(); };
+    const vol = s.el.querySelector('#arcVol'), volN = s.el.querySelector('#arcVolN');
+    const paintVol = () => vol.style.setProperty('--v', vol.value + '%');
+    paintVol();
+    vol.oninput = () => { settings.volume = vol.value / 100; volN.textContent = vol.value; paintVol(); applySettings(); };
     vol.onchange = () => { saveSettings(); tone(660, 0.05); };
     if (wire) wire(s);
     return s;
@@ -164,5 +242,5 @@
 
   document.addEventListener('DOMContentLoaded', applySettings);
   if (document.body) applySettings();
-  window.Arcade = { GAMES, settings, saveSettings, applySettings, tone, noise, buzz, sheet, menu, games, go, enter, best, unlock, get openSheet() { return open; } };
+  window.Arcade = { GAMES, settings, saveSettings, applySettings, tone, noise, buzz, sheet, menu, games, go, enter, best, unlock, track, flush, toast, get openSheet() { return open; } };
 })();

@@ -91,6 +91,26 @@ game, is never full screen, and goes away as soon as you fly again or open a men
   personalised with the IDFA. For users in the EEA and UK, Google requires a consent message:
   set one up under **Privacy & messaging** in AdMob.
 
+## Analytics (PostHog)
+
+`games/arcade.js` records game events with `Arcade.track()`. Events are saved on the device first and
+sent in batches when there is a connection, so playing offline never breaks anything: the newest 400
+events wait and go out later. Each event has an ID, so nothing is counted twice.
+
+To start receiving them, create a free project at posthog.com and paste its project API key
+(`phc_...`, public, not a secret) into `TRACK.key` in `games/arcade.js`. Until then, events only wait on the device.
+
+Every event carries an anonymous random player ID, the game and the platform (`ios` or `web`). Events:
+
+- `game_open`: a game was opened
+- `orbit_run_end`: score, planets, top_combo, biggest_skip, cause (what killed you), seconds, crystals,
+  scoop_bonus, achievement_crystals, new_best, skills (every skill's level), items_used, paint
+- `orbit_skill_buy` (skill, level, cost), `orbit_skill_reset` (refunded, fee), `orbit_paint_buy` (paint, cost)
+- `orbit_achievement` (id, reward), `orbit_shop_open`, `orbit_achievements_open`
+
+In App Store Connect, the app's privacy details should list **Usage Data: Product Interaction** and
+**Identifiers: Device ID**, used for analytics and not linked to the user or used for tracking.
+
 ## Files
 
 ```

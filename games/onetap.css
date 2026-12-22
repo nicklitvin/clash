@@ -58,3 +58,118 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .sh-paint b { font: 700 13.5px "Exo 2", sans-serif; }
 .sh-paint span { font-size: 12px; color: #9aa4bf; }
 .sh-paint.on { border-color: #6fe3ff; }
+
+/* Orbit Hop: Skills and Achievements buttons on the title and game-over screens */
+.dock { position: fixed; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 10px; }
+.dock-btn { height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 18px; border-radius: 16px; font: 800 18px "Exo 2", sans-serif; color: #fff;
+  background: rgba(10,18,32,.92); border: 1.5px solid rgba(255,255,255,.16); transition: transform .08s; }
+.dock-btn:active { transform: scale(.95); }
+.dock-btn span { font: 800 15px "Exo 2", sans-serif; letter-spacing: .05em; text-transform: uppercase; margin-right: 2px; }
+.dock-btn.skills { padding: 0 20px 0 18px; border-color: rgba(111,227,255,.55); box-shadow: 0 0 18px rgba(111,227,255,.16); }
+.dock-btn.skills span { order: -1; }
+.dock-btn.skills.glow { animation: shopGlow 1.6s ease-in-out infinite; }
+.dock-btn.ach { border-color: rgba(255,209,102,.45); font-size: 16px; }
+.dock-btn.ach b { color: #ffe3a1; }
+
+/* skill tree sheet */
+.skills .arc-body, .ach .arc-body { padding-bottom: 0; }
+.sk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 14px; }
+.sk-wallet { display: flex; align-items: baseline; gap: 6px; }
+.sk-wallet i.cr { width: 13px; height: 19px; align-self: center; filter: drop-shadow(0 0 6px #6fe3ff); }
+.sk-wallet b { font: 800 26px "Exo 2", sans-serif; color: #fff; }
+.sk-wallet span { font-size: 12.5px; color: #8d97b3; }
+.sk-tabs { display: flex; padding: 3px; border-radius: 12px; background: #0c1122; border: 1px solid rgba(255,255,255,.07); }
+.sk-tabs button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; font: 700 13.5px "Exo 2", sans-serif; color: #8d97b3; }
+.sk-tabs button.on { background: #1c2a44; color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.06) inset; }
+.sk-tree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 6px 14px; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(111,227,255,.07), transparent 70%), #0b1020; border: 1px solid rgba(255,255,255,.06); }
+.sk-col { display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; }
+.sk-bh { font: 800 11px "Exo 2", sans-serif; letter-spacing: .14em; color: var(--c); padding: 3px 9px; border-radius: 8px; background: color-mix(in srgb, var(--c) 12%, transparent); margin-bottom: -4px; }
+.sk-node { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #eef1ff; }
+.sk-node + .sk-node::before, .sk-bh + .sk-node::before { content: ""; position: absolute; top: -16px; left: 50%; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: rgba(255,255,255,.1); }
+.sk-bh + .sk-node::before { display: none; }
+.sk-node.lit::before { background: var(--c); box-shadow: 0 0 8px var(--c); }
+.sk-ic { width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 10%, #0d1222);
+  border: 2px solid color-mix(in srgb, var(--c) 35%, transparent); transition: transform .12s, box-shadow .2s; }
+.sk-ic svg { width: 28px; height: 28px; }
+.sk-node.owned .sk-ic { background: color-mix(in srgb, var(--c) 24%, #0d1222); border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 40%, transparent); }
+.sk-node.max .sk-ic { background: var(--c); color: #0a0e18; }
+.sk-node.locked .sk-ic { color: #4a5270; background: #0d1120; border-color: rgba(255,255,255,.06); }
+.sk-node.sel .sk-ic { outline: 2.5px solid #fff; outline-offset: 3px; }
+.sk-node:active .sk-ic { transform: scale(.92); }
+.sk-node.pop .sk-ic { animation: skPop .45s ease-out; }
+@keyframes skPop { 0% { transform: scale(1); } 35% { transform: scale(1.22); box-shadow: 0 0 30px var(--c); } 100% { transform: scale(1); } }
+.sk-pips { display: flex; gap: 3px; height: 6px; margin-top: 2px; }
+.sk-pips i { width: 9px; height: 5px; border-radius: 2px; background: rgba(255,255,255,.13); }
+.sk-pips i.on { background: var(--c); box-shadow: 0 0 5px var(--c); }
+.sk-node b { font: 700 11.5px/1.15 "Exo 2", sans-serif; text-align: center; max-width: 100%; }
+.sk-node em { font: 800 11px "Exo 2", sans-serif; font-style: normal; color: #8ff0ff; }
+.sk-node em i.cr { width: 7px; height: 10px; margin-right: 3px; }
+.sk-node.short em { color: #5f6a88; } .sk-node.short em i.cr { background: #4c5670; }
+.sk-node.locked b, .sk-node.locked em { color: #4f5775; } .sk-node.locked em i.cr { background: #3a4260; }
+.sk-node.max em { color: var(--c); letter-spacing: .08em; }
+.sk-node.afford .sk-ic { animation: skReady 2s ease-in-out infinite; }
+@keyframes skReady { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); } }
+.sk-reset { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 11px 12px; border-radius: 14px; background: #10162a; border: 1px solid rgba(255,255,255,.06); }
+.sk-reset div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.sk-reset b { font: 700 14px "Exo 2", sans-serif; }
+.sk-reset span { font-size: 12px; color: #8d97b3; line-height: 1.35; }
+.sk-reset span i.cr { width: 7px; height: 10px; margin: 0 2px 0 1px; }
+.sk-rbtn { flex: none; height: 36px; padding: 0 14px; border-radius: 10px; border: 1.5px solid rgba(255,106,120,.5); background: rgba(255,80,100,.1); color: #ff8a96; font: 800 13px "Exo 2", sans-serif; letter-spacing: .06em; }
+.sk-rbtn.armed { background: #ff5a6e; color: #fff; border-color: #ff5a6e; }
+.sk-rbtn.no { opacity: .35; }
+.sk-dock { position: sticky; bottom: 0; margin: 12px -14px 0; padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(rgba(12,12,28,0), rgba(12,12,28,.97) 14px); }
+.skills .arc-sheet { padding-bottom: 0; }
+.sk-detail { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #111a30; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: 0 -6px 24px rgba(0,0,0,.35), 0 0 18px color-mix(in srgb, var(--c) 14%, transparent); }
+.sk-ic.big { flex: none; width: 50px; height: 50px; border-radius: 15px; }
+.sk-dt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sk-dt b { font: 800 15.5px "Exo 2", sans-serif; }
+.sk-dt b em { font-style: normal; color: var(--c); margin-left: 4px; font-size: 13px; }
+.sk-dt span { font-size: 12px; line-height: 1.3; color: #9aa4bf; }
+.sk-dt .sk-now { color: #d6dcef; }
+.sk-dt .sk-next { color: var(--c); font-weight: 600; }
+.sk-buy { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 78px; height: 52px; padding: 0 10px; border-radius: 13px; border: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, #fff), var(--c)); color: #07101c; box-shadow: 0 0 16px color-mix(in srgb, var(--c) 45%, transparent); }
+.sk-buy span { font: 800 10.5px "Exo 2", sans-serif; letter-spacing: .1em; }
+.sk-buy b { font: 800 17px "Exo 2", sans-serif; }
+.sk-buy b i.cr { background: #07101c; }
+.sk-buy.no { background: #1a2032; color: #5f6a88; box-shadow: none; }
+.sk-buy.no b i.cr { background: #4c5670; }
+.sk-buy:active { transform: scale(.95); }
+.sk-lock, .sk-maxed { flex: none; max-width: 96px; text-align: center; font: 700 12px/1.3 "Exo 2", sans-serif; color: #8d97b3; }
+.sk-lock b { color: #fff; }
+.sk-maxed { font-size: 14px; letter-spacing: .1em; color: var(--c); }
+.sh-paint { transition: transform .08s; }
+.sh-paint:active { transform: scale(.96); }
+.sh-paint.short span { color: #5f6a88; }
+.skills .sh-paints { padding-bottom: 20px; }
+
+/* achievements sheet */
+.ac-sum { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: radial-gradient(circle at 15% 50%, rgba(255,209,102,.16), transparent 60%), #10162a; border: 1px solid rgba(255,209,102,.2); }
+.ac-big { display: flex; align-items: center; gap: 8px; color: #ffd166; }
+.ac-big svg { width: 34px; height: 34px; filter: drop-shadow(0 0 8px rgba(255,209,102,.5)); }
+.ac-big b { font: 800 30px "Exo 2", sans-serif; color: #fff; }
+.ac-big b span { font-size: 16px; color: #8d97b3; }
+.ac-mid { flex: 1; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: #c9d2e6; }
+.ac-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.ac-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb13d, #ffd166); }
+.ac-bar.sm { height: 4px; margin-top: 5px; }
+.ac-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.ac-stats div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 4px; border-radius: 12px; background: #10162a; }
+.ac-stats b { font: 800 17px "Exo 2", sans-serif; color: #fff; }
+.ac-stats span { font: 700 9.5px "Exo 2", sans-serif; letter-spacing: .08em; color: #7f89a6; text-align: center; }
+.ac-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 7px; border-radius: 14px; background: #10162a; border: 1px solid rgba(255,255,255,.05); }
+.ac-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #5a6382; background: #0c1122; }
+.ac-ico svg { width: 22px; height: 22px; }
+.ac-row.done { background: linear-gradient(100deg, rgba(255,209,102,.1), #10162a 55%); border-color: rgba(255,209,102,.25); }
+.ac-row.done .ac-ico { color: #0a0e18; background: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,.45); }
+.ac-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ac-txt b { font: 700 14.5px "Exo 2", sans-serif; }
+.ac-txt span { font-size: 12px; color: #8d97b3; }
+.ac-txt em { font-style: normal; font: 700 10.5px "Exo 2", sans-serif; color: #7f89a6; margin-top: 2px; }
+.ac-rw { flex: none; font: 800 14px "Exo 2", sans-serif; color: #8ff0ff; }
+.ac-row.done .ac-rw { color: #ffd166; } .ac-row.done .ac-rw i.cr { background: #ffd166; }
+.ach .arc-body { padding-bottom: 20px; }
+.skills .arc-sheet, .ach .arc-sheet { max-height: 90vh; }

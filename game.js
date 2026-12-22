@@ -180,8 +180,15 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.26.0';
+const GAME_VERSION = '0.27.0';
 const PATCH_NOTES = [
+  { v: '0.27.0', date: 'Dec 22, 2026', notes: [
+    'Orbit Hop: the shop is now a skill tree. Spend crystals on Flight, Survival and Fortune skills. Power-ups are no longer bought one at a time: learn Afterburner, Shield, Oxygen tank, Time warp or Tractor beam and every run starts with them.',
+    'Orbit Hop: new skills. Crystal scoop now adds up to +100% crystals from every run, Skip bounty pays crystals for skipped planets, Treasure hunter puts more crystals in space, and Hot start begins every run on a combo.',
+    'Orbit Hop: changed your mind? Reset skills gets back every crystal you spent, minus a small fee. Your old upgrades carried over, and unused power-ups were refunded as crystals.',
+    'Orbit Hop: 26 achievements, each paying crystals, plus your lifetime stats. Tap the trophy button on the title or game-over screen.',
+    'A cleaner menu in every game, with icons, a better volume slider, and each game\'s own options at the top.',
+  ] },
   { v: '0.26.0', date: 'Dec 21, 2026', notes: [
     'New game: Muster. You are a sheepdog. Drag anywhere on the screen to steer your dog, tap to bark, and drive the whole flock through the gate of the pen before the clock runs out.',
     'Every sheep you pen adds time, quick pens build a combo, and each cleared field brings more sheep, a narrower gate, stubborn black sheep and wolves you can bark away.',
