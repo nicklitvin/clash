@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.32.0';
+const GAME_VERSION = '0.33.0';
 const PATCH_NOTES = [
+  { v: '0.33.0', date: 'Dec 22, 2026', notes: [
+    'Orbit Hop: achievements now wait for you to claim them. Finish one and the trophy button lights up; open it and tap Claim (or Claim all) to collect the crystals.',
+    'Orbit Hop: six new paint jobs (Arctic, Bubblegum, Toxic, Royal, Neon and Chrome), shown bigger in the Paint tab.',
+    'Orbit Hop: a cleaner skill tree with no glow and no "Start here" label, Reset shows its cost, and the game-over screen shows just your crystals.',
+  ] },
   { v: '0.32.0', date: 'Dec 22, 2026', notes: [
     'Sharper games on iPhone: when the app opened straight into a game, it could draw at a third of your screen\'s resolution. Every game now redraws at full sharpness once the screen is ready.',
     'Orbit Hop: skills are simpler. Hex cells show just an icon and a price, the card under the tree is shorter, and Reset is a small button by the count.',

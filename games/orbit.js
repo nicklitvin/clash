@@ -98,6 +98,8 @@ const upg = Object.fromEntries(SKILL_IDS.map((k) => [k, 0]));
 function recalc() { SKILL_IDS.forEach((k) => { upg[k] = 0; }); owned.forEach((id) => { upg[NODE[id].k]++; }); }
 const stats = store.json('orbit-stats', { runs: 0, bestPlanets: 0, bestMult: 0, bestSkip: 0, bestScore: 0, crystalsTotal: 0, skipsTotal: 0, shieldsSaved: 0, skillsBought: 0, nodes: 0, resets: 0, achGems: 0 });
 const achDone = store.json('orbit-ach', {});
+// finished achievements wait for you to claim their crystals; the ones from before claiming existed were already paid
+const achClaimed = store.get('orbit-claimed', '') ? store.json('orbit-claimed', {}) : Object.assign({}, achDone);
 // v0.27: the old shop's upgrades became skill levels, and unused power-ups were refunded
 const OLD_COST = { boost: [25, 60, 120], grav: [60, 140, 260], warp: [50, 120], magnet: [70, 150], o2: [40, 90, 160, 260], tank: [45, 110], shield: [60, 140], hull: [220], scoop: [30, 80, 150], bounty: [90, 200], luck: [100, 220], hot: [120, 260] };
 if (!store.get('orbit-skills-v1', '')) {
@@ -125,7 +127,7 @@ stats.bestScore = Math.max(stats.bestScore, Arcade.best('orbit'));
 let paints = (() => { try { return JSON.parse(store.get('orbit-paints', '["classic"]')); } catch (e) { return ['classic']; } })();
 function saveProgress() {
   store.set('orbit-stars', wallet); store.set('orbit-tree', JSON.stringify([...owned]));
-  store.set('orbit-stats', JSON.stringify(stats)); store.set('orbit-ach', JSON.stringify(achDone));
+  store.set('orbit-stats', JSON.stringify(stats)); store.set('orbit-ach', JSON.stringify(achDone)); store.set('orbit-claimed', JSON.stringify(achClaimed));
   store.set('orbit-paints', JSON.stringify(paints)); store.set('orbit-paint', paint.id);
 }
 // charges for this run, from your skills
@@ -164,14 +166,15 @@ const ACH = [
   ['n10', 'Fast learner', 'Learn 10 skills', 'nodes', 10, 50], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
 ].map(([id, name, desc, stat, goal, reward]) => ({ id, name, desc, stat, goal, reward }));
 const achCount = () => ACH.filter((a) => achDone[a.id]).length;
+const toClaim = () => ACH.filter((a) => achDone[a.id] && !achClaimed[a.id]);
 function checkAch() {
   stats.nodes = owned.size;
   let got = false;
   for (const a of ACH) {
     if (achDone[a.id] || (stats[a.stat] || 0) < a.goal) continue;
-    achDone[a.id] = Date.now(); wallet += a.reward; stats.achGems += a.reward; got = true;
-    if (G) G.achGems = (G.achGems || 0) + a.reward;
-    Arcade.toast(`<span class="tt-ico"><svg viewBox="0 0 24 24">${TROPHY}</svg></span><span class="tt-txt"><i>ACHIEVEMENT</i><b>${a.name}</b></span><span class="tt-rw"><i class="cr"></i>+${a.reward}</span>`);
+    achDone[a.id] = Date.now(); got = true;
+    if (G) G.achNew = (G.achNew || 0) + 1;
+    Arcade.toast(`<span class="tt-ico"><svg viewBox="0 0 24 24">${TROPHY}</svg></span><span class="tt-txt"><i>ACHIEVEMENT · CLAIM IT</i><b>${a.name}</b></span><span class="tt-rw"><i class="cr"></i>${a.reward}</span>`);
     Arcade.tone(988, 0.09, 'triangle', 0.09, 0, 0.05); Arcade.tone(1319, 0.16, 'triangle', 0.09, 0, 0.14);
     Arcade.track('orbit_achievement', { id: a.id, name: a.name, reward: a.reward });
   }
@@ -186,6 +189,12 @@ const PAINTS = [
   { id: 'gold', name: 'Gold rush', body: '#f1e6cf', acc: '#c9922a', price: 200 },
   { id: 'stealth', name: 'Stealth', body: '#3b404b', acc: '#8f99ab', price: 320 },
   { id: 'ember', name: 'Ember', body: '#2a2a30', acc: '#ff6a2a', price: 480 },
+  { id: 'arctic', name: 'Arctic', body: '#eef7ff', acc: '#36b8ff', price: 650 },
+  { id: 'bubble', name: 'Bubblegum', body: '#ffd9ea', acc: '#ff4f9a', price: 800 },
+  { id: 'toxic', name: 'Toxic', body: '#22301f', acc: '#86ff4a', price: 1000 },
+  { id: 'royal', name: 'Royal', body: '#2c2454', acc: '#e0b64a', price: 1250 },
+  { id: 'neon', name: 'Neon', body: '#16162c', acc: '#ff3df2', price: 1600 },
+  { id: 'chrome', name: 'Chrome', body: '#cfd8e4', acc: '#4c5668', price: 2000 },
 ];
 let paint = PAINTS.find((p) => p.id === store.get('orbit-paint', 'classic') && paints.includes(p.id)) || PAINTS[0];
 
@@ -327,7 +336,7 @@ const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math
 const HOME_R = 34;
 function newGame() {
   G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, broke: null, bestSkip: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
-    zoom: 2, introT: 0, flash: 0, used: {}, achGems: 0, bonus: 0 };
+    zoom: 2, introT: 0, flash: 0, used: {}, achNew: 0, bonus: 0 };
   fillInv();
   G.mult = G.bestMult = 1 + upg.hot;   // Hot start
   const p0 = { x: WW / 2, y: 0, r: HOME_R, well: HOME_R + 62, type: 'terra', col: PTYPES.terra.col, kind: 'home', visited: true, id: 0, seed: 7,
@@ -451,7 +460,7 @@ function die(why) {
   stats.runs++; hi('bestScore', G.score); hi('bestTime', Math.floor(G.t)); if (!Object.keys(G.used).length) hi('bestBare', G.score);
   saveProgress(); checkAch();
   Arcade.track('orbit_run_end', { score: G.score, planets: G.maxId, top_combo: G.bestMult, biggest_skip: G.bestSkip, cause: why, seconds: Math.round(G.t),
-    crystals: G.crystals, scoop_bonus: G.bonus, achievement_crystals: G.achGems, new_best: !!G.newBest, run: stats.runs, wallet,
+    crystals: G.crystals, scoop_bonus: G.bonus, achievements_completed: G.achNew, new_best: !!G.newBest, run: stats.runs, wallet,
     skills: Object.assign({}, upg), tree: [...owned], skills_learned: owned.size, items_used: Object.assign({}, G.used), paint: paint.id });
   Arcade.noise(0.6, 0.25, 200); Arcade.tone(140, 0.5, 'sawtooth', 0.08, 40); Arcade.buzz('lose');
   showButtons();
@@ -1025,11 +1034,11 @@ function hud(dt) {
     // footer: crystals earned, and your best
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(px + 20, py + ph - 46, pw - 40, 1);
     const fy = py + ph - 19;
-    crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals + G.bonus + G.achGems}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
-    ctx.font = '800 15px "Exo 2", sans-serif'; let ex = px + 44 + ctx.measureText(`+${G.crystals + G.bonus + G.achGems}`).width + 8;
+    crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals + G.bonus}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
+    ctx.font = '800 15px "Exo 2", sans-serif'; let ex = px + 44 + ctx.measureText(`+${G.crystals + G.bonus}`).width + 8;
     const extra = [];
     if (G.bonus) extra.push([`${G.bonus} scoop`, '#8ff0ff']);
-    if (G.achGems) extra.push([`${G.achGems} trophies`, '#ffd166']);
+    if (G.achNew) extra.push([`${G.achNew} to claim`, '#ffd166']);
     for (const [t, c] of extra) { txt(t, ex, fy - 1, 10.5, hexA(c, 0.85), 800, 'left'); ctx.font = '800 10.5px "Exo 2", sans-serif'; ex += ctx.measureText(t).width + 8; }
     if (G.newBest) {
       const nb = 1 + 0.05 * Math.sin(now * 8);
@@ -1138,7 +1147,9 @@ function showButtons() {
   if (state === 'dead') dock.style.opacity = 0;
   shopBtn.classList.toggle('glow', canAfford());
   shopBtn.querySelector('b').textContent = wallet;
-  achBtn.querySelector('b').textContent = `${achCount()}/${ACH.length}`;
+  const nc = toClaim().length;
+  achBtn.querySelector("b").textContent = nc ? `Claim ${nc}` : `${achCount()}/${ACH.length}`;
+  achBtn.classList.toggle('glow', nc > 0);
   renderItems();
 }
 // every sheet pauses the game while it's open
@@ -1160,7 +1171,7 @@ function openShop(from) {
       return `<button class="hx ${st}${skSel === n.id ? ' sel' : ''}" data-n="${n.id}" style="--x:${n.x};--r:${n.row};--c:${sk.col}" aria-label="${n.name}">
         <span class="hx-in"><svg viewBox="0 0 24 24">${sk.svg}</svg><em>${own ? CHECK_SVG : `<i class="cr"></i>${n.cost}`}</em></span></button>`;
     }).join('');
-    return `<div class="hx-pad"><svg viewBox="0 0 24 24">${ROCKET_SVG}</svg>START HERE</div><div class="hx-wrap">${cells}</div>`;
+    return `<div class="hx-wrap">${cells}</div>`;
   };
   const detail = () => {
     const n = NODE[skSel], sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id), l = upg[n.k];
@@ -1173,13 +1184,13 @@ function openShop(from) {
   };
   const skillsPane = () => {
     const sp = spent(), canReset = sp > 0 && wallet + sp >= RESET_FEE;
-    return `<div class="tr-head"><span>${owned.size} / ${TREE.length} learned</span>${sp ? `<button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">${RESET_SVG}<span>Reset</span></button>` : ''}</div>
+    return `<div class="tr-head"><span>${owned.size} / ${TREE.length} learned</span>${sp ? `<button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">${RESET_SVG}<span>Reset <i class="cr"></i>${RESET_FEE}</span></button>` : ''}</div>
       <div class="sk-tree2">${tree()}</div>
       <div class="sk-dock">${detail()}</div>`;
   };
   const paintPane = () => `<div class="sh-paints">${PAINTS.map((pt) => {
     const own = paints.includes(pt.id), on = pt.id === paint.id;
-    return `<button class="sh-paint${on ? ' on' : ''}${own ? '' : wallet >= pt.price ? ' afford' : ' short'}" data-paint="${pt.id}"><canvas width="140" height="80"></canvas><b>${pt.name}</b>
+    return `<button class="sh-paint${on ? ' on' : ''}${own ? '' : wallet >= pt.price ? ' afford' : ' short'}" data-paint="${pt.id}"><canvas width="420" height="210"></canvas><b>${pt.name}</b>
       <span>${on ? 'Flying' : own ? 'Tap to use' : `<i class="cr"></i>${pt.price}`}</span></button>`;
   }).join('')}</div>`;
   const body = () => `<div class="sk-top"><div class="sk-wallet"><i class="cr"></i><b>${wallet}</b><span>crystals</span></div>
@@ -1197,7 +1208,7 @@ function openShop(from) {
       if (!sp || wallet + sp < RESET_FEE) { Arcade.buzz('nope'); return; }
       // first tap asks; the button shows what you get back (everything spent, minus a small fee)
       const lab = rb.querySelector('span');
-      if (Date.now() - armed > 2500) { armed = Date.now(); lab.innerHTML = `Refund <i class="cr"></i>${sp - RESET_FEE}?`; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { lab.textContent = 'Reset'; rb.classList.remove('armed'); } }, 2500); return; }
+      if (Date.now() - armed > 2500) { armed = Date.now(); lab.innerHTML = `Refund <i class="cr"></i>${sp - RESET_FEE}?`; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { lab.innerHTML = `Reset <i class="cr"></i>${RESET_FEE}`; rb.classList.remove('armed'); } }, 2500); return; }
       const was = [...owned];
       owned.clear(); recalc();
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
@@ -1207,7 +1218,7 @@ function openShop(from) {
     };
     sh.el.querySelectorAll('.sh-paint canvas').forEach((cn) => {
       const pt = PAINTS.find((x) => x.id === cn.parentElement.dataset.paint), g = cn.getContext('2d');
-      g.scale(2, 2); drawRocket(g, 37, 20, -0.3, pt, 0.6, 1);
+      g.scale(6, 6); drawRocket(g, 37, 18, -0.3, pt, 0.6, 1);
     });
     sh.el.querySelectorAll('[data-paint]').forEach((b) => {
       b.onclick = () => {
@@ -1360,21 +1371,42 @@ function drawArt(c, id, t) {
 // ---------------------------------------------------------------- achievements and stats
 function openAch(from) {
   const prog = (a) => Math.min(1, (stats[a.stat] || 0) / a.goal);
-  const list = ACH.slice().sort((x, y) => (!!achDone[x.id] - !!achDone[y.id]) || (prog(y) - prog(x)));
-  const earned = ACH.reduce((n, a) => n + (achDone[a.id] ? a.reward : 0), 0), total = ACH.reduce((n, a) => n + a.reward, 0);
-  const st = [['FLIGHTS', stats.runs], ['BEST SCORE', best], ['MOST PLANETS', stats.bestPlanets], ['TOP COMBO', 'x' + Math.max(1, stats.bestMult)], ['CRYSTALS FOUND', stats.crystalsTotal], ['PLANETS SKIPPED', stats.skipsTotal]];
-  const html = `<div class="ac-sum"><div class="ac-big"><svg viewBox="0 0 24 24">${TROPHY}</svg><b>${achCount()}<span>/${ACH.length}</span></b></div>
-      <div class="ac-mid"><span><i class="cr"></i>${earned} of ${total} earned</span><div class="ac-bar"><i style="width:${(achCount() / ACH.length * 100).toFixed(1)}%"></i></div></div></div>
-    <div class="ac-stats">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
-    <div class="sh-sec">ACHIEVEMENTS <span>each one pays crystals</span></div>
-    ${list.map((a) => {
-      const done = !!achDone[a.id], cur = Math.min(a.goal, stats[a.stat] || 0);
-      return `<div class="ac-row${done ? ' done' : ''}"><span class="ac-ico">${done ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : `<svg viewBox="0 0 24 24">${TROPHY}</svg>`}</span>
-        <div class="ac-txt"><b>${a.name}</b><span>${a.desc}</span>${done ? '' : `<div class="ac-bar sm"><i style="width:${(prog(a) * 100).toFixed(1)}%"></i></div><em>${cur} / ${a.goal}</em>`}</div>
-        <span class="ac-rw"><i class="cr"></i>${a.reward}</span></div>`;
-    }).join('')}`;
-  takeSheet(Arcade.sheet('ACHIEVEMENTS', html, { cls: 'shop ach', ...backTo(from) }));
-  Arcade.track('orbit_achievements_open', { done: achCount() });
+  const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const body = () => {
+    // ready to claim first, then the ones in progress (closest first), then the claimed ones
+    const rank = (a) => (achDone[a.id] ? (achClaimed[a.id] ? 2 : 0) : 1);
+    const list = ACH.slice().sort((x, y) => (rank(x) - rank(y)) || (prog(y) - prog(x)));
+    const earned = ACH.reduce((n, a) => n + (achClaimed[a.id] ? a.reward : 0), 0), total = ACH.reduce((n, a) => n + a.reward, 0);
+    const ready = toClaim(), readySum = ready.reduce((n, a) => n + a.reward, 0);
+    const st = [['FLIGHTS', stats.runs], ['BEST SCORE', best], ['MOST PLANETS', stats.bestPlanets], ['TOP COMBO', 'x' + Math.max(1, stats.bestMult)], ['CRYSTALS FOUND', stats.crystalsTotal], ['PLANETS SKIPPED', stats.skipsTotal]];
+    return `<div class="ac-sum"><div class="ac-big"><svg viewBox="0 0 24 24">${TROPHY}</svg><b>${achCount()}<span>/${ACH.length}</span></b></div>
+        <div class="ac-mid"><span><i class="cr"></i>${earned} of ${total} claimed</span><div class="ac-bar"><i style="width:${(achCount() / ACH.length * 100).toFixed(1)}%"></i></div></div></div>
+      ${ready.length > 1 ? `<button class="ac-all" data-claim="all">CLAIM ALL<b><i class="cr"></i>${readySum}</b></button>` : ''}
+      <div class="ac-stats">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      <div class="sh-sec">ACHIEVEMENTS <span>finish one, then claim its crystals</span></div>
+      ${list.map((a) => {
+        const done = !!achDone[a.id], got = !!achClaimed[a.id], cur = Math.min(a.goal, stats[a.stat] || 0);
+        return `<div class="ac-row${done ? (got ? ' done' : ' ready') : ''}" data-ac="${a.id}"><span class="ac-ico">${got ? CHECK : `<svg viewBox="0 0 24 24">${TROPHY}</svg>`}</span>
+          <div class="ac-txt"><b>${a.name}</b><span>${a.desc}</span>${done ? '' : `<div class="ac-bar sm"><i style="width:${(prog(a) * 100).toFixed(1)}%"></i></div><em>${cur} / ${a.goal}</em>`}</div>
+          ${done && !got ? `<button class="ac-claim" data-claim="${a.id}">CLAIM<b><i class="cr"></i>${a.reward}</b></button>` : `<span class="ac-rw"><i class="cr"></i>${a.reward}</span>`}</div>`;
+      }).join('')}`;
+  };
+  const sh = takeSheet(Arcade.sheet('ACHIEVEMENTS', body(), { cls: 'shop ach', ...backTo(from) }));
+  const claim = (ids) => {
+    let sum = 0;
+    for (const id of ids) { const a = ACH.find((x) => x.id === id); if (!a || !achDone[id] || achClaimed[id]) continue; achClaimed[id] = Date.now(); sum += a.reward; Arcade.track('orbit_achievement_claim', { id, reward: a.reward }); }
+    if (!sum) return;
+    wallet += sum; stats.achGems += sum; saveProgress(); showButtons();
+    Arcade.buzz('win'); Arcade.tone(784, 0.07, 'triangle', 0.12); Arcade.tone(1175, 0.1, 'triangle', 0.1, 0, 0.06); Arcade.tone(1568, 0.16, 'triangle', 0.09, 0, 0.12);
+    // crystals fly up from the button, then the list settles
+    const b2 = sh.el.querySelector('.arc-body'), top = b2.scrollTop;
+    const from = ids.length === 1 ? sh.el.querySelector(`[data-claim="${ids[0]}"]`) : sh.el.querySelector('[data-claim="all"]');
+    if (from) { from.classList.add('paid'); from.innerHTML = `+<i class="cr"></i>${sum}`; }
+    setTimeout(() => { if (!sh.el.isConnected) return; b2.innerHTML = body(); b2.scrollTop = top; wire(); }, 650);
+  };
+  const wire = () => sh.el.querySelectorAll('[data-claim]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (b.classList.contains('paid')) return; claim(b.dataset.claim === 'all' ? toClaim().map((a) => a.id) : [b.dataset.claim]); }; });
+  wire();
+  Arcade.track('orbit_achievements_open', { done: achCount(), to_claim: toClaim().length });
 }
 achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); };
 
@@ -1385,7 +1417,7 @@ function openMenu() {
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
     ${row('mSkills', '#6fe3ff', SKILLS.boost.svg, 'Skill tree', `${owned.size} of ${TREE.length} skills learned`, `<i class="cr"></i>${wallet}`)}
-    ${row('mAch', '#ffd166', TROPHY, 'Achievements', `${achCount()} of ${ACH.length} done`, '›')}
+    ${row('mAch', '#ffd166', TROPHY, 'Achievements', toClaim().length ? `${toClaim().length} ready to claim` : `${achCount()} of ${ACH.length} done`, '›')}
     ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
     s.el.querySelector('#mSkills').onclick = () => { Arcade.buzz('click'); openShop('menu'); };
     s.el.querySelector('#mAch').onclick = () => { Arcade.buzz('click'); openAch('menu'); };
@@ -1420,4 +1452,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
-  setWallet: (n) => { wallet = n; showButtons(); }, openShop, openAch, openGuide, o2Max, SKILLS, TREE, owned, stats, achDone, checkAch, spent };
+  setWallet: (n) => { wallet = n; showButtons(); }, openShop, openAch, openGuide, o2Max, SKILLS, TREE, owned, stats, achDone, achClaimed, toClaim, checkAch, spent };

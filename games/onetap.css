@@ -52,9 +52,9 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .sh-buy.no { background: #1a2032; color: #6b7590; }
 .sh-buy.no i { background: #4c5670; }
 .sh-max { flex: none; min-width: 64px; text-align: center; font: 800 13px "Exo 2", sans-serif; color: #7dffb2; }
-.sh-paints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sh-paint { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 10px; border-radius: 14px; background: #10162a; border: 1.5px solid rgba(255,255,255,.06); }
-.sh-paint canvas { width: 70px; height: 40px; }
+.sh-paints { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.sh-paint { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px 12px; border-radius: 14px; background: #10162a; border: 1.5px solid rgba(255,255,255,.06); }
+.sh-paint canvas { width: 140px; height: 70px; }
 .sh-paint b { font: 700 13.5px "Exo 2", sans-serif; }
 .sh-paint span { font-size: 12px; color: #9aa4bf; }
 .sh-paint.on { border-color: #6fe3ff; }
@@ -144,9 +144,6 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .tr-head { display: flex; justify-content: space-between; gap: 10px; margin: 0 4px 8px; font: 700 12px "Exo 2", sans-serif; color: #c9d2e6; }
 .tr-head span + span { font: 500 11.5px Inter, sans-serif; color: #7f89a6; text-align: right; }
 .sk-tree2 { border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, rgba(111,227,255,.08), transparent 60%), #0b1020; border: 1px solid rgba(255,255,255,.06); padding: 10px 8px 14px; }
-.hx-pad { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; margin: 0 18% 8px; border-radius: 15px; background: #141a2e; border: 1px solid rgba(255,255,255,.1);
-  font: 800 10.5px "Exo 2", sans-serif; letter-spacing: .14em; color: #aab3cc; }
-.hx-pad svg { width: 17px; height: 17px; color: #e8ecf2; }
 .hx-wrap { position: relative; container-type: inline-size; }
 .hx-wrap { height: auto; aspect-ratio: 100 / 179.3; }
 .hx { position: absolute; left: calc(var(--x) * 25%); top: calc(var(--r) * 21.65cqw); width: 24%; margin-left: .5%; aspect-ratio: 1 / 1.1547; padding: 0; border: 0; background: none;
@@ -158,8 +155,7 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .hx-in em { font: 800 12px "Exo 2", sans-serif; font-style: normal; color: #8ff0ff; display: flex; align-items: center; height: 13px; }
 .hx-in em i.cr { width: 7px; height: 10px; margin-right: 3px; }
 .hx-in em .ck { width: 14px; height: 14px; }
-.hx.ready { background: var(--c); animation: hxReady 1.8s ease-in-out infinite; }
-@keyframes hxReady { 50% { background: color-mix(in srgb, var(--c) 45%, #0d1222); } }
+.hx.ready { background: var(--c); }
 .hx.open { background: color-mix(in srgb, var(--c) 45%, #1a2036); }
 .hx.open em { color: #6a7592; } .hx.open em i.cr { background: #56607c; }
 .hx.own { background: var(--c); }
@@ -210,3 +206,20 @@ body.no-lefty.lefty .menu-btn { left: 10px; right: auto; }
 body.no-lefty.lefty .items { left: auto; right: calc(env(safe-area-inset-right, 0px) + 12px); }
 body.no-lefty.lefty[data-state="dead"] .menu-btn { left: 16px; right: auto; }
 .sk-dt .sk-next::first-letter { text-transform: uppercase; }
+
+/* claiming achievements */
+.dock-btn.ach.glow { border-color: #ffd166; background: rgba(60,44,10,.92); animation: achGlow 1.6s ease-in-out infinite; }
+@keyframes achGlow { 50% { box-shadow: 0 0 22px rgba(255,209,102,.55); } }
+.ac-row.ready { background: linear-gradient(100deg, rgba(255,209,102,.16), #10162a 70%); border-color: rgba(255,209,102,.55); }
+.ac-row.ready .ac-ico { color: #ffd166; background: rgba(255,209,102,.15); }
+.ac-claim, .ac-all { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 70px; height: 46px; padding: 0 12px; border: 0; border-radius: 13px;
+  background: #ffd166; color: #2a1d00; font: 800 11px "Exo 2", sans-serif; letter-spacing: .08em; box-shadow: 0 3px 0 #b8892a; }
+.ac-claim b, .ac-all b { font-size: 15px; letter-spacing: 0; display: flex; align-items: center; }
+.ac-claim i.cr, .ac-all i.cr { width: 8px; height: 12px; margin-right: 3px; background: #2a1d00; }
+.ac-claim:active, .ac-all:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8892a; }
+.ac-claim.paid, .ac-all.paid { background: transparent; box-shadow: none; color: #8ff0ff; font-size: 16px; flex-direction: row; animation: acPaid .6s ease-out forwards; }
+.ac-claim.paid i.cr, .ac-all.paid i.cr { background: #8ff0ff; }
+@keyframes acPaid { 0% { transform: scale(1); } 30% { transform: scale(1.25) translateY(-4px); } 100% { transform: translateY(-14px); opacity: 0; } }
+.ac-all { flex-direction: row; gap: 10px; width: 100%; margin: 10px 0 0; font-size: 13px; }
+.dock-btn.ach b { white-space: nowrap; }
+body[data-state="dead"] .dock-btn.skills span { display: none; }   /* game over: just the gem count */
