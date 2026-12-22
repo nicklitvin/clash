@@ -104,9 +104,9 @@ Every event carries an anonymous random player ID, the game and the platform (`i
 
 - `game_open`: a game was opened
 - `orbit_run_end`: score, planets, top_combo, biggest_skip, cause (what killed you), seconds, crystals,
-  scoop_bonus, achievement_crystals, new_best, skills (every skill's level), items_used, paint
-- `orbit_skill_buy` (skill, level, cost), `orbit_skill_reset` (refunded, fee), `orbit_paint_buy` (paint, cost)
-- `orbit_achievement` (id, reward), `orbit_shop_open`, `orbit_achievements_open`
+  scoop_bonus, achievement_crystals, new_best, skills (every skill's level), tree (skills learned), items_used, paint
+- `orbit_skill_buy` (node, skill, level, cost), `orbit_skill_reset` (refunded, fee, tree), `orbit_paint_buy` (paint, cost)
+- `orbit_achievement` (id, reward), `orbit_shop_open`, `orbit_achievements_open`, `orbit_guide_open`
 
 In App Store Connect, the app's privacy details should list **Usage Data: Product Interaction** and
 **Identifiers: Device ID**, used for analytics and not linked to the user or used for tracking.

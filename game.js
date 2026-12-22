@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.27.0';
+const GAME_VERSION = '0.28.0';
 const PATCH_NOTES = [
+  { v: '0.28.0', date: 'Dec 22, 2026', notes: [
+    'Orbit Hop: a new skill tree. Every skill is bought once and opens the skills below it. Stronger versions of a skill (Afterburner II, III) sit further down the tree, sometimes on another branch. Every crystal you spent on the old tree has been refunded.',
+    'Orbit Hop: tougher achievements, plus new odd ones: hop from one collapsing lava planet onto another, chain two FAST planets, skip onto a tiny moon, land on your last breath, and more.',
+    'Orbit Hop: the title screen is just the name and "Tap to launch". How to play is in the menu now, as a picture guide: tap any planet, hazard or combo to see what it does.',
+  ] },
   { v: '0.27.0', date: 'Dec 22, 2026', notes: [
     'Orbit Hop: the shop is now a skill tree. Spend crystals on Flight, Survival and Fortune skills. Power-ups are no longer bought one at a time: learn Afterburner, Shield, Oxygen tank, Time warp or Tractor beam and every run starts with them.',
     'Orbit Hop: new skills. Crystal scoop now adds up to +100% crystals from every run, Skip bounty pays crystals for skipped planets, Treasure hunter puts more crystals in space, and Hot start begins every run on a combo.',

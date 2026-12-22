@@ -49,84 +49,114 @@ const ITEMS = {
   warp: { name: 'Time warp', col: '#c79bff',
     svg: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
 };
-// The skill tree: three branches of four skills. Each skill needs the one above it. Spend crystals to learn levels.
+// What each skill does. A skill can show up more than once in the tree (Afterburner I, II, III);
+// every copy you learn adds one more level of it.
 const SCOOP = [0, 25, 50, 100];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const BRANCHES = [['FLIGHT', '#ff9a3d'], ['SURVIVAL', '#7dffb2'], ['FORTUNE', '#6fe3ff']];
+const FLY = '#ff9a3d', LIVE = '#7dffb2', LOOT = '#6fe3ff';
 const SKILLS = {
-  boost: { b: 0, name: 'Afterburner', cost: [25, 60, 120], item: 'boost', desc: 'A burst of speed. Tap it in orbit to launch with it.', what: (l) => `${plural(l, 'Afterburner')} every run` },
-  grav: { b: 0, name: 'Magnetic hull', cost: [60, 140, 260], desc: 'Planets bend your flight toward them when you pass close.', what: (l) => `planets pull you in from ${magR(l)} m out`,
+  boost: { name: 'Afterburner', col: FLY, item: 'boost', desc: 'A burst of speed. Tap it in orbit to launch with it.', what: (l) => `${plural(l, 'Afterburner')} every run` },
+  grav: { name: 'Magnetic hull', col: FLY, desc: 'Planets bend your flight toward them when you pass close.', what: (l) => `planets pull you in from ${magR(l)} m out`,
     svg: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M3.5 9.5a9 9 0 0 1 17 0M3.5 14.5a9 9 0 0 0 17 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.6 3.2"/>' },
-  warp: { b: 0, name: 'Time warp', cost: [50, 120], item: 'warp', desc: 'Slows everything down for 4 seconds.', what: (l) => `${plural(l, 'Time warp')} every run` },
-  magnet: { b: 0, name: 'Tractor beam', cost: [70, 150], item: 'magnet', desc: 'Your next hop bends toward the nearest planet.', what: (l) => `${plural(l, 'Tractor beam')} every run` },
-  o2: { b: 1, name: 'Bigger air tanks', cost: [40, 90, 160, 260], desc: 'More air between planets.', what: (l) => `${(3.2 + l * 0.5).toFixed(1)} s of oxygen per hop`,
+  warp: { name: 'Time warp', col: FLY, item: 'warp', desc: 'Slows everything down for 4 seconds.', what: (l) => `${plural(l, 'Time warp')} every run` },
+  magnet: { name: 'Tractor beam', col: FLY, item: 'magnet', desc: 'Your next hop bends toward the nearest planet.', what: (l) => `${plural(l, 'Tractor beam')} every run` },
+  o2: { name: 'Air tanks', col: LIVE, desc: 'More air between planets.', what: (l) => `${(3.2 + l * 0.5).toFixed(1)} s of oxygen per hop`,
     svg: '<circle cx="9" cy="14.5" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16.5" cy="7.5" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.5" cy="16.5" r="1.9" fill="currentColor"/>' },
-  tank: { b: 1, name: 'Oxygen tank', cost: [45, 110], item: 'o2', desc: 'Refills your oxygen mid-flight, with extra to spare.', what: (l) => `${plural(l, 'Oxygen tank')} every run` },
-  shield: { b: 1, name: 'Shield', cost: [60, 140], item: 'shield', desc: 'Survive one crash, space rock or collapsing planet.', what: (l) => `${plural(l, 'Shield')} every run` },
-  hull: { b: 1, name: 'Hull plating', cost: [220], desc: 'Launch with a free shield already on.', what: () => 'your shield is up when every run starts',
+  tank: { name: 'Oxygen tank', col: LIVE, item: 'o2', desc: 'Refills your oxygen mid-flight, with extra to spare.', what: (l) => `${plural(l, 'Oxygen tank')} every run` },
+  shield: { name: 'Shield', col: LIVE, item: 'shield', desc: 'Survive one crash, space rock or collapsing planet.', what: (l) => `${plural(l, 'Shield')} every run` },
+  hull: { name: 'Hull plating', col: LIVE, desc: 'Launch with a free shield already on.', what: () => 'your shield is up when every run starts',
     svg: '<path d="M12 3l7 3v5c0 5-3.2 8.2-7 10-3.8-1.8-7-5-7-10V6z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
-  scoop: { b: 2, name: 'Crystal scoop', cost: [30, 80, 150], desc: 'Bank more crystals at the end of every flight.', what: (l) => `+${SCOOP[l]}% crystals from every run`,
+  scoop: { name: 'Crystal scoop', col: LOOT, desc: 'Bank more crystals at the end of every flight.', what: (l) => `+${SCOOP[l]}% crystals from every run`,
     svg: '<path d="M9 3l5.2 5.6L9 20 3.8 8.6z" fill="currentColor"/><path d="M18.5 8.5v8M14.5 12.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
-  bounty: { b: 2, name: 'Skip bounty', cost: [90, 200], desc: 'Skipping planets pays out crystals.', what: (l) => `+${plural(l, 'crystal')} for each planet you skip`,
+  bounty: { name: 'Skip bounty', col: LOOT, desc: 'Skipping planets pays out crystals.', what: (l) => `+${plural(l, 'crystal')} for each planet you skip`,
     svg: '<circle cx="4.5" cy="18" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor" fill-opacity=".35"/><circle cx="19.5" cy="18" r="2.4" fill="currentColor"/><path d="M4.5 13C6.5 4.5 16 4 18.6 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 10.6l3.4 1.6 1-3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' },
-  luck: { b: 2, name: 'Treasure hunter', cost: [100, 220], desc: 'More crystals float between planets.', what: (l) => (l > 1 ? 'a crystal by every planet, often two' : 'crystals by almost every planet'),
+  luck: { name: 'Treasure hunter', col: LOOT, desc: 'More crystals float between planets.', what: (l) => (l > 1 ? 'a crystal by every planet, often two' : 'crystals by almost every planet'),
     svg: '<path d="M10 3l1.9 5.6L17.5 10l-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.4z" fill="currentColor"/><path d="M18 14l.9 2.6 2.6.9-2.6.9L18 21l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/>' },
-  hot: { b: 2, name: 'Hot start', cost: [120, 260], desc: 'Begin every flight already heating up.', what: (l) => `every run starts at a x${l + 1} combo`,
+  hot: { name: 'Hot start', col: '#ff6ad5', desc: 'Begin every flight already heating up.', what: (l) => `every run starts at a x${l + 1} combo`,
     svg: '<path d="M12 2.5c1.2 4 6.5 6.2 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.2 2-4.6 3.2-6.6.2 2.1 1.2 3.2 2.3 3.4-.3-3.3-.6-5.6 1-8.3z" fill="currentColor"/>' },
 };
 const SKILL_IDS = Object.keys(SKILLS);
-SKILL_IDS.forEach((id) => {
-  const sk = SKILLS[id], col = SKILL_IDS.filter((k) => SKILLS[k].b === sk.b);
-  sk.row = col.indexOf(id); sk.req = sk.row ? col[sk.row - 1] : null; sk.col = BRANCHES[sk.b][1];
-  if (!sk.svg) sk.svg = ITEMS[sk.item].svg;
-});
-const upg = store.json('orbit-skills', Object.fromEntries(SKILL_IDS.map((k) => [k, 0])));
-const stats = store.json('orbit-stats', { runs: 0, bestPlanets: 0, bestMult: 0, bestSkip: 0, bestScore: 0, crystalsTotal: 0, skipsTotal: 0, shieldsSaved: 0, skillsBought: 0, skillsMaxed: 0, resets: 0, achGems: 0 });
+SKILL_IDS.forEach((id) => { const sk = SKILLS[id]; if (!sk.svg) sk.svg = ITEMS[sk.item].svg; });
+// The tree. Every node is bought once and opens the nodes hanging below it.
+// [id, skill, lane 0-3, row, parent, cost]
+const TREE = [
+  ['b1', 'boost', 0, 1, 'root', 25], ['o1', 'o2', 1, 1, 'root', 30], ['s1', 'scoop', 2, 1, 'root', 30], ['g1', 'grav', 3, 1, 'root', 45],
+  ['w1', 'warp', 0, 2, 'b1', 60], ['o2', 'o2', 1, 2, 'o1', 55], ['bo1', 'bounty', 2, 2, 's1', 70], ['t1', 'tank', 3, 2, 'g1', 60],
+  ['b2', 'boost', 0, 3, 'w1', 95], ['sh1', 'shield', 1, 3, 'w1', 90], ['l1', 'luck', 2, 3, 'o2', 100], ['g2', 'grav', 3, 3, 't1', 110],
+  ['m1', 'magnet', 0, 4, 'b2', 130], ['o3', 'o2', 1, 4, 'sh1', 125], ['h1', 'hot', 2, 4, 'l1', 150], ['s2', 'scoop', 3, 4, 'g2', 140],
+  ['g3', 'grav', 0, 5, 'm1', 180], ['t2', 'tank', 1, 5, 'o3', 170], ['bo2', 'bounty', 2, 5, 'o3', 200], ['sh2', 'shield', 3, 5, 's2', 190],
+  ['w2', 'warp', 0, 6, 'g3', 220], ['hull', 'hull', 1, 6, 't2', 260], ['l2', 'luck', 2, 6, 'bo2', 240], ['b3', 'boost', 3, 6, 'sh2', 230],
+  ['m2', 'magnet', 0, 7, 'w2', 280], ['o4', 'o2', 1, 7, 'hull', 300], ['s3', 'scoop', 2, 7, 'hull', 320], ['h2', 'hot', 3, 7, 'b3', 340],
+].map(([id, k, x, y, parent, cost]) => ({ id, k, x, y, parent, cost }));
+const NODE = Object.fromEntries(TREE.map((n) => [n.id, n]));
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+TREE.forEach((n) => { const same = TREE.filter((m) => m.k === n.k); n.tier = same.length > 1 ? same.indexOf(n) + 1 : 0; n.name = SKILLS[n.k].name + (n.tier ? ' ' + ROMAN[n.tier] : ''); });
+const owned = new Set((() => { try { const a = JSON.parse(store.get('orbit-tree', '[]')); return Array.isArray(a) ? a.filter((id) => NODE[id]) : []; } catch (e) { return []; } })());
+const upg = Object.fromEntries(SKILL_IDS.map((k) => [k, 0]));
+function recalc() { SKILL_IDS.forEach((k) => { upg[k] = 0; }); owned.forEach((id) => { upg[NODE[id].k]++; }); }
+const stats = store.json('orbit-stats', { runs: 0, bestPlanets: 0, bestMult: 0, bestSkip: 0, bestScore: 0, crystalsTotal: 0, skipsTotal: 0, shieldsSaved: 0, skillsBought: 0, nodes: 0, resets: 0, achGems: 0 });
 const achDone = store.json('orbit-ach', {});
-// v0.27: the old shop's upgrades carry over into the tree, and unused power-ups are refunded
+// v0.27: the old shop's upgrades became skill levels, and unused power-ups were refunded
+const OLD_COST = { boost: [25, 60, 120], grav: [60, 140, 260], warp: [50, 120], magnet: [70, 150], o2: [40, 90, 160, 260], tank: [45, 110], shield: [60, 140], hull: [220], scoop: [30, 80, 150], bounty: [90, 200], luck: [100, 220], hot: [120, 260] };
 if (!store.get('orbit-skills-v1', '')) {
   const old = store.json('orbit-upg', { o2: 0, grav: 0, pull: 0, hull: 0 }), oldInv = store.json('orbit-items', {});
-  upg.o2 = Math.max(upg.o2, old.o2 | 0); upg.grav = Math.max(upg.grav, old.grav | 0); upg.scoop = Math.max(upg.scoop, old.pull | 0); upg.hull = Math.max(upg.hull, old.hull | 0);
+  store.set('orbit-skills', JSON.stringify({ o2: old.o2 | 0, grav: old.grav | 0, scoop: old.pull | 0, hull: old.hull | 0 }));
   const PRICE = { boost: 15, magnet: 25, shield: 30, o2: 20, warp: 20 };
   for (const k in PRICE) wallet += (oldInv[k] | 0) * PRICE[k];
-  stats.skillsBought = SKILL_IDS.reduce((n, k) => n + (upg[k] | 0), 0);
   store.set('orbit-skills-v1', '1');
 }
-SKILL_IDS.forEach((k) => { upg[k] = clamp(upg[k] | 0, 0, SKILLS[k].cost.length); });
+// v0.28: the tree changed shape (every node is bought once), so every crystal spent on v0.27 skills comes back
+if (!store.get('orbit-tree-v1', '')) {
+  const lv = store.json('orbit-skills', {});
+  for (const k in OLD_COST) wallet += OLD_COST[k].slice(0, clamp(lv[k] | 0, 0, OLD_COST[k].length)).reduce((a, c) => a + c, 0);
+  store.set('orbit-tree-v1', '1'); store.set('orbit-skills', '{}'); store.set('orbit-stars', wallet);
+}
+recalc();
 stats.bestScore = Math.max(stats.bestScore, Arcade.best('orbit'));
 let paints = (() => { try { return JSON.parse(store.get('orbit-paints', '["classic"]')); } catch (e) { return ['classic']; } })();
 function saveProgress() {
-  store.set('orbit-stars', wallet); store.set('orbit-skills', JSON.stringify(upg));
+  store.set('orbit-stars', wallet); store.set('orbit-tree', JSON.stringify([...owned]));
   store.set('orbit-stats', JSON.stringify(stats)); store.set('orbit-ach', JSON.stringify(achDone));
   store.set('orbit-paints', JSON.stringify(paints)); store.set('orbit-paint', paint.id);
 }
 // charges for this run, from your skills
 const inv = { boost: 0, magnet: 0, shield: 0, o2: 0, warp: 0 };
 function fillInv() { for (const k in inv) inv[k] = 0; SKILL_IDS.forEach((id) => { if (SKILLS[id].item) inv[SKILLS[id].item] = upg[id]; }); }
-const isMax = (id) => upg[id] >= SKILLS[id].cost.length;
-const unlocked = (id) => !SKILLS[id].req || upg[SKILLS[id].req] > 0;
-const spent = () => SKILL_IDS.reduce((n, id) => n + SKILLS[id].cost.slice(0, upg[id]).reduce((a, c) => a + c, 0), 0);
+const has = (id) => id === 'root' || owned.has(id);
+const nodeOpen = (id) => has(NODE[id].parent);
+const spent = () => [...owned].reduce((n, id) => n + NODE[id].cost, 0);
 const RESET_FEE = 25;
 
 // ---------------------------------------------------------------- achievements: each one pays crystals
 const TROPHY = '<path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H4.2a2.8 2.8 0 0 0 3.3 4.4M17 5.5h2.8a2.8 2.8 0 0 1-3.3 4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v4M8 20.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
 const ACH = [
-  ['first', 'Liftoff', 'Finish your first flight', 'runs', 1, 10], ['runs10', 'Regular', 'Fly 10 times', 'runs', 10, 25], ['runs50', 'Frequent flyer', 'Fly 50 times', 'runs', 50, 60],
-  ['p10', 'Hop along', 'Reach 10 planets in one run', 'bestPlanets', 10, 15], ['p25', 'Deep space', 'Reach 25 planets in one run', 'bestPlanets', 25, 35],
-  ['p50', 'Voyager', 'Reach 50 planets in one run', 'bestPlanets', 50, 80], ['p100', 'Edge of the map', 'Reach 100 planets in one run', 'bestPlanets', 100, 150],
-  ['c3', 'Heating up', 'Hit a x3 combo', 'bestMult', 3, 10], ['c6', 'Blazing', 'Hit a x6 combo', 'bestMult', 6, 20], ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 40],
-  ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 70], ['c25', 'Off the charts', 'Hit a x25 combo', 'bestMult', 25, 150],
-  ['s1', 'Skipper', 'Skip a planet', 'bestSkip', 1, 10], ['s2', 'Double skip', 'Skip 2 planets in one hop', 'bestSkip', 2, 25], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 50],
-  ['sk50', 'Leapfrog', 'Skip 50 planets in total', 'skipsTotal', 50, 40],
-  ['sc100', 'Century', 'Score 100 in one run', 'bestScore', 100, 20], ['sc250', 'High flyer', 'Score 250 in one run', 'bestScore', 250, 40],
-  ['sc500', 'Star captain', 'Score 500 in one run', 'bestScore', 500, 80], ['sc1000', 'Legend', 'Score 1000 in one run', 'bestScore', 1000, 150],
-  ['g100', 'Collector', 'Collect 100 crystals', 'crystalsTotal', 100, 20], ['g500', 'Hoarder', 'Collect 500 crystals', 'crystalsTotal', 500, 50],
-  ['sh1', 'Close call', 'Let a shield save you', 'shieldsSaved', 1, 15], ['sb1', 'Fast learner', 'Learn your first skill', 'skillsBought', 1, 10],
-  ['mx1', 'Specialist', 'Max out a skill', 'skillsMaxed', 1, 40], ['mxall', 'Fully loaded', 'Max out every skill', 'skillsMaxed', SKILL_IDS.length, 300],
+  // the long haul
+  ['runs25', 'Regular', 'Fly 25 times', 'runs', 25, 30], ['runs100', 'Frequent flyer', 'Fly 100 times', 'runs', 100, 100],
+  ['p25', 'Deep space', 'Reach 25 planets in one run', 'bestPlanets', 25, 25], ['p50', 'Voyager', 'Reach 50 planets in one run', 'bestPlanets', 50, 60],
+  ['p100', 'Edge of the map', 'Reach 100 planets in one run', 'bestPlanets', 100, 160],
+  ['sc250', 'High flyer', 'Score 250 in one run', 'bestScore', 250, 30], ['sc500', 'Star captain', 'Score 500 in one run', 'bestScore', 500, 60],
+  ['sc1000', 'Legend', 'Score 1,000 in one run', 'bestScore', 1000, 120], ['sc2500', 'Myth', 'Score 2,500 in one run', 'bestScore', 2500, 260],
+  ['c6', 'Blazing', 'Hit a x6 combo', 'bestMult', 6, 20], ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 45],
+  ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 90], ['c25', 'Off the charts', 'Hit the x25 combo cap', 'bestMult', 25, 220],
+  ['s2', 'Double skip', 'Skip 2 planets in one hop', 'bestSkip', 2, 25], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 60],
+  ['s4', 'Quad skip', 'Skip 4 planets in one hop', 'bestSkip', 4, 150],
+  ['sk250', 'Leapfrog', 'Skip 250 planets in total', 'skipsTotal', 250, 80], ['g1000', 'Hoarder', 'Collect 1,000 crystals in total', 'crystalsTotal', 1000, 80],
+  // the odd ones
+  ['lava2', 'Chain reaction', 'Hop from a collapsing lava planet straight onto another one', 'lavaChain', 1, 60],
+  ['fast2', 'Speed demon', 'Hop from a FAST planet straight onto another FAST planet', 'fastChain', 1, 45],
+  ['needle', 'Thread the needle', 'Skip a planet and land on a tiny moon', 'needle', 1, 70],
+  ['gasp', 'Last gasp', 'Land with less than a tenth of your oxygen left', 'gasp', 1, 35],
+  ['lava3', 'Hot feet', 'Land on 3 lava planets in a row', 'lavaRow', 3, 90],
+  ['burn', 'Keep it burning', 'Stay at x10 or higher for 12 hops in a row', 'hotRun', 12, 110],
+  ['tour', 'Tourist', 'Land on all 8 kinds of planet in one run', 'tour', 8, 70],
+  ['bare', 'Bare hands', 'Score 400 without using a power-up', 'bestBare', 400, 90],
+  ['saved', 'Not today', 'Let a shield save you from a collapsing planet', 'shieldLava', 1, 40],
+  ['long', 'Marathon', 'Stay alive for 3 minutes in one run', 'bestTime', 180, 70],
+  ['n10', 'Fast learner', 'Learn 10 skills', 'nodes', 10, 50], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
 ].map(([id, name, desc, stat, goal, reward]) => ({ id, name, desc, stat, goal, reward }));
 const achCount = () => ACH.filter((a) => achDone[a.id]).length;
 function checkAch() {
-  stats.skillsMaxed = SKILL_IDS.filter(isMax).length;
+  stats.nodes = owned.size;
   let got = false;
   for (const a of ACH) {
     if (achDone[a.id] || (stats[a.stat] || 0) < a.goal) continue;
@@ -409,10 +439,11 @@ function die(why) {
   // bank the crystals: Crystal scoop adds a share on top
   G.bonus = Math.round(G.crystals * SCOOP[upg.scoop] / 100);
   wallet += G.crystals + G.bonus;
-  stats.runs++; hi('bestScore', G.score); saveProgress(); checkAch();
+  stats.runs++; hi('bestScore', G.score); hi('bestTime', Math.floor(G.t)); if (!Object.keys(G.used).length) hi('bestBare', G.score);
+  saveProgress(); checkAch();
   Arcade.track('orbit_run_end', { score: G.score, planets: G.maxId, top_combo: G.bestMult, biggest_skip: G.bestSkip, cause: why, seconds: Math.round(G.t),
     crystals: G.crystals, scoop_bonus: G.bonus, achievement_crystals: G.achGems, new_best: !!G.newBest, run: stats.runs, wallet,
-    skills: Object.assign({}, upg), skill_levels: SKILL_IDS.reduce((n, k) => n + upg[k], 0), items_used: Object.assign({}, G.used), paint: paint.id });
+    skills: Object.assign({}, upg), tree: [...owned], skills_learned: owned.size, items_used: Object.assign({}, G.used), paint: paint.id });
   Arcade.noise(0.6, 0.25, 200); Arcade.tone(140, 0.5, 'sawtooth', 0.08, 40); Arcade.buzz('lose');
   showButtons();
 }
@@ -458,7 +489,7 @@ function update(rdt) {
       if (p.fuse > 2.2) {
         p.dead = true; burst(p.x, p.y, ['#ff5a1f', '#ffd08a', '#2c1d19', '#ff8a3d'], 40, 260, 3); G.shake = 8;
         Arcade.noise(0.5, 0.2, 150);
-        if (m.shield) { useShield(m.x, m.y); launch(); } else die('The planet collapsed');
+        if (m.shield) { stats.shieldLava = 1; useShield(m.x, m.y); launch(); } else die('The planet collapsed');
       }
     }
   } else if (state === 'play' && m.mode === 'fly') {
@@ -550,6 +581,17 @@ function land(p, dx, dy, d) {
       G.fx.push({ text: `+${c} crystal${c > 1 ? 's' : ''}`, x: p.x, y: p.y + p.r + 30, t: 0, life: 1.2, col: '#8ff0ff', big: true });
     }
     hi('bestPlanets', G.maxId); hi('bestMult', G.mult); hi('bestSkip', skipped); hi('bestScore', G.score); stats.skipsTotal += skipped;
+    // the odd achievements
+    const from = m.from;
+    if (p.kind === 'unstable' && from && from.kind === 'unstable') stats.lavaChain = 1;
+    if (p.zone === 'fast' && from && from.zone === 'fast') stats.fastChain = 1;
+    if (skipped && p.kind === 'tiny') stats.needle = 1;
+    if (m.o2 < o2Max() * 0.1) stats.gasp = 1;
+    G.lavaRow = p.kind === 'unstable' ? (G.lavaRow || 0) + 1 : 0; hi('lavaRow', G.lavaRow);
+    G.hotRun = G.mult >= 10 ? (G.hotRun || 0) + 1 : 0; hi('hotRun', G.hotRun);
+    (G.types || (G.types = new Set())).add(p.type); hi('tour', G.types.size);
+    if (!Object.keys(G.used).length) hi('bestBare', G.score);
+    hi('bestTime', Math.floor(G.t));
     checkAch();
     const hot = tier[2];
     if (quick && !skipped) G.fx.push({ text: 'QUICK', x: p.x, y: p.y - p.r - 44, t: 0, life: 1, col: '#8fe8ff', big: true });
@@ -933,11 +975,7 @@ function hud(dt) {
     if (G.crystals) { crystal(ctx, W - 58, top + 20, 8, 0); txt(G.crystals, W - 44, top + 26, 18, '#fff', 800, 'left'); }
   }
   if (state === 'title') {
-    txt('ORBIT HOP', W / 2, H * 0.15, 46, '#ffffff', 800);
-    txt('Tap to leave orbit and coast to the next planet.', W / 2, H * 0.15 + 34, 14, '#c9d2e6', 600);
-    txt('Get there before your oxygen runs out.', W / 2, H * 0.15 + 54, 14, '#c9d2e6', 600);
-    txt('Hop fast or skip planets to build a combo.', W / 2, H * 0.15 + 80, 14, '#ffd166', 700);
-    txt('Skipping two or three at once pays huge.', W / 2, H * 0.15 + 100, 13, '#7dffb2', 700);
+    txt('ORBIT HOP', W / 2, H * 0.17, 46, '#ffffff', 800);
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3.5); txt('TAP TO LAUNCH', W / 2, H * 0.82, 20, '#fff'); ctx.globalAlpha = 1;
     txt(`best ${best}`, W / 2, H * 0.82 + 26, 14, '#8d97b3', 600);
     placeShop(H * 0.82 - 88, 1);
@@ -1098,7 +1136,7 @@ itemsEl.addEventListener('pointerdown', (e) => {
 function placeShop(y, a) {
   dock.style.top = Math.round(y) + 'px'; dock.style.opacity = a; dock.style.pointerEvents = a > 0.6 ? '' : 'none';
 }
-const canAfford = () => SKILL_IDS.some((id) => unlocked(id) && !isMax(id) && wallet >= SKILLS[id].cost[upg[id]]);
+const canAfford = () => TREE.some((n) => !has(n.id) && nodeOpen(n.id) && wallet >= n.cost);
 function showButtons() {
   dock.hidden = !(state === 'title' || state === 'dead');
   if (state === 'dead') dock.style.opacity = 0;
@@ -1112,30 +1150,43 @@ function takeSheet(sh) { menu = sh; const c = sh.close; sh.close = (i) => { if (
 
 // ---------------------------------------------------------------- skill tree (and paint jobs)
 let skSel = null, skTab = 'skills';
+const ROWH = 124;
+const ROCKET_SVG = '<path d="M12 2.5c3 2.2 4.2 5.6 4.2 9.2V16H7.8v-4.3c0-3.6 1.2-7 4.2-9.2z" fill="currentColor"/><path d="M7.8 12.5L5 16.5h2.8M16.2 12.5L19 16.5h-2.8" fill="currentColor"/><circle cx="12" cy="9.5" r="1.8" fill="#0d1222"/><path d="M10 18l2 3.5 2-3.5" fill="#ff9a3d"/>';
 function openShop(from) {
-  if (!skSel || !SKILLS[skSel]) skSel = SKILL_IDS.find((id) => unlocked(id) && !isMax(id)) || 'boost';
+  if (!skSel || !NODE[skSel]) skSel = (TREE.filter((n) => !has(n.id) && nodeOpen(n.id)).sort((x, y) => x.cost - y.cost)[0] || TREE[0]).id;
   Arcade.track('orbit_shop_open', { from: from || state, wallet });
-  const icon = (sk) => `<svg viewBox="0 0 24 24">${sk.svg}</svg>`;
-  const pips = (id) => SKILLS[id].cost.map((_, i) => `<i class="${i < upg[id] ? 'on' : ''}"></i>`).join('');
-  const node = (id) => {
-    const sk = SKILLS[id], l = upg[id], open = unlocked(id), max = isMax(id), cost = sk.cost[l];
-    const cls = ['sk-node', !open ? 'locked' : max ? 'max' : wallet >= cost ? 'afford' : 'short', l ? 'owned' : '', sk.req && upg[sk.req] ? 'lit' : '', skSel === id ? 'sel' : ''].join(' ');
-    return `<button class="${cls}" data-sk="${id}" style="--c:${sk.col}"><span class="sk-ic">${open ? icon(sk) : '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'}</span>
-      <span class="sk-pips">${pips(id)}</span><b>${sk.name}</b><em>${max ? 'MAX' : `<i class="cr"></i>${cost}`}</em></button>`;
+  const lx = (x) => ((x + 0.5) / 4 * 100).toFixed(2) + '%';
+  const tree = () => {
+    // lines run from under the parent's label to the top of the child's icon, so they never cross any text
+    const H = 8 * ROWH + 10, top = (row) => 8 + row * ROWH;
+    const lines = TREE.map((n) => {
+      const px = n.parent === 'root' ? '50%' : lx(NODE[n.parent].x), py = top(n.parent === 'root' ? 0 : NODE[n.parent].y) + (n.parent === 'root' ? 74 : 100), lit = has(n.parent);
+      const cx = lx(n.x), cy = top(n.y) - 3, my = Math.round((py + cy) / 2), cls = `${lit ? 'lit' : ''}${has(n.id) ? ' own' : ''}`, st = `style="--c:${SKILLS[n.k].col}"`;
+      return `<line x1="${px}" y1="${py}" x2="${px}" y2="${my}" class="${cls}" ${st}/><line x1="${px}" y1="${my}" x2="${cx}" y2="${my}" class="${cls}" ${st}/><line x1="${cx}" y1="${my}" x2="${cx}" y2="${cy}" class="${cls}" ${st}/>`;
+    }).join('');
+    const nodes = TREE.map((n) => {
+      const sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id);
+      const st = own ? 'own' : !op ? 'locked' : wallet >= n.cost ? 'ready' : 'open';
+      return `<button class="tn ${st}${skSel === n.id ? ' sel' : ''}" data-n="${n.id}" style="left:${lx(n.x)};top:${8 + n.y * ROWH}px;--c:${sk.col}">
+        <span class="tn-ic"><svg viewBox="0 0 24 24">${sk.svg}</svg>${n.tier ? `<i>${ROMAN[n.tier]}</i>` : ''}</span>
+        <b>${SKILLS[n.k].name}</b><em>${own ? 'LEARNED' : `<i class="cr"></i>${n.cost}`}</em></button>`;
+    }).join('');
+    return `<div class="tr-wrap" style="height:${H}px"><svg class="tr-lines" width="100%" height="${H}">${lines}</svg>
+      <div class="tn root" style="left:50%;top:8px"><span class="tn-ic"><svg viewBox="0 0 24 24">${ROCKET_SVG}</svg></span><b>Launch pad</b></div>${nodes}</div>`;
   };
   const detail = () => {
-    const id = skSel, sk = SKILLS[id], l = upg[id], max = isMax(id), cost = sk.cost[l], open = unlocked(id);
-    const btn = !open ? `<div class="sk-lock">Learn <b>${SKILLS[sk.req].name}</b> first</div>`
-      : max ? '<div class="sk-maxed">MAXED</div>'
-      : `<button class="sk-buy${wallet >= cost ? '' : ' no'}" data-buy="${id}"><span>${l ? 'UPGRADE' : 'LEARN'}</span><b><i class="cr"></i>${cost}</b></button>`;
-    return `<div class="sk-detail" style="--c:${sk.col}"><span class="sk-ic big">${icon(sk)}</span>
-      <div class="sk-dt"><b>${sk.name} <em>${l}/${sk.cost.length}</em></b><span>${sk.desc}</span>
-        ${l ? `<span class="sk-now">Now: ${sk.what(l)}</span>` : ''}${!max ? `<span class="sk-next">${l ? 'Next' : 'Learn'}: ${sk.what(l + 1)}</span>` : ''}</div>${btn}</div>`;
+    const n = NODE[skSel], sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id), l = upg[n.k];
+    const btn = own ? '<div class="sk-maxed">LEARNED</div>'
+      : !op ? `<div class="sk-lock">Learn <b>${NODE[n.parent].name}</b> first</div>`
+      : `<button class="sk-buy${wallet >= n.cost ? '' : ' no'}" data-buy="${n.id}"><span>LEARN</span><b><i class="cr"></i>${n.cost}</b></button>`;
+    return `<div class="sk-detail" style="--c:${sk.col}"><span class="sk-ic big"><svg viewBox="0 0 24 24">${sk.svg}</svg></span>
+      <div class="sk-dt"><b>${n.name}</b><span>${sk.desc}</span>
+        ${l ? `<span class="sk-now">You have: ${sk.what(l)}</span>` : ''}${own ? '' : `<span class="sk-next">This gives: ${sk.what(l + 1)}</span>`}</div>${btn}</div>`;
   };
   const skillsPane = () => {
     const sp = spent(), canReset = sp > 0 && wallet + sp >= RESET_FEE;
-    return `<div class="sk-tree">${BRANCHES.map(([name, col], b) => `<div class="sk-col" style="--c:${col}"><div class="sk-bh">${name}</div>
-      ${SKILL_IDS.filter((id) => SKILLS[id].b === b).map(node).join('')}</div>`).join('')}</div>
+    return `<div class="tr-head"><span>${owned.size} of ${TREE.length} learned</span><span>Each skill opens the ones below it</span></div>
+      <div class="sk-tree2">${tree()}</div>
       <div class="sk-reset"><div><b>Reset skills</b><span>${sp ? `Get back all <i class="cr"></i>${sp} you spent, minus a <i class="cr"></i>${RESET_FEE} fee, and choose again.` : 'Learn a skill first. You can always reset and get your crystals back.'}</span></div>
         <button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">RESET</button></div>
       <div class="sk-dock">${detail()}</div>`;
@@ -1152,19 +1203,19 @@ function openShop(from) {
   let armed = 0;
   const wire = () => {
     sh.el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (skTab === b.dataset.tab) return; skTab = b.dataset.tab; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(true); }; });
-    sh.el.querySelectorAll('[data-sk]').forEach((b) => { b.onclick = () => { skSel = b.dataset.sk; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
+    sh.el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { skSel = b.dataset.n; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
     sh.el.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => learn(b.dataset.buy); });
     const rb = sh.el.querySelector('#skReset');
     if (rb) rb.onclick = () => {
       const sp = spent();
       if (!sp || wallet + sp < RESET_FEE) { Arcade.buzz('nope'); return; }
       if (Date.now() - armed > 2500) { armed = Date.now(); rb.textContent = 'SURE?'; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { rb.textContent = 'RESET'; rb.classList.remove('armed'); } }, 2500); return; }
-      const was = Object.assign({}, upg);
-      SKILL_IDS.forEach((id) => { upg[id] = 0; });
+      const was = [...owned];
+      owned.clear(); recalc();
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
-      Arcade.track('orbit_skill_reset', { refunded: sp, fee: RESET_FEE, wallet, skills: was });
+      Arcade.track('orbit_skill_reset', { refunded: sp, fee: RESET_FEE, wallet, tree: was });
       Arcade.buzz('boom'); Arcade.noise(0.3, 0.08, 1500); Arcade.tone(900, 0.25, 'sine', 0.08, 300);
-      skSel = 'boost'; armed = 0; refresh();
+      skSel = null; armed = 0; skSel = 'b1'; refresh(true);
     };
     sh.el.querySelectorAll('.sh-paint canvas').forEach((cn) => {
       const pt = PAINTS.find((x) => x.id === cn.parentElement.dataset.paint), g = cn.getContext('2d');
@@ -1188,18 +1239,140 @@ function openShop(from) {
   const nope = () => { Arcade.buzz('nope'); Arcade.tone(200, 0.1, 'triangle', 0.1); };
   const cheer = () => { Arcade.buzz('win'); Arcade.tone(784, 0.07, 'triangle', 0.12); Arcade.tone(1175, 0.1, 'triangle', 0.1, 0, 0.06); };
   function learn(id) {
-    const sk = SKILLS[id], cost = sk.cost[upg[id]];
-    if (!unlocked(id) || isMax(id) || wallet < cost) { nope(); return; }
-    wallet -= cost; upg[id]++; stats.skillsBought++; saveProgress(); cheer();
-    Arcade.track('orbit_skill_buy', { skill: id, level: upg[id], cost, wallet });
-    if (isMax(id)) { const nx = SKILL_IDS.find((k) => SKILLS[k].req === id); if (nx) skSel = nx; }
+    const n = NODE[id];
+    if (has(id) || !nodeOpen(id) || wallet < n.cost) { nope(); return; }
+    wallet -= n.cost; owned.add(id); recalc(); stats.skillsBought++; saveProgress(); cheer();
+    Arcade.track('orbit_skill_buy', { node: id, skill: n.k, level: upg[n.k], cost: n.cost, wallet });
+    // move on to something this opened, if anything
+    const next = TREE.filter((m) => m.parent === id).sort((x, y) => x.cost - y.cost)[0];
     refresh();
-    const n = sh.el.querySelector(`[data-sk="${id}"]`); if (n) n.classList.add('pop');
+    const el = sh.el.querySelector(`[data-n="${id}"]`); if (el) el.classList.add('pop');
+    if (next) setTimeout(() => { if (sh.el.isConnected && skSel === id) { skSel = next.id; refresh(); } }, 650);
     checkAch();
   }
   wire();
 }
 shopBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openShop(); };
+
+// ---------------------------------------------------------------- how to play: tap a picture to learn about it
+const GUIDE = {
+  basics: [
+    ['tap', 'Tap to launch', 'Tap anywhere to leave orbit. You fly straight ahead, so let go when you are pointed at the next planet.'],
+    ['zone', 'Catch zone', 'The dashed ring around a planet is its catch zone. Fly into it and its gravity pulls you into orbit.'],
+    ['air', 'Oxygen', 'Your air drains while you fly and refills in orbit. Run out between planets and it is over.'],
+    ['gem', 'Crystals', 'Fly through crystals to collect them. Spend them on skills and paint jobs.'],
+    ['rock', 'Space rocks', 'Rocks drift across the sky. Hit one and your flight ends, unless a shield takes the hit.'],
+    ['items', 'Power-ups', 'Skills give you power-ups at the start of every run. Tap them in the bottom corner during a flight.'],
+  ],
+  planets: [
+    ['lava', 'Lava world', 'Collapses about 2 seconds after you land. The ring around it shows the fuse. Leave before it blows.'],
+    ['tiny', 'Tiny moon', 'A small catch zone, so it takes a careful aim to land on one.'],
+    ['move', 'Drifter', 'Slides from side to side. Aim for where it is going to be.'],
+    ['fast', 'FAST planet', 'Whips you round its orbit and flings you off faster than normal.'],
+    ['slow', 'SLOW planet', 'Drags your orbit and your launch. Easy to aim, hard to keep a combo.'],
+    ['worlds', 'Normal worlds', 'Ocean, rock, gas giant, ice, sulfur and crystal worlds all play the same. Land on all of them for an achievement.'],
+  ],
+  scoring: [
+    ['quick', 'Quick hop', 'Leave a planet before the blue ring around your combo runs out and your combo goes up by 1.'],
+    ['skip', 'Skip planets', 'Fly past a planet to the one after it. Each planet skipped adds +2 to your combo and pays big points.'],
+    ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. A slow, plain hop resets it to x1.'],
+    ['rank', 'Ranks', 'Your score earns a rank at the end of every run, from Space Cadet up to Cosmic Legend.'],
+  ],
+};
+let guideTab = 'basics', guideSel = 'tap';
+function openGuide() {
+  const tabs = [['basics', 'Basics'], ['planets', 'Planets'], ['scoring', 'Scoring']];
+  const body = () => {
+    const list = GUIDE[guideTab], cur = list.find((g) => g[0] === guideSel) || list[0];
+    return `<div class="sk-tabs gd-tabs">${tabs.map(([id, n]) => `<button data-gt="${id}" class="${guideTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="gd-grid">${list.map(([id, name]) => `<button class="gd-tile${id === cur[0] ? ' sel' : ''}" data-g="${id}"><canvas data-art="${id}"></canvas><b>${name}</b></button>`).join('')}</div>
+      <div class="gd-info"><canvas data-art="${cur[0]}" class="big"></canvas><div><b>${cur[1]}</b><span>${cur[2]}</span></div></div>`;
+  };
+  const sh = takeSheet(Arcade.sheet('HOW TO PLAY', body(), { cls: 'shop guide' }));
+  Arcade.track('orbit_guide_open', {});
+  const wire = () => {
+    sh.el.querySelectorAll('[data-gt]').forEach((b) => { b.onclick = () => { guideTab = b.dataset.gt; guideSel = GUIDE[guideTab][0][0]; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(); }; });
+    sh.el.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { guideSel = b.dataset.g; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
+  };
+  const refresh = () => { sh.el.querySelector('.arc-body').innerHTML = body(); wire(); };
+  wire();
+  const t0 = performance.now();
+  (function loop() {
+    if (!sh.el.isConnected) return;
+    const t = (performance.now() - t0) / 1000;
+    sh.el.querySelectorAll('canvas[data-art]').forEach((c) => drawArt(c, c.dataset.art, t));
+    requestAnimationFrame(loop);
+  })();
+}
+const artPlanets = {};
+function fakePlanet(key, type, r, extra) {
+  if (!artPlanets[key]) artPlanets[key] = Object.assign({ x: 0, y: 0, r, well: r + 22, type, col: PTYPES[type].col, kind: 'normal', id: 0, seed: key.length * 7919 + r * 31, rot: 0, spin: 0.25, ring: null, fuse: 0, visited: false, zone: null }, extra);
+  return artPlanets[key];
+}
+function drawArt(c, id, t) {
+  const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  const k = Math.min(dpr, 3);
+  if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const g = c.getContext('2d'), sc = Math.min(w, h) / 84;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  g.setTransform(k * sc, 0, 0, k * sc, k * w / 2, k * h / 2);
+  const px = k * sc, P = (p) => { p.rot = t * p.spin; drawPlanet(g, p, t, false, px); };
+  if (id === 'tap' || id === 'zone') {
+    const p = fakePlanet('tap', 'terra', 16); p.x = id === 'tap' ? -8 : 0; p.y = 4; P(p);
+    if (id === 'tap') {
+      const a = (t * 1.6) % 6.28, rx = p.x + Math.cos(a) * 26, ry = p.y + Math.sin(a) * 26, ta = a + Math.PI / 2;
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([3, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.cos(ta) * 40, ry + Math.sin(ta) * 40); g.stroke(); g.setLineDash([]);
+      drawRocket(g, rx, ry, ta, paint, 0.4, t);
+    } else {
+      g.strokeStyle = '#9fd4ff'; g.lineWidth = 2; g.setLineDash([4, 5]); g.beginPath(); g.arc(p.x, p.y, p.well + Math.sin(t * 3) * 1.5, t * 0.4, t * 0.4 + 6.28); g.stroke(); g.setLineDash([]);
+    }
+  } else if (id === 'air') {
+    const v = (Math.sin(t * 1.2) + 1) / 2, low = v < 0.3;
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(-30, -5, 60, 10);
+    g.fillStyle = low ? '#ff6a6a' : '#7dffb2'; g.fillRect(-30, -5, 60 * v, 10);
+    g.fillStyle = '#e6ecf8'; g.font = '800 12px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('O\u2082', 0, -12);
+  } else if (id === 'gem') {
+    crystal(g, 0, Math.sin(t * 3) * 3, 14, Math.sin(t * 1.5) * 0.3);
+  } else if (id === 'rock') {
+    g.save(); g.rotate(t * 0.8); g.beginPath();
+    [1, 0.8, 1.05, 0.85, 1, 0.75, 0.95, 0.9].forEach((q, i) => { const a = i / 8 * 6.28; g.lineTo(Math.cos(a) * 18 * q, Math.sin(a) * 18 * q); });
+    g.closePath(); g.fillStyle = '#6f737c'; g.fill(); g.strokeStyle = '#3b3e45'; g.stroke();
+    g.fillStyle = '#585c65'; g.beginPath(); g.arc(5, 4, 4, 0, 7); g.arc(-6, -4, 2.6, 0, 7); g.fill(); g.restore();
+  } else if (id === 'items') {
+    ['boost', 'shield', 'o2'].forEach((it, i) => {
+      const x = -26 + i * 26; g.fillStyle = 'rgba(10,14,24,.9)'; g.strokeStyle = ITEMS[it].col; g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect ? g.roundRect(x - 11, -11, 22, 22, 6) : g.rect(x - 11, -11, 22, 22); g.fill(); g.stroke();
+      g.fillStyle = ITEMS[it].col; g.beginPath(); g.arc(x, 0, 3 + (Math.sin(t * 4 + i) + 1), 0, 7); g.fill();
+    });
+  } else if (id === 'lava') {
+    const p = fakePlanet('lava', 'lava', 18, { kind: 'unstable' }); p.fuse = (t % 2.6) < 2.2 ? t % 2.6 : 0; P(p);
+  } else if (id === 'tiny') {
+    P(fakePlanet('tiny', 'dwarf', 11, { kind: 'tiny', well: 11 + 14 }));
+  } else if (id === 'move') {
+    const p = fakePlanet('move', 'ice', 15, { kind: 'moving' }); p.x = Math.sin(t * 1.4) * 14; P(p);
+  } else if (id === 'fast' || id === 'slow') {
+    P(fakePlanet(id, id === 'fast' ? 'toxic' : 'crystal', 15, { zone: id, well: 15 + 20 }));
+  } else if (id === 'worlds') {
+    NORMAL.forEach((ty, i) => { const p = fakePlanet('w' + ty, ty, 9, { ring: ty === 'gas' ? { tilt: -0.35, w: 1.6 } : null, well: 0 }); p.x = -27 + (i % 3) * 27; p.y = i < 3 ? -12 : 13; P(p); });
+  } else if (id === 'quick' || id === 'combo') {
+    const m = id === 'combo' ? [1, 3, 6, 10, 15][Math.floor(t / 0.9) % 5] : 2, col = tierOf(m)[2];
+    g.fillStyle = '#0a0c16'; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.stroke();
+    if (id === 'quick') { const left = 1 - (t % 1.6) / 1.6; g.strokeStyle = '#8fe8ff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + 6.28 * left); g.stroke(); g.lineCap = 'butt'; }
+    g.fillStyle = '#fff'; g.font = '800 17px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('x' + m, 0, 6);
+    if (id === 'combo' && tierOf(m)[1]) { g.fillStyle = col; g.font = '800 8px "Exo 2", sans-serif'; g.fillText(tierOf(m)[1], 0, 34); }
+  } else if (id === 'skip') {
+    [-28, 0, 28].forEach((x, i) => { const p = fakePlanet('s' + i, i === 1 ? 'rock' : 'terra', 8, { well: 0 }); p.x = x; p.y = 12; P(p); });
+    g.strokeStyle = '#7dffb2'; g.lineWidth = 1.6; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(-28, 2); g.quadraticCurveTo(0, -34, 28, 2); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#7dffb2'; g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('SKIP!', 0, -20 + Math.sin(t * 4) * 1.5);
+  } else if (id === 'rank') {
+    const r = RANKS[Math.floor(t / 1.1) % RANKS.length];
+    g.shadowColor = r[2]; g.shadowBlur = 10; g.fillStyle = r[2]; g.beginPath(); g.arc(0, -6, 13, 0, 7); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 3.4 : 8; g.lineTo(Math.cos(a) * rr, -6 + Math.sin(a) * rr); } g.closePath(); g.fill();
+    g.fillStyle = r[2]; g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText(r[1].toUpperCase(), 0, 22);
+  }
+}
 
 // ---------------------------------------------------------------- achievements and stats
 function openAch() {
@@ -1225,14 +1398,16 @@ achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); 
 let menu = null;
 document.getElementById('menuBtn').onclick = () => {
   Arcade.buzz('click');
-  const lv = SKILL_IDS.reduce((n, k) => n + upg[k], 0), all = SKILL_IDS.reduce((n, k) => n + SKILLS[k].cost.length, 0);
+
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
-    ${row('mSkills', '#6fe3ff', SKILLS.boost.svg, 'Skill tree', `${lv} of ${all} levels learned`, `<i class="cr"></i>${wallet}`)}
-    ${row('mAch', '#ffd166', TROPHY, 'Achievements', `${achCount()} of ${ACH.length} done`, '›')}</div>`, (s) => {
+    ${row('mSkills', '#6fe3ff', SKILLS.boost.svg, 'Skill tree', `${owned.size} of ${TREE.length} skills learned`, `<i class="cr"></i>${wallet}`)}
+    ${row('mAch', '#ffd166', TROPHY, 'Achievements', `${achCount()} of ${ACH.length} done`, '›')}
+    ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
     s.el.querySelector('#mSkills').onclick = () => { Arcade.buzz('click'); openShop('menu'); };
     s.el.querySelector('#mAch').onclick = () => { Arcade.buzz('click'); openAch(); };
+    s.el.querySelector('#mHow').onclick = () => { Arcade.buzz('click'); openGuide(); };
   }));
 };
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!menu) tap(); });
@@ -1258,4 +1433,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
-  setWallet: (n) => { wallet = n; showButtons(); }, openShop, openAch, o2Max, SKILLS, stats, achDone, checkAch, spent };
+  setWallet: (n) => { wallet = n; showButtons(); }, openShop, openAch, openGuide, o2Max, SKILLS, TREE, owned, stats, achDone, checkAch, spent };
