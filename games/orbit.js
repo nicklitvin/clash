@@ -411,7 +411,6 @@ const MULT_MAX = 25;
 const TIERS = [[15, 'COSMIC', '#7dfcff'], [10, 'INFERNO', '#ff4af0'], [6, 'BLAZING', '#ff6a3d'], [3, 'HOT', '#ffb13d'], [1, '', '#ffd166']];
 const tierOf = (m) => TIERS.find((t) => m >= t[0]);
 const SKIP_NAMES = ['', 'SKIP!', 'DOUBLE SKIP!', 'TRIPLE SKIP!', 'MEGA SKIP!', 'GALAXY SKIP!'];
-const RANKS = [[0, 'Space Cadet', '#9aa3b2'], [30, 'Pilot', '#d08a4a'], [100, 'Navigator', '#c9d2e6'], [250, 'Ace', '#ffd166'], [500, 'Star Captain', '#7dfcff'], [1000, 'Cosmic Legend', '#ff6ad5']];
 
 function useItem(id) {
   if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Arcade.buzz('nope'); return; }
@@ -995,7 +994,6 @@ function hud(dt) {
   if (state === 'dead' && deadT > 0.4) {
     const k = Math.min(1, (deadT - 0.4) / 0.3), ease = 1 - Math.pow(1 - k, 3);
     ctx.fillStyle = `rgba(3,5,10,${0.68 * ease})`; ctx.fillRect(0, 0, W, H);
-    const rank = [...RANKS].reverse().find((r) => G.score >= r[0]);
     // the TV up top: the ad plays on its screen (AdMob's 320x100 banner)
     const sw = Math.min(320, W - 40), sh = 100, tvW = sw + 24, tvH = sh + 46, tvBase = safeTop() + 50;
     const tk = clamp((deadT - 0.45) / 0.55, 0, 1), drop = tk < 1 ? 1 + 2.2 * Math.pow(tk - 1, 3) + 1.2 * Math.pow(tk - 1, 2) : 1;
@@ -1004,7 +1002,7 @@ function hud(dt) {
     drawTV(tvX, tvY, tvW, tvH, scr, now, tk);
     if (tk >= 1 && !menu) adRect = scr;
     // the results card
-    const pw = Math.min(340, W - 32), ph = 238, px = W / 2 - pw / 2, py = tvBase + tvH + 20 + (1 - ease) * 30;
+    const pw = Math.min(340, W - 32), ph = 206, px = W / 2 - pw / 2, py = tvBase + tvH + 20 + (1 - ease) * 30;
     ctx.globalAlpha = ease; panel(px, py, pw, ph, 22);
     txt(G.why.toUpperCase(), W / 2, py + 30, 12, '#ff8a6a', 800);
     // the score counts up
@@ -1013,21 +1011,9 @@ function hud(dt) {
     G.lastShown = shown;
     const sp = ck >= 1 ? 1 + 0.1 * Math.max(0, 1 - (deadT - 1.7) * 4) : 1;
     ctx.save(); ctx.translate(W / 2, py + 86); ctx.scale(sp, sp); txt(shown, 0, 0, 60, '#fff'); ctx.restore();
-    // rank pill
-    if (deadT > 1.7) {
-      const mk = clamp((deadT - 1.7) / 0.3, 0, 1), ms = 0.7 + 0.3 * (1 - Math.pow(1 - mk, 3));
-      ctx.save(); ctx.globalAlpha = ease * mk; ctx.translate(W / 2, py + 116); ctx.scale(ms, ms);
-      ctx.font = '800 13px "Exo 2", Inter, sans-serif'; const lw = ctx.measureText(rank[1].toUpperCase()).width + 44;
-      ctx.fillStyle = hexA(rank[2], 0.13); ctx.strokeStyle = hexA(rank[2], 0.55); ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-lw / 2, -13, lw, 26, 13) : ctx.rect(-lw / 2, -13, lw, 26); ctx.fill(); ctx.stroke();
-      ctx.shadowColor = rank[2]; ctx.shadowBlur = 8; ctx.fillStyle = rank[2]; ctx.beginPath(); ctx.arc(-lw / 2 + 15, 0, 6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 1.6 : 3.8; ctx.lineTo(-lw / 2 + 15 + Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
-      txt(rank[1].toUpperCase(), 10, 5, 13, rank[2], 800);
-      ctx.restore(); ctx.globalAlpha = ease;
-    }
     // one row of stats with thin dividers
     const stats = [['PLANETS', G.maxId, '#e6ecf8'], ['TOP COMBO', 'x' + G.bestMult, tierOf(G.bestMult)[2]], ['BIGGEST SKIP', G.bestSkip || '-', '#7dffb2']];
-    const cw = (pw - 24) / 3, sy = py + 146;
+    const cw = (pw - 24) / 3, sy = py + 112;
     stats.forEach(([lab, val, col], i) => {
       const cx = px + 12 + cw * (i + 0.5), sk = clamp((deadT - 0.9 - i * 0.1) / 0.3, 0, 1);
       ctx.globalAlpha = ease * sk;
@@ -1276,7 +1262,6 @@ const GUIDE = {
     ['quick', 'Quick hop', 'Leave a planet before the blue ring around your combo runs out and your combo goes up by 1.'],
     ['skip', 'Skip planets', 'Fly past a planet to the one after it. Each planet skipped adds +2 to your combo and pays big points.'],
     ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. A slow, plain hop resets it to x1.'],
-    ['rank', 'Ranks', 'Your score earns a rank at the end of every run, from Space Cadet up to Cosmic Legend.'],
   ],
 };
 let guideTab = 'basics', guideSel = 'tap';
@@ -1366,11 +1351,7 @@ function drawArt(c, id, t) {
     [-28, 0, 28].forEach((x, i) => { const p = fakePlanet('s' + i, i === 1 ? 'rock' : 'terra', 8, { well: 0 }); p.x = x; p.y = 12; P(p); });
     g.strokeStyle = '#7dffb2'; g.lineWidth = 1.6; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(-28, 2); g.quadraticCurveTo(0, -34, 28, 2); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#7dffb2'; g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('SKIP!', 0, -20 + Math.sin(t * 4) * 1.5);
-  } else if (id === 'rank') {
-    const r = RANKS[Math.floor(t / 1.1) % RANKS.length];
-    g.shadowColor = r[2]; g.shadowBlur = 10; g.fillStyle = r[2]; g.beginPath(); g.arc(0, -6, 13, 0, 7); g.fill(); g.shadowBlur = 0;
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? 3.4 : 8; g.lineTo(Math.cos(a) * rr, -6 + Math.sin(a) * rr); } g.closePath(); g.fill();
-    g.fillStyle = r[2]; g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText(r[1].toUpperCase(), 0, 22);
+
   }
 }
 

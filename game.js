@@ -180,8 +180,11 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.29.0';
+const GAME_VERSION = '0.30.0';
 const PATCH_NOTES = [
+  { v: '0.30.0', date: 'Dec 22, 2026', notes: [
+    'Orbit Hop: no more score ranks (Space Cadet, Ace and the rest). The game-over card shows your score and stats.',
+  ] },
   { v: '0.29.0', date: 'Dec 22, 2026', notes: [
     'Orbit Hop: the skill tree is now a honeycomb, with no lines. Learn a skill to open the ones touching it; what you own lights up as one patch. Crystals spent on the old tree are refunded.',
     'Orbit Hop: sharper planets. Their surfaces are painted at twice the screen resolution, so they stay crisp as they turn.',
