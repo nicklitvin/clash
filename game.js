@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.31.0';
+const GAME_VERSION = '0.32.0';
 const PATCH_NOTES = [
+  { v: '0.32.0', date: 'Dec 22, 2026', notes: [
+    'Sharper games on iPhone: when the app opened straight into a game, it could draw at a third of your screen\'s resolution. Every game now redraws at full sharpness once the screen is ready.',
+    'Orbit Hop: skills are simpler. Hex cells show just an icon and a price, the card under the tree is shorter, and Reset is a small button by the count.',
+    'Orbit Hop: Skills, Achievements and How to play have a back arrow to the menu. Left-hand mode is gone from Orbit Hop.',
+  ] },
   { v: '0.31.0', date: 'Dec 22, 2026', notes: [
     'New game: Emberglass. You are a glassblower. Hold anywhere to blow, slide your thumb up or down to choose where the glass swells, and fill the dotted outline before it goes cold.',
     'Push too far past the line and the glass bursts. Close fits build a streak, three flawless pieces win back a heart, and later orders bring trickier shapes, hot and cold bands, and a draught.',

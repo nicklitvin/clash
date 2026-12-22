@@ -63,6 +63,19 @@
     if (navigator.vibrate) { try { navigator.vibrate({ click: 6, build: 10, boom: 18, nope: [10, 40, 10], win: [12, 60, 20], lose: 60 }[name] || 8); } catch (e) { /* ignore */ } }
   }
 
+  // ---- keep canvases sharp ----
+  // In the iOS app a page can load before the web view is on screen, when it still reports a 1x display.
+  // When it reaches the 3x screen nothing fires 'resize' (the size is the same), so the canvas would stay
+  // at a third of the resolution. Watch the pixel density and the size, and send 'resize' when either changes.
+  let seenDpr = window.devicePixelRatio || 1, seenW = innerWidth, seenH = innerHeight;
+  setInterval(() => {
+    const d = window.devicePixelRatio || 1;
+    if (d !== seenDpr || innerWidth !== seenW || innerHeight !== seenH) {
+      seenDpr = d; seenW = innerWidth; seenH = innerHeight;
+      window.dispatchEvent(new Event('resize'));
+    }
+  }, 250);
+
   // ---- bottom sheet: drag it down (or tap outside) to close ----
   let open = null;
   function sheet(title, html, opts = {}) {
@@ -70,10 +83,12 @@
     const bg = document.createElement('div');
     bg.className = 'arc-backdrop' + (opts.clear ? ' clear' : '');
     bg.innerHTML = `<div class="arc-sheet ${opts.cls || ''}"><div class="arc-grab"><span></span></div>
-      ${title ? `<div class="arc-head">${title}</div>` : ''}<div class="arc-body">${html}</div></div>`;
+      ${title ? `<div class="arc-head">${opts.back ? '<button class="arc-back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}${title}</div>` : ''}<div class="arc-body">${html}</div></div>`;
     document.body.appendChild(bg);
     const win = bg.firstElementChild;
     requestAnimationFrame(() => bg.classList.add('in'));
+    const back = win.querySelector('.arc-back');
+    if (back) back.addEventListener('click', (e) => { e.stopPropagation(); buzz('click'); opts.back(); });
     const api = {
       el: win,
       close(instant) {
@@ -93,7 +108,7 @@
       if (far) api.close(); else win.style.transform = '';
     };
     for (const h of win.querySelectorAll('.arc-grab, .arc-head')) {
-      h.addEventListener('pointerdown', (e) => { try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } begin(e.clientY); });
+      h.addEventListener('pointerdown', (e) => { if (e.target.closest('.arc-back')) return; try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } begin(e.clientY); });
       h.addEventListener('pointermove', (e) => move(e.clientY));
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
     }
@@ -195,7 +210,7 @@
   };
   const ico = (k) => `<span class="arc-ico"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
   // The menu every game opens: switch game, the game's own rows (`extra`), and the shared settings.
-  function menu(extra = '', wire) {
+  function menu(extra = '', wire, opts = {}) {
     const here = GAMES.find((g) => g.id === current);
     const tog = (k, label, sub) => `<button class="arc-row" data-set="${k}">${ico(k)}<span class="arc-rt"><b>${label}</b>${sub ? `<i>${sub}</i>` : ''}</span><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
     const s = sheet('MENU', `
@@ -203,7 +218,7 @@
       <div class="arc-label">SETTINGS</div>
       <div class="arc-group">${tog('sound', 'Sound')}
         <div class="arc-row arc-vol${settings.sound ? '' : ' off'}" id="arcVolRow">${ico('vol')}<span class="arc-rt"><b>Volume</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
-        ${tog('haptics', 'Vibration')}${tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
+        ${tog('haptics', 'Vibration')}${opts.noLefty ? '' : tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
       <div class="arc-label">GAMES</div>
       <div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
         <span class="arc-gi"><svg viewBox="0 0 32 32" width="30" height="30">${g.svg}</svg></span>

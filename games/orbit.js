@@ -1146,6 +1146,8 @@ function takeSheet(sh) { menu = sh; const c = sh.close; sh.close = (i) => { if (
 
 // ---------------------------------------------------------------- skill tree (and paint jobs)
 let skSel = null, skTab = 'skills';
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const RESET_SVG = '<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 3.5v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ROCKET_SVG = '<path d="M12 2.5c3 2.2 4.2 5.6 4.2 9.2V16H7.8v-4.3c0-3.6 1.2-7 4.2-9.2z" fill="currentColor"/><path d="M7.8 12.5L5 16.5h2.8M16.2 12.5L19 16.5h-2.8" fill="currentColor"/><circle cx="12" cy="9.5" r="1.8" fill="#0d1222"/><path d="M10 18l2 3.5 2-3.5" fill="#ff9a3d"/>';
 function openShop(from) {
@@ -1156,25 +1158,23 @@ function openShop(from) {
       const sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id);
       const st = own ? 'own' : !op ? 'locked' : wallet >= n.cost ? 'ready' : 'open';
       return `<button class="hx ${st}${skSel === n.id ? ' sel' : ''}" data-n="${n.id}" style="--x:${n.x};--r:${n.row};--c:${sk.col}" aria-label="${n.name}">
-        <span class="hx-in"><svg viewBox="0 0 24 24">${sk.svg}</svg><b>${n.name}</b><em>${own ? CHECK_SVG : `<i class="cr"></i>${n.cost}`}</em></span></button>`;
+        <span class="hx-in"><svg viewBox="0 0 24 24">${sk.svg}</svg><em>${own ? CHECK_SVG : `<i class="cr"></i>${n.cost}`}</em></span></button>`;
     }).join('');
     return `<div class="hx-pad"><svg viewBox="0 0 24 24">${ROCKET_SVG}</svg>START HERE</div><div class="hx-wrap">${cells}</div>`;
   };
   const detail = () => {
     const n = NODE[skSel], sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id), l = upg[n.k];
     const btn = own ? '<div class="sk-maxed">LEARNED</div>'
-      : !op ? '<div class="sk-lock">Learn a skill <b>touching</b> this one first</div>'
+      : !op ? `<div class="sk-lock">${LOCK_SVG}Locked</div>`
       : `<button class="sk-buy${wallet >= n.cost ? '' : ' no'}" data-buy="${n.id}"><span>LEARN</span><b><i class="cr"></i>${n.cost}</b></button>`;
     return `<div class="sk-detail" style="--c:${sk.col}"><span class="sk-ic big"><svg viewBox="0 0 24 24">${sk.svg}</svg></span>
-      <div class="sk-dt"><b>${n.name}${n.copies > 1 ? `<small>${TREE.filter((m) => m.k === n.k && has(m.id)).length} of ${n.copies} learned</small>` : ''}</b><span>${sk.desc}</span>
-        ${l ? `<span class="sk-now">You have: ${sk.what(l)}</span>` : ''}${own ? '' : `<span class="sk-next">This gives: ${sk.what(l + 1)}</span>`}</div>${btn}</div>`;
+      <div class="sk-dt"><b>${n.name}${n.copies > 1 ? `<small>${TREE.filter((m) => m.k === n.k && has(m.id)).length}/${n.copies}</small>` : ''}</b><span>${sk.desc}</span>
+        <span class="sk-next">${own ? sk.what(l) : (l ? '→ ' : '') + sk.what(l + 1)}</span></div>${btn}</div>`;
   };
   const skillsPane = () => {
     const sp = spent(), canReset = sp > 0 && wallet + sp >= RESET_FEE;
-    return `<div class="tr-head"><span>${owned.size} of ${TREE.length} learned</span><span>Learn a skill to open the ones touching it</span></div>
+    return `<div class="tr-head"><span>${owned.size} / ${TREE.length} learned</span>${sp ? `<button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">${RESET_SVG}<span>Reset</span></button>` : ''}</div>
       <div class="sk-tree2">${tree()}</div>
-      <div class="sk-reset"><div><b>Reset skills</b><span>${sp ? `Get back all <i class="cr"></i>${sp} you spent, minus a <i class="cr"></i>${RESET_FEE} fee, and choose again.` : 'Learn a skill first. You can always reset and get your crystals back.'}</span></div>
-        <button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">RESET</button></div>
       <div class="sk-dock">${detail()}</div>`;
   };
   const paintPane = () => `<div class="sh-paints">${PAINTS.map((pt) => {
@@ -1185,7 +1185,7 @@ function openShop(from) {
   const body = () => `<div class="sk-top"><div class="sk-wallet"><i class="cr"></i><b>${wallet}</b><span>crystals</span></div>
       <div class="sk-tabs"><button data-tab="skills" class="${skTab === 'skills' ? 'on' : ''}">Skills</button><button data-tab="paint" class="${skTab === 'paint' ? 'on' : ''}">Paint</button></div></div>
     ${skTab === 'skills' ? skillsPane() : paintPane()}`;
-  const sh = takeSheet(Arcade.sheet('SKILLS', body(), { cls: 'shop skills' }));
+  const sh = takeSheet(Arcade.sheet('SKILLS', body(), { cls: 'shop skills', ...backTo(from) }));
   let armed = 0;
   const wire = () => {
     sh.el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (skTab === b.dataset.tab) return; skTab = b.dataset.tab; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(true); }; });
@@ -1195,7 +1195,9 @@ function openShop(from) {
     if (rb) rb.onclick = () => {
       const sp = spent();
       if (!sp || wallet + sp < RESET_FEE) { Arcade.buzz('nope'); return; }
-      if (Date.now() - armed > 2500) { armed = Date.now(); rb.textContent = 'SURE?'; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { rb.textContent = 'RESET'; rb.classList.remove('armed'); } }, 2500); return; }
+      // first tap asks; the button shows what you get back (everything spent, minus a small fee)
+      const lab = rb.querySelector('span');
+      if (Date.now() - armed > 2500) { armed = Date.now(); lab.innerHTML = `Refund <i class="cr"></i>${sp - RESET_FEE}?`; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { lab.textContent = 'Reset'; rb.classList.remove('armed'); } }, 2500); return; }
       const was = [...owned];
       owned.clear(); recalc();
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
@@ -1265,7 +1267,7 @@ const GUIDE = {
   ],
 };
 let guideTab = 'basics', guideSel = 'tap';
-function openGuide() {
+function openGuide(from) {
   const tabs = [['basics', 'Basics'], ['planets', 'Planets'], ['scoring', 'Scoring']];
   const body = () => {
     const list = GUIDE[guideTab], cur = list.find((g) => g[0] === guideSel) || list[0];
@@ -1273,7 +1275,7 @@ function openGuide() {
       <div class="gd-grid">${list.map(([id, name]) => `<button class="gd-tile${id === cur[0] ? ' sel' : ''}" data-g="${id}"><canvas data-art="${id}"></canvas><b>${name}</b></button>`).join('')}</div>
       <div class="gd-info"><canvas data-art="${cur[0]}" class="big"></canvas><div><b>${cur[1]}</b><span>${cur[2]}</span></div></div>`;
   };
-  const sh = takeSheet(Arcade.sheet('HOW TO PLAY', body(), { cls: 'shop guide' }));
+  const sh = takeSheet(Arcade.sheet('HOW TO PLAY', body(), { cls: 'shop guide', ...backTo(from) }));
   Arcade.track('orbit_guide_open', {});
   const wire = () => {
     sh.el.querySelectorAll('[data-gt]').forEach((b) => { b.onclick = () => { guideTab = b.dataset.gt; guideSel = GUIDE[guideTab][0][0]; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(); }; });
@@ -1356,7 +1358,7 @@ function drawArt(c, id, t) {
 }
 
 // ---------------------------------------------------------------- achievements and stats
-function openAch() {
+function openAch(from) {
   const prog = (a) => Math.min(1, (stats[a.stat] || 0) / a.goal);
   const list = ACH.slice().sort((x, y) => (!!achDone[x.id] - !!achDone[y.id]) || (prog(y) - prog(x)));
   const earned = ACH.reduce((n, a) => n + (achDone[a.id] ? a.reward : 0), 0), total = ACH.reduce((n, a) => n + a.reward, 0);
@@ -1371,15 +1373,14 @@ function openAch() {
         <div class="ac-txt"><b>${a.name}</b><span>${a.desc}</span>${done ? '' : `<div class="ac-bar sm"><i style="width:${(prog(a) * 100).toFixed(1)}%"></i></div><em>${cur} / ${a.goal}</em>`}</div>
         <span class="ac-rw"><i class="cr"></i>${a.reward}</span></div>`;
     }).join('')}`;
-  takeSheet(Arcade.sheet('ACHIEVEMENTS', html, { cls: 'shop ach' }));
+  takeSheet(Arcade.sheet('ACHIEVEMENTS', html, { cls: 'shop ach', ...backTo(from) }));
   Arcade.track('orbit_achievements_open', { done: achCount() });
 }
 achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); };
 
 let menu = null;
-document.getElementById('menuBtn').onclick = () => {
-  Arcade.buzz('click');
-
+document.getElementById('menuBtn').onclick = () => { Arcade.buzz('click'); openMenu(); };
+function openMenu() {
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
@@ -1387,10 +1388,14 @@ document.getElementById('menuBtn').onclick = () => {
     ${row('mAch', '#ffd166', TROPHY, 'Achievements', `${achCount()} of ${ACH.length} done`, '›')}
     ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
     s.el.querySelector('#mSkills').onclick = () => { Arcade.buzz('click'); openShop('menu'); };
-    s.el.querySelector('#mAch').onclick = () => { Arcade.buzz('click'); openAch(); };
-    s.el.querySelector('#mHow').onclick = () => { Arcade.buzz('click'); openGuide(); };
-  }));
-};
+    s.el.querySelector('#mAch').onclick = () => { Arcade.buzz('click'); openAch('menu'); };
+    s.el.querySelector('#mHow').onclick = () => { Arcade.buzz('click'); openGuide('menu'); };
+  }, { noLefty: true }));
+}
+// sheets opened from the menu get a back arrow to it
+const backTo = (from) => (from === 'menu' ? { back: openMenu } : {});
+// Orbit Hop has no left-hand mode: its buttons already sit where either thumb reaches them
+document.body.classList.add('no-lefty');
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!menu) tap(); });
 window.addEventListener('keydown', (e) => {
   if (menu) return;

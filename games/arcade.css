@@ -21,7 +21,9 @@
 .arc-backdrop:not(.in), .arc-backdrop:not(.in) .arc-sheet { pointer-events: none; }
 .arc-grab { display: flex; justify-content: center; padding: 10px 0 4px; cursor: grab; touch-action: none; }
 .arc-grab span { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
-.arc-head { font: 800 20px/1 "Exo 2", sans-serif; letter-spacing: .06em; text-align: center; padding: 4px 16px 12px; touch-action: none; }
+.arc-head { position: relative; font: 800 20px/1 "Exo 2", sans-serif; letter-spacing: .06em; text-align: center; padding: 4px 16px 12px; touch-action: none; }
+.arc-back { position: absolute; left: 10px; top: -8px; width: 38px; height: 38px; border-radius: 12px; border: 0; background: rgba(255,255,255,.06); color: #dfe5f5; display: grid; place-items: center; touch-action: manipulation; }
+.arc-back:active { transform: scale(.92); }
 .arc-body { overflow-y: auto; padding: 0 14px 16px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 
 .arc-games { display: grid; gap: 8px; }
