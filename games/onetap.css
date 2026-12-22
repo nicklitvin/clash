@@ -145,42 +145,41 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .ach .arc-body { padding-bottom: 20px; }
 .skills .arc-sheet, .ach .arc-sheet { max-height: 90vh; }
 
-/* skill tree v2: one purchase per node, laid out on four lanes */
+/* skill tree: a honeycomb. Learning a cell opens the cells touching it */
 .sk-ic { width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 18%, #0d1222);
   border: 2px solid var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
 .sk-ic svg { width: 28px; height: 28px; }
 .tr-head { display: flex; justify-content: space-between; gap: 10px; margin: 0 4px 8px; font: 700 12px "Exo 2", sans-serif; color: #c9d2e6; }
 .tr-head span + span { font: 500 11.5px Inter, sans-serif; color: #7f89a6; text-align: right; }
-.sk-tree2 { border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, rgba(111,227,255,.08), transparent 60%), #0b1020; border: 1px solid rgba(255,255,255,.06); padding: 0 2px; }
-.tr-wrap { position: relative; }
-.tr-lines { position: absolute; left: 0; top: 0; overflow: visible; }
-.tr-lines line { stroke: rgba(255,255,255,.09); stroke-width: 2.5; stroke-linecap: square; }
-.tr-lines line.lit { stroke: color-mix(in srgb, var(--c) 45%, transparent); stroke-dasharray: 2 6; }
-.tr-lines line.own { stroke: var(--c); stroke-dasharray: none; filter: drop-shadow(0 0 4px var(--c)); }
-.tn { position: absolute; transform: translateX(-50%); width: 25%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #eef1ff; }
-.tn-ic { position: relative; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: var(--c); background: #0d1222;
-  border: 2px solid color-mix(in srgb, var(--c) 30%, transparent); transition: transform .12s, box-shadow .2s; }
-.tn-ic svg { width: 26px; height: 26px; }
-.tn-ic i { position: absolute; right: -7px; bottom: -6px; min-width: 20px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; font: 800 10px/17px "Exo 2", sans-serif; font-style: normal;
-  color: #0a0e18; background: var(--c); text-align: center; box-shadow: 0 0 0 2px #0b1020; }
-.tn b { font: 700 10.5px/1.15 "Exo 2", sans-serif; text-align: center; max-width: 92%; }
-.tn em { font: 800 10.5px "Exo 2", sans-serif; font-style: normal; color: #8ff0ff; }
-.tn em i.cr { width: 7px; height: 10px; margin-right: 3px; }
-.tn.own .tn-ic { background: color-mix(in srgb, var(--c) 26%, #0d1222); border-color: var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); }
-.tn.own em { color: var(--c); font-size: 9px; letter-spacing: .1em; }
-.tn.ready .tn-ic { border-color: var(--c); animation: skReady 2s ease-in-out infinite; }
-@keyframes skReady { 50% { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); } }
-.tn.open em { color: #5f6a88; } .tn.open em i.cr { background: #4c5670; }
-.tn.locked .tn-ic { color: var(--c); opacity: .38; filter: grayscale(.6); border-color: rgba(255,255,255,.08); background: #0b0f1d; }
-.tn.locked .tn-ic i { background: #2b3350; color: #8790b4; }
-.tn.locked b { color: #59627f; } .tn.locked em { color: #444c69; } .tn.locked em i.cr { background: #363e5a; }
-.tn.sel .tn-ic { outline: 2.5px solid #fff; outline-offset: 3px; }
-.tn:active .tn-ic { transform: scale(.92); }
-.tn.pop .tn-ic { animation: skPop .5s ease-out; }
-@keyframes skPop { 0% { transform: scale(1); } 35% { transform: scale(1.25); box-shadow: 0 0 34px var(--c); } 100% { transform: scale(1); } }
-.tn.root { --c: #c9d2e6; pointer-events: none; }
-.tn.root .tn-ic { border-radius: 50%; border-color: rgba(201,210,230,.5); background: #141a2e; color: #e8ecf2; }
-.tn.root b { color: #8d97b3; }
+.sk-tree2 { border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, rgba(111,227,255,.08), transparent 60%), #0b1020; border: 1px solid rgba(255,255,255,.06); padding: 10px 8px 14px; }
+.hx-pad { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; margin: 0 18% 8px; border-radius: 15px; background: #141a2e; border: 1px solid rgba(255,255,255,.1);
+  font: 800 10.5px "Exo 2", sans-serif; letter-spacing: .14em; color: #aab3cc; }
+.hx-pad svg { width: 17px; height: 17px; color: #e8ecf2; }
+.hx-wrap { position: relative; container-type: inline-size; }
+.hx-wrap { height: auto; aspect-ratio: 100 / 179.3; }
+.hx { position: absolute; left: calc(var(--x) * 25%); top: calc(var(--r) * 21.65cqw); width: 24%; margin-left: .5%; aspect-ratio: 1 / 1.1547; padding: 0; border: 0; background: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: #1a2036; transition: transform .12s; -webkit-tap-highlight-color: transparent; }
+.hx-in { position: absolute; inset: 2.5px; clip-path: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: #0d1222; color: var(--c); }
+.hx-in svg { width: 30%; height: auto; }
+.hx-in b { font: 700 9.5px/1.1 "Exo 2", sans-serif; color: #dfe5f5; text-align: center; max-width: 86%; white-space: nowrap; letter-spacing: -.01em; }
+.hx-in em { font: 800 10.5px "Exo 2", sans-serif; font-style: normal; color: #8ff0ff; display: flex; align-items: center; height: 13px; }
+.hx-in em i.cr { width: 7px; height: 10px; margin-right: 3px; }
+.hx-in em .ck { width: 14px; height: 14px; }
+.hx.ready { background: var(--c); animation: hxReady 1.8s ease-in-out infinite; }
+@keyframes hxReady { 50% { background: color-mix(in srgb, var(--c) 45%, #0d1222); } }
+.hx.open { background: color-mix(in srgb, var(--c) 45%, #1a2036); }
+.hx.open em { color: #6a7592; } .hx.open em i.cr { background: #56607c; }
+.hx.own { background: var(--c); }
+.hx.own .hx-in { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 70%, #fff 0%), color-mix(in srgb, var(--c) 55%, #0d1222)); color: #fff; }
+.hx.own .hx-in b { color: #fff; } .hx.own .hx-in em { color: #fff; }
+.hx.locked .hx-in { background: #0a0e1a; color: color-mix(in srgb, var(--c) 35%, #2a3048); }
+.hx.locked .hx-in b { color: #4a5370; } .hx.locked .hx-in em { color: #3d4561; } .hx.locked .hx-in em i.cr { background: #333b56; }
+.hx.sel { background: #fff; }
+.hx:active { transform: scale(.94); }
+.hx.pop { animation: hxPop .5s ease-out; }
+@keyframes hxPop { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.sk-dt b small { font: 700 11px Inter, sans-serif; color: #7f89a6; margin-left: 8px; }
 
 /* how to play */
 .gd-tabs { display: flex; margin: 0 2px 12px; }
@@ -197,3 +196,8 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .gd-info b { font: 800 16px "Exo 2", sans-serif; }
 .gd-info span { font-size: 13px; line-height: 1.4; color: #b4bdd6; }
 .guide .arc-sheet { max-height: 90vh; }
+
+/* Orbit Hop: no menu button in flight; on the game-over screen it sits in the bottom corner */
+body[data-state="intro"] .menu-btn, body[data-state="play"] .menu-btn { display: none; }
+body[data-state="dead"] .menu-btn { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 16px; width: 48px; height: 48px; border-radius: 14px; }
+body.lefty[data-state="dead"] .menu-btn { left: auto; right: 16px; }

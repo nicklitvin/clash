@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.28.0';
+const GAME_VERSION = '0.29.0';
 const PATCH_NOTES = [
+  { v: '0.29.0', date: 'Dec 22, 2026', notes: [
+    'Orbit Hop: the skill tree is now a honeycomb, with no lines. Learn a skill to open the ones touching it; what you own lights up as one patch. Crystals spent on the old tree are refunded.',
+    'Orbit Hop: sharper planets. Their surfaces are painted at twice the screen resolution, so they stay crisp as they turn.',
+    'Orbit Hop: no menu button while you fly. On the game-over screen it sits in the bottom corner.',
+  ] },
   { v: '0.28.0', date: 'Dec 22, 2026', notes: [
     'Orbit Hop: a new skill tree. Every skill is bought once and opens the skills below it. Stronger versions of a skill (Afterburner II, III) sit further down the tree, sometimes on another branch. Every crystal you spent on the old tree has been refunded.',
     'Orbit Hop: tougher achievements, plus new odd ones: hop from one collapsing lava planet onto another, chain two FAST planets, skip onto a tiny moon, land on your last breath, and more.',

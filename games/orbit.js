@@ -77,20 +77,22 @@ const SKILLS = {
 };
 const SKILL_IDS = Object.keys(SKILLS);
 SKILL_IDS.forEach((id) => { const sk = SKILLS[id]; if (!sk.svg) sk.svg = ITEMS[sk.item].svg; });
-// The tree. Every node is bought once and opens the nodes hanging below it.
-// [id, skill, lane 0-3, row, parent, cost]
-const TREE = [
-  ['b1', 'boost', 0, 1, 'root', 25], ['o1', 'o2', 1, 1, 'root', 30], ['s1', 'scoop', 2, 1, 'root', 30], ['g1', 'grav', 3, 1, 'root', 45],
-  ['w1', 'warp', 0, 2, 'b1', 60], ['o2', 'o2', 1, 2, 'o1', 55], ['bo1', 'bounty', 2, 2, 's1', 70], ['t1', 'tank', 3, 2, 'g1', 60],
-  ['b2', 'boost', 0, 3, 'w1', 95], ['sh1', 'shield', 1, 3, 'w1', 90], ['l1', 'luck', 2, 3, 'o2', 100], ['g2', 'grav', 3, 3, 't1', 110],
-  ['m1', 'magnet', 0, 4, 'b2', 130], ['o3', 'o2', 1, 4, 'sh1', 125], ['h1', 'hot', 2, 4, 'l1', 150], ['s2', 'scoop', 3, 4, 'g2', 140],
-  ['g3', 'grav', 0, 5, 'm1', 180], ['t2', 'tank', 1, 5, 'o3', 170], ['bo2', 'bounty', 2, 5, 'o3', 200], ['sh2', 'shield', 3, 5, 's2', 190],
-  ['w2', 'warp', 0, 6, 'g3', 220], ['hull', 'hull', 1, 6, 't2', 260], ['l2', 'luck', 2, 6, 'bo2', 240], ['b3', 'boost', 3, 6, 'sh2', 230],
-  ['m2', 'magnet', 0, 7, 'w2', 280], ['o4', 'o2', 1, 7, 'hull', 300], ['s3', 'scoop', 2, 7, 'hull', 320], ['h2', 'hot', 3, 7, 'b3', 340],
-].map(([id, k, x, y, parent, cost]) => ({ id, k, x, y, parent, cost }));
+// The tree is a honeycomb. Every cell is bought once and opens the cells touching it; the top row is open from the start.
+// Rows alternate 4 and 3 cells, so a cell touches up to two cells above and two below. Copies of a skill sit far apart.
+const HEX = [
+  [['boost', 25], ['o2', 30], ['scoop', 30], ['grav', 45]],
+  [['warp', 60], ['tank', 60], ['bounty', 70]],
+  [['magnet', 95], ['shield', 90], ['luck', 100], ['o2', 90]],
+  [['grav', 140], ['hot', 150], ['scoop', 140]],
+  [['boost', 180], ['o2', 170], ['bounty', 200], ['shield', 190]],
+  [['warp', 220], ['hull', 260], ['luck', 240]],
+  [['magnet', 280], ['tank', 260], ['scoop', 320], ['o2', 300]],
+  [['grav', 340], ['hot', 360], ['boost', 380]],
+];
+const TREE = [], seen = {};
+HEX.forEach((row, r) => row.forEach(([k, cost], c) => { seen[k] = (seen[k] || 0) + 1; TREE.push({ id: `${k}-${seen[k]}`, k, row: r, col: c, x: c + (r % 2 ? 0.5 : 0), cost }); }));
 const NODE = Object.fromEntries(TREE.map((n) => [n.id, n]));
-const ROMAN = ['', 'I', 'II', 'III', 'IV'];
-TREE.forEach((n) => { const same = TREE.filter((m) => m.k === n.k); n.tier = same.length > 1 ? same.indexOf(n) + 1 : 0; n.name = SKILLS[n.k].name + (n.tier ? ' ' + ROMAN[n.tier] : ''); });
+TREE.forEach((n) => { n.name = SKILLS[n.k].name; n.copies = seen[n.k]; n.near = TREE.filter((m) => m !== n && ((m.row === n.row && Math.abs(m.x - n.x) === 1) || (Math.abs(m.row - n.row) === 1 && Math.abs(m.x - n.x) === 0.5))).map((m) => m.id); });
 const owned = new Set((() => { try { const a = JSON.parse(store.get('orbit-tree', '[]')); return Array.isArray(a) ? a.filter((id) => NODE[id]) : []; } catch (e) { return []; } })());
 const upg = Object.fromEntries(SKILL_IDS.map((k) => [k, 0]));
 function recalc() { SKILL_IDS.forEach((k) => { upg[k] = 0; }); owned.forEach((id) => { upg[NODE[id].k]++; }); }
@@ -111,6 +113,13 @@ if (!store.get('orbit-tree-v1', '')) {
   for (const k in OLD_COST) wallet += OLD_COST[k].slice(0, clamp(lv[k] | 0, 0, OLD_COST[k].length)).reduce((a, c) => a + c, 0);
   store.set('orbit-tree-v1', '1'); store.set('orbit-skills', '{}'); store.set('orbit-stars', wallet);
 }
+// v0.29: the tree became a honeycomb, so crystals spent on the v0.28 tree come back
+if (!store.get('orbit-hex-v1', '')) {
+  const OLD = { b1: 25, o1: 30, s1: 30, g1: 45, w1: 60, o2: 55, bo1: 70, t1: 60, b2: 95, sh1: 90, l1: 100, g2: 110, m1: 130, o3: 125, h1: 150, s2: 140,
+    g3: 180, t2: 170, bo2: 200, sh2: 190, w2: 220, hull: 260, l2: 240, b3: 230, m2: 280, o4: 300, s3: 320, h2: 340 };
+  try { (JSON.parse(store.get('orbit-tree', '[]')) || []).forEach((id) => { wallet += OLD[id] | 0; }); } catch (e) { /* nothing to refund */ }
+  owned.clear(); store.set('orbit-tree', '[]'); store.set('orbit-hex-v1', '1'); store.set('orbit-stars', wallet);
+}
 recalc();
 stats.bestScore = Math.max(stats.bestScore, Arcade.best('orbit'));
 let paints = (() => { try { return JSON.parse(store.get('orbit-paints', '["classic"]')); } catch (e) { return ['classic']; } })();
@@ -123,7 +132,7 @@ function saveProgress() {
 const inv = { boost: 0, magnet: 0, shield: 0, o2: 0, warp: 0 };
 function fillInv() { for (const k in inv) inv[k] = 0; SKILL_IDS.forEach((id) => { if (SKILLS[id].item) inv[SKILLS[id].item] = upg[id]; }); }
 const has = (id) => id === 'root' || owned.has(id);
-const nodeOpen = (id) => has(NODE[id].parent);
+const nodeOpen = (id) => NODE[id].row === 0 || NODE[id].near.some((m) => owned.has(m));
 const spent = () => [...owned].reduce((n, id) => n + NODE[id].cost, 0);
 const RESET_FEE = 25;
 
@@ -301,12 +310,13 @@ const PAINT = {
 function planetSprite(p, px) {
   const key = px.toFixed(2);
   if (p.sprite && p.sprite.key === key) return p.sprite;
-  const R = p.r * px, size = Math.ceil(R * 2 + 4);
+  // painted at twice the screen's resolution, so the surface stays crisp while it turns
+  const ss = clamp(1000 / (p.r * px * 2), 1, 2), R = p.r * px * ss, size = Math.ceil(R * 2 + 4);
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'); g.translate(size / 2, size / 2);
   g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip();
   PAINT[p.type](g, R, rng(p.seed));
-  p.sprite = { key, c, s: size / px };
+  p.sprite = { key, c, s: size / (px * ss) };
   return p.sprite;
 }
 
@@ -749,7 +759,7 @@ function drawPlanet(g, p, t, onIt, px) {
   }
   // surface (rotating), then fixed sunlight from the top left
   const sp = planetSprite(p, px);
-  g.save(); g.translate(x, y); g.rotate(p.rot); g.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); g.restore();
+  g.save(); g.translate(x, y); g.rotate(p.rot); g.imageSmoothingQuality = 'high'; g.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); g.restore();
   const sh = g.createRadialGradient(x - R * 0.45, y - R * 0.5, R * 0.1, x - R * 0.15, y - R * 0.15, R * 1.3);
   sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(0.42, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.78)');
   g.fillStyle = sh; g.beginPath(); g.arc(x, y, R + 0.3, 0, 7); g.fill();
@@ -1150,42 +1160,32 @@ function takeSheet(sh) { menu = sh; const c = sh.close; sh.close = (i) => { if (
 
 // ---------------------------------------------------------------- skill tree (and paint jobs)
 let skSel = null, skTab = 'skills';
-const ROWH = 124;
+const CHECK_SVG = '<svg viewBox="0 0 24 24" class="ck"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ROCKET_SVG = '<path d="M12 2.5c3 2.2 4.2 5.6 4.2 9.2V16H7.8v-4.3c0-3.6 1.2-7 4.2-9.2z" fill="currentColor"/><path d="M7.8 12.5L5 16.5h2.8M16.2 12.5L19 16.5h-2.8" fill="currentColor"/><circle cx="12" cy="9.5" r="1.8" fill="#0d1222"/><path d="M10 18l2 3.5 2-3.5" fill="#ff9a3d"/>';
 function openShop(from) {
   if (!skSel || !NODE[skSel]) skSel = (TREE.filter((n) => !has(n.id) && nodeOpen(n.id)).sort((x, y) => x.cost - y.cost)[0] || TREE[0]).id;
   Arcade.track('orbit_shop_open', { from: from || state, wallet });
-  const lx = (x) => ((x + 0.5) / 4 * 100).toFixed(2) + '%';
   const tree = () => {
-    // lines run from under the parent's label to the top of the child's icon, so they never cross any text
-    const H = 8 * ROWH + 10, top = (row) => 8 + row * ROWH;
-    const lines = TREE.map((n) => {
-      const px = n.parent === 'root' ? '50%' : lx(NODE[n.parent].x), py = top(n.parent === 'root' ? 0 : NODE[n.parent].y) + (n.parent === 'root' ? 74 : 100), lit = has(n.parent);
-      const cx = lx(n.x), cy = top(n.y) - 3, my = Math.round((py + cy) / 2), cls = `${lit ? 'lit' : ''}${has(n.id) ? ' own' : ''}`, st = `style="--c:${SKILLS[n.k].col}"`;
-      return `<line x1="${px}" y1="${py}" x2="${px}" y2="${my}" class="${cls}" ${st}/><line x1="${px}" y1="${my}" x2="${cx}" y2="${my}" class="${cls}" ${st}/><line x1="${cx}" y1="${my}" x2="${cx}" y2="${cy}" class="${cls}" ${st}/>`;
-    }).join('');
-    const nodes = TREE.map((n) => {
+    const cells = TREE.map((n) => {
       const sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id);
       const st = own ? 'own' : !op ? 'locked' : wallet >= n.cost ? 'ready' : 'open';
-      return `<button class="tn ${st}${skSel === n.id ? ' sel' : ''}" data-n="${n.id}" style="left:${lx(n.x)};top:${8 + n.y * ROWH}px;--c:${sk.col}">
-        <span class="tn-ic"><svg viewBox="0 0 24 24">${sk.svg}</svg>${n.tier ? `<i>${ROMAN[n.tier]}</i>` : ''}</span>
-        <b>${SKILLS[n.k].name}</b><em>${own ? 'LEARNED' : `<i class="cr"></i>${n.cost}`}</em></button>`;
+      return `<button class="hx ${st}${skSel === n.id ? ' sel' : ''}" data-n="${n.id}" style="--x:${n.x};--r:${n.row};--c:${sk.col}" aria-label="${n.name}">
+        <span class="hx-in"><svg viewBox="0 0 24 24">${sk.svg}</svg><b>${n.name}</b><em>${own ? CHECK_SVG : `<i class="cr"></i>${n.cost}`}</em></span></button>`;
     }).join('');
-    return `<div class="tr-wrap" style="height:${H}px"><svg class="tr-lines" width="100%" height="${H}">${lines}</svg>
-      <div class="tn root" style="left:50%;top:8px"><span class="tn-ic"><svg viewBox="0 0 24 24">${ROCKET_SVG}</svg></span><b>Launch pad</b></div>${nodes}</div>`;
+    return `<div class="hx-pad"><svg viewBox="0 0 24 24">${ROCKET_SVG}</svg>START HERE</div><div class="hx-wrap">${cells}</div>`;
   };
   const detail = () => {
     const n = NODE[skSel], sk = SKILLS[n.k], own = has(n.id), op = nodeOpen(n.id), l = upg[n.k];
     const btn = own ? '<div class="sk-maxed">LEARNED</div>'
-      : !op ? `<div class="sk-lock">Learn <b>${NODE[n.parent].name}</b> first</div>`
+      : !op ? '<div class="sk-lock">Learn a skill <b>touching</b> this one first</div>'
       : `<button class="sk-buy${wallet >= n.cost ? '' : ' no'}" data-buy="${n.id}"><span>LEARN</span><b><i class="cr"></i>${n.cost}</b></button>`;
     return `<div class="sk-detail" style="--c:${sk.col}"><span class="sk-ic big"><svg viewBox="0 0 24 24">${sk.svg}</svg></span>
-      <div class="sk-dt"><b>${n.name}</b><span>${sk.desc}</span>
+      <div class="sk-dt"><b>${n.name}${n.copies > 1 ? `<small>${TREE.filter((m) => m.k === n.k && has(m.id)).length} of ${n.copies} learned</small>` : ''}</b><span>${sk.desc}</span>
         ${l ? `<span class="sk-now">You have: ${sk.what(l)}</span>` : ''}${own ? '' : `<span class="sk-next">This gives: ${sk.what(l + 1)}</span>`}</div>${btn}</div>`;
   };
   const skillsPane = () => {
     const sp = spent(), canReset = sp > 0 && wallet + sp >= RESET_FEE;
-    return `<div class="tr-head"><span>${owned.size} of ${TREE.length} learned</span><span>Each skill opens the ones below it</span></div>
+    return `<div class="tr-head"><span>${owned.size} of ${TREE.length} learned</span><span>Learn a skill to open the ones touching it</span></div>
       <div class="sk-tree2">${tree()}</div>
       <div class="sk-reset"><div><b>Reset skills</b><span>${sp ? `Get back all <i class="cr"></i>${sp} you spent, minus a <i class="cr"></i>${RESET_FEE} fee, and choose again.` : 'Learn a skill first. You can always reset and get your crystals back.'}</span></div>
         <button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">RESET</button></div>
@@ -1215,7 +1215,7 @@ function openShop(from) {
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
       Arcade.track('orbit_skill_reset', { refunded: sp, fee: RESET_FEE, wallet, tree: was });
       Arcade.buzz('boom'); Arcade.noise(0.3, 0.08, 1500); Arcade.tone(900, 0.25, 'sine', 0.08, 300);
-      skSel = null; armed = 0; skSel = 'b1'; refresh(true);
+      skSel = TREE[0].id; armed = 0; refresh(true);
     };
     sh.el.querySelectorAll('.sh-paint canvas').forEach((cn) => {
       const pt = PAINTS.find((x) => x.id === cn.parentElement.dataset.paint), g = cn.getContext('2d');
@@ -1244,7 +1244,7 @@ function openShop(from) {
     wallet -= n.cost; owned.add(id); recalc(); stats.skillsBought++; saveProgress(); cheer();
     Arcade.track('orbit_skill_buy', { node: id, skill: n.k, level: upg[n.k], cost: n.cost, wallet });
     // move on to something this opened, if anything
-    const next = TREE.filter((m) => m.parent === id).sort((x, y) => x.cost - y.cost)[0];
+    const next = n.near.map((m) => NODE[m]).filter((m) => !has(m.id)).sort((x, y) => x.cost - y.cost)[0];
     refresh();
     const el = sh.el.querySelector(`[data-n="${id}"]`); if (el) el.classList.add('pop');
     if (next) setTimeout(() => { if (sh.el.isConnected && skSel === id) { skSel = next.id; refresh(); } }, 650);
@@ -1430,6 +1430,7 @@ function frame(now) {
     if ((itemTick += dt) > 0.15) { itemTick = 0; renderItems(); }
   }
   draw(); hud(dt);
+  if (document.body.dataset.state !== state) document.body.dataset.state = state;   // the menu button hides in flight
 }
 requestAnimationFrame(frame);
 window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
