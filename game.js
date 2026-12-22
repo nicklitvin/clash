@@ -180,8 +180,12 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.30.0';
+const GAME_VERSION = '0.31.0';
 const PATCH_NOTES = [
+  { v: '0.31.0', date: 'Dec 22, 2026', notes: [
+    'New game: Emberglass. You are a glassblower. Hold anywhere to blow, slide your thumb up or down to choose where the glass swells, and fill the dotted outline before it goes cold.',
+    'Push too far past the line and the glass bursts. Close fits build a streak, three flawless pieces win back a heart, and later orders bring trickier shapes, hot and cold bands, and a draught.',
+  ] },
   { v: '0.30.0', date: 'Dec 22, 2026', notes: [
     'Orbit Hop: no more score ranks (Space Cadet, Ace and the rest). The game-over card shows your score and stats.',
   ] },

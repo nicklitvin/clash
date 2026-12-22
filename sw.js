@@ -1,6 +1,6 @@
 // Caches the game so it opens offline once it has been loaded.
 // Bump VERSION whenever a file changes so players get the update.
-const VERSION = 'clash-v0.30.0';
+const VERSION = 'clash-v0.31.0';
 const FILES = [
   './', 'index.html', 'style.css', 'game.js', 'manifest.webmanifest',
   'fonts/inter.woff2', 'fonts/exo2.woff2',
@@ -10,6 +10,7 @@ const FILES = [
   'games/orbit.html', 'games/orbit.js', 'games/ads.js',
   'games/wander.html', 'games/wander.js', 'games/wander.css',
   'games/muster.html', 'games/muster.js',
+  'games/glass.html', 'games/glass.js',
 ];
 
 self.addEventListener('install', (event) => {

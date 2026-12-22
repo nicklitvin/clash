@@ -14,6 +14,8 @@
       svg: '<path d="M24 4l4 0 0 4-12 12-4-4z" fill="currentColor"/><path d="M9 17l6 6-2.5 2.5-6-6z" fill="currentColor"/><path d="M8.5 22.5l1 1-4 4-1-1z" fill="currentColor"/>' },
     { id: 'muster', name: 'Muster', sub: 'Herding: steer your sheepdog, pen the flock', url: url('muster.html'), col: '#8ef07a',
       svg: '<ellipse cx="14" cy="17" rx="9" ry="7" fill="currentColor"/><circle cx="9" cy="12" r="4" fill="currentColor"/><circle cx="16" cy="11" r="4" fill="currentColor"/><circle cx="20" cy="15" r="4" fill="currentColor"/><ellipse cx="25" cy="17" rx="4" ry="3.2" fill="currentColor"/><path d="M10 23v4M18 23v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
+    { id: 'glass', name: 'Emberglass', sub: 'Glassblowing: hold to blow, slide to shape', url: url('glass.html'), col: '#ff9ecb',
+      svg: '<path d="M13 3h6v7c0 3 7 5 7 11a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7c0-6 7-8 7-11z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 20h16c1 4-2 6-5 6h-6c-3 0-6-2-5-6z" fill="currentColor"/>' },
   ];
 
   const KEY = 'clash-settings-v1';
