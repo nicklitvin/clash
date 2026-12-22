@@ -223,3 +223,23 @@ body.no-lefty.lefty[data-state="dead"] .menu-btn { left: 16px; right: auto; }
 .ac-all { flex-direction: row; gap: 10px; width: 100%; margin: 10px 0 0; font-size: 13px; }
 .dock-btn.ach b { white-space: nowrap; }
 body[data-state="dead"] .dock-btn.skills span { display: none; }   /* game over: just the gem count */
+
+/* paint cards: the trail's name in the paint's colour */
+.sh-paint em { font: 700 10.5px "Exo 2", sans-serif; font-style: normal; letter-spacing: .04em; color: color-mix(in srgb, var(--c) 70%, #fff); text-transform: uppercase; }
+
+/* reset: a small confirmation card with the sums */
+.sk-confirm { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(4,6,12,.6); border-radius: inherit; animation: cfIn .15s ease-out; }
+@keyframes cfIn { from { opacity: 0; } }
+.sk-cf { width: min(290px, 84%); padding: 18px 18px 14px; border-radius: 20px; background: #121a30; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 50px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; }
+.sk-cf > b { font: 800 18px "Exo 2", sans-serif; text-align: center; margin-bottom: 4px; }
+.sk-cf-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #9aa4bf; }
+.sk-cf-row em { font: 800 15px "Exo 2", sans-serif; font-style: normal; color: #e6ecf8; display: flex; align-items: center; }
+.sk-cf-row em i.cr { width: 8px; height: 12px; margin-right: 3px; }
+.sk-cf-row em.fee { color: #ff8a96; } .sk-cf-row em.fee i.cr { background: #ff8a96; }
+.sk-cf-row.tot { border-top: 1px solid rgba(255,255,255,.08); padding-top: 9px; color: #e6ecf8; font-weight: 700; }
+.sk-cf-row.tot em { color: #8ff0ff; font-size: 18px; }
+.sk-cf-btns { display: flex; gap: 8px; margin-top: 8px; }
+.sk-cf-btns button { flex: 1; height: 46px; border-radius: 13px; border: 0; font: 800 15px "Exo 2", sans-serif; }
+.sk-cf-btns .no { background: #1e2740; color: #c9d2e6; }
+.sk-cf-btns .yes { background: #ff5a6e; color: #fff; }
+.skills .arc-sheet { position: relative; }

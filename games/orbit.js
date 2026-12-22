@@ -183,18 +183,18 @@ function checkAch() {
 const hi = (k, v) => { if (v > (stats[k] || 0)) stats[k] = v; };
 
 const PAINTS = [
-  { id: 'classic', name: 'Classic', body: '#e8ecf2', acc: '#d8412f', price: 0 },
-  { id: 'cobalt', name: 'Cobalt', body: '#e8ecf2', acc: '#2f6fe0', price: 60 },
-  { id: 'jade', name: 'Jade', body: '#dfe7e2', acc: '#1f9d6a', price: 120 },
-  { id: 'gold', name: 'Gold rush', body: '#f1e6cf', acc: '#c9922a', price: 200 },
-  { id: 'stealth', name: 'Stealth', body: '#3b404b', acc: '#8f99ab', price: 320 },
-  { id: 'ember', name: 'Ember', body: '#2a2a30', acc: '#ff6a2a', price: 480 },
-  { id: 'arctic', name: 'Arctic', body: '#eef7ff', acc: '#36b8ff', price: 650 },
-  { id: 'bubble', name: 'Bubblegum', body: '#ffd9ea', acc: '#ff4f9a', price: 800 },
-  { id: 'toxic', name: 'Toxic', body: '#22301f', acc: '#86ff4a', price: 1000 },
-  { id: 'royal', name: 'Royal', body: '#2c2454', acc: '#e0b64a', price: 1250 },
-  { id: 'neon', name: 'Neon', body: '#16162c', acc: '#ff3df2', price: 1600 },
-  { id: 'chrome', name: 'Chrome', body: '#cfd8e4', acc: '#4c5668', price: 2000 },
+  { id: 'classic', name: 'Classic', body: '#e8ecf2', acc: '#d8412f', price: 0, fx: 'smoke', trail: 'Smoke puffs' },
+  { id: 'cobalt', name: 'Cobalt', body: '#e8ecf2', acc: '#2f6fe0', price: 60, fx: 'ion', trail: 'Ion beam' },
+  { id: 'jade', name: 'Jade', body: '#dfe7e2', acc: '#1f9d6a', price: 120, fx: 'spark', trail: 'Green sparks', decal: 'stripe' },
+  { id: 'gold', name: 'Gold rush', body: '#f1e6cf', acc: '#c9922a', price: 200, fx: 'gold', trail: 'Gold glitter', decal: 'stripe' },
+  { id: 'stealth', name: 'Stealth', body: '#3b404b', acc: '#8f99ab', price: 320, fx: 'ghost', trail: 'Afterimages' },
+  { id: 'ember', name: 'Ember', body: '#2a2a30', acc: '#ff6a2a', price: 480, fx: 'fire', trail: 'Fire', decal: 'flames' },
+  { id: 'arctic', name: 'Arctic', body: '#eef7ff', acc: '#36b8ff', price: 650, fx: 'snow', trail: 'Snowflakes', decal: 'twin' },
+  { id: 'bubble', name: 'Bubblegum', body: '#ffd9ea', acc: '#ff4f9a', price: 800, fx: 'bubbles', trail: 'Bubbles', decal: 'dots' },
+  { id: 'toxic', name: 'Toxic', body: '#22301f', acc: '#86ff4a', price: 1000, fx: 'goo', trail: 'Dripping goo', decal: 'drips' },
+  { id: 'royal', name: 'Royal', body: '#2c2454', acc: '#e0b64a', price: 1250, fx: 'stars', trail: 'Stardust', decal: 'stars' },
+  { id: 'neon', name: 'Neon', body: '#16162c', acc: '#ff3df2', price: 1600, fx: 'neon', trail: 'Neon ribbon', decal: 'bolt' },
+  { id: 'chrome', name: 'Chrome', body: '#cfd8e4', acc: '#4c5668', price: 2000, fx: 'rainbow', trail: 'Rainbow', decal: 'shine' },
 ];
 let paint = PAINTS.find((p) => p.id === store.get('orbit-paint', 'classic') && paints.includes(p.id)) || PAINTS[0];
 
@@ -345,7 +345,7 @@ function newGame() {
   G.camY = p0.y - VH * 0.66;
   for (let i = 0; i < 5; i++) addPlanet();
   G.me = { mode: 'pad', p: p0, a: -Math.PI / 2, rad: HOME_R + 15, dir: 1, x: p0.x, y: p0.y - HOME_R - 15, vx: 0, vy: 0, flyT: 0, from: p0,
-    ang: -Math.PI / 2, thrust: 0, spdMul: 1, boostT: 0, magnet: false, shield: upg.hull > 0, o2: o2Max(), o2Show: 0, trail: [] };
+    ang: -Math.PI / 2, thrust: 0, spdMul: 1, boostT: 0, magnet: false, shield: upg.hull > 0, o2: o2Max(), o2Show: 0, trail: [], fx: [] };
 }
 function addPlanet() {
   const prev = G.planets[G.planets.length - 1], n = ++G.n;
@@ -555,10 +555,12 @@ function update(rdt) {
   // exhaust trail
   if (state === 'play' && m.mode === 'fly') {
     const tr = tierOf(G.mult);
-    m.trail.push({ x: m.x - Math.cos(m.ang) * 15, y: m.y - Math.sin(m.ang) * 15, t: 0, col: G.mult >= 3 ? (G.mult >= 15 ? `hsl(${(G.t * 400) % 360},100%,65%)` : tr[2]) : null, fast: m.from && m.from.zone === 'fast' });
+    if (G.mult >= 3) m.trail.push({ x: m.x - Math.cos(m.ang) * 15, y: m.y - Math.sin(m.ang) * 15, t: 0, col: G.mult >= 15 ? `hsl(${(G.t * 400) % 360},100%,65%)` : tr[2], fast: m.from && m.from.zone === 'fast' });
+    trailEmit(m.fx, paint.fx, m.x - Math.cos(m.ang) * 15, m.y - Math.sin(m.ang) * 15, m.ang);
   }
   for (const s of m.trail) s.t += dt;
-  m.trail = m.trail.filter((s) => s.t < (s.col ? 0.75 : 0.5));
+  m.trail = m.trail.filter((s) => s.t < 0.75);
+  trailStep(m.fx, dt);
   // oxygen ring fades in when you're using air
   m.o2Show += ((state === 'play' && (m.mode === 'fly' || m.o2 < o2Max() - 0.05) ? 1 : 0) - m.o2Show) * Math.min(1, dt * 8);
   // camera: keep the planet you're on low on the screen
@@ -720,8 +722,10 @@ function drawRocket(g, x, y, ang, pt, thrust, t, hatch = 0) {
   g.fillStyle = bg; g.fill(body);
   g.save(); g.clip(body);
   g.fillStyle = pt.acc; g.fillRect(6.2, -6, 9, 12); g.fillRect(-8, -6, 1.6, 12);
+  drawDecal(g, pt);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-11, 1.8, 26, 3);
   g.restore();
+  if (pt.decal === 'bolt') { g.globalCompositeOperation = 'lighter'; g.strokeStyle = hexA(pt.acc, 0.7); g.lineWidth = 0.9; g.stroke(body); g.globalCompositeOperation = 'source-over'; }
   g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.6; g.stroke(body);
   // porthole (someone's in there); before launch it's an open hatch
   if (hatch) {
@@ -733,6 +737,107 @@ function drawRocket(g, x, y, ang, pt, thrust, t, hatch = 0) {
     g.fillStyle = 'rgba(190,220,255,.7)'; g.beginPath(); g.arc(-0.3, -0.8, 0.8, 0, 7); g.fill();
   }
   g.restore();
+}
+// paint-job decals, drawn inside the body's outline
+function drawDecal(g, pt) {
+  const d = pt.decal;
+  if (!d) return;
+  if (d === 'stripe') { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-10.5, -0.8, 17, 1.6); g.fillStyle = pt.acc; g.fillRect(-10.5, -0.35, 17, 0.7); }
+  else if (d === 'twin') { g.fillStyle = pt.acc; g.fillRect(-10.5, -2.6, 17, 0.9); g.fillRect(-10.5, 1.7, 17, 0.9); }
+  else if (d === 'flames') {
+    for (const [c, k] of [['#ff6a2a', 1], ['#ffd166', 0.6]]) {
+      g.fillStyle = c; g.beginPath(); g.moveTo(6.2, -4.6 * k);
+      for (let i = 0; i < 3; i++) { const y0 = -4.6 * k + i * 3.07 * k; g.quadraticCurveTo(1, y0 + 0.5 * k, -4 + i * 1.5, y0 + 1.5 * k); g.quadraticCurveTo(1.5, y0 + 2.2 * k, 6.2, y0 + 3.07 * k); }
+      g.closePath(); g.fill();
+    }
+  } else if (d === 'dots') { g.fillStyle = 'rgba(255,255,255,.9)'; for (const [x, y, r] of [[-7, -2.5, 1.1], [-4, 2.2, 0.9], [3.5, -2.9, 0.9], [-8.5, 1.6, 0.7], [4.2, 2.6, 1]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+  else if (d === 'drips') { g.fillStyle = pt.acc; g.fillRect(-10.5, -4.6, 16.7, 1.4); for (const [x, h] of [[-8, 2.6], [-5, 1.6], [-1.8, 3.2], [2.6, 1.9]]) { g.beginPath(); g.moveTo(x - 0.8, -3.3); g.lineTo(x - 0.8, -3.3 + h); g.arc(x, -3.3 + h, 0.8, Math.PI, 0, true); g.lineTo(x + 0.8, -3.3); g.fill(); } }
+  else if (d === 'stars') { g.fillStyle = pt.acc; for (const [x, y, r] of [[-6.5, -2.3, 1.4], [3.8, 2.4, 1.1], [-3, 2.6, 0.8]]) star4(g, x, y, r, 0.4); }
+  else if (d === 'bolt') { g.fillStyle = pt.acc; g.beginPath(); g.moveTo(-9, -1.2); g.lineTo(-3.5, -1.8); g.lineTo(-4.6, 0.2); g.lineTo(2.8, -0.6); g.lineTo(-4, 2.2); g.lineTo(-3, 0.6); g.lineTo(-9, 1.2); g.closePath(); g.fill(); }
+  else if (d === 'shine') { const sh = g.createLinearGradient(-10, -4.6, 6, 4.6); sh.addColorStop(0.25, 'rgba(255,255,255,0)'); sh.addColorStop(0.42, 'rgba(255,255,255,.95)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(0.62, 'rgba(255,255,255,.6)'); sh.addColorStop(0.68, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(-11, -5, 18, 10); }
+}
+function star4(g, x, y, r, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.38 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath(); g.fill(); g.restore();
+}
+
+// ---------------------------------------------------------------- flight trails: every paint job leaves its own
+function trailEmit(list, fx, x, y, ang) {
+  const bx = -Math.cos(ang), by = -Math.sin(ang), px = -by, py = bx, j = (s) => (Math.random() - 0.5) * s;
+  const P = (o) => list.push(Object.assign({ x, y, vx: bx * 20, vy: by * 20, t: 0, life: 0.5, fx }, o));
+  switch (fx) {
+    case 'ion': P({ life: 0.45, vx: bx * 30, vy: by * 30 }); break;
+    case 'spark': for (let i = 0; i < 2; i++) { const k = j(90); P({ life: 0.35, vx: bx * 70 + px * k, vy: by * 70 + py * k, col: Math.random() < 0.5 ? '#5dffb0' : '#d8ffe9' }); } break;
+    case 'gold': P({ life: 0.8, x: x + px * j(10), y: y + py * j(10), vx: bx * 8, vy: by * 8, rot: Math.random() * 3 }); break;
+    case 'ghost': P({ life: 0.4, vx: 0, vy: 0, ang }); break;
+    case 'fire': for (let i = 0; i < 2; i++) P({ life: 0.3 + Math.random() * 0.15, vx: bx * 55 + px * j(40), vy: by * 55 + py * j(40), r: 2.6 + Math.random() * 1.6 }); break;
+    case 'snow': P({ life: 0.9, x: x + px * j(9), y: y + py * j(9), vx: bx * 12 + j(16), vy: by * 12 + j(16), rot: Math.random() * 3, spin: j(6) }); break;
+    case 'bubbles': P({ life: 0.8, x: x + px * j(8), y: y + py * j(8), vx: bx * 14 + j(10), vy: by * 14 + j(10) - 6, r: 1 + Math.random() * 1.5 }); break;
+    case 'goo': P({ life: 0.7, x: x + px * j(5), y: y + py * j(5), vx: bx * 15, vy: by * 15, g: 120, r: 1.4 + Math.random() * 1.6 }); break;
+    case 'stars': P({ life: 0.9, x: x + px * j(12), y: y + py * j(12), vx: bx * 10, vy: by * 10, rot: Math.random() * 3, spin: j(8), col: Math.random() < 0.6 ? '#ffd166' : '#ffffff' }); break;
+    case 'neon': case 'rainbow': P({ life: 0.55, vx: 0, vy: 0 }); break;
+    default: P({ life: 0.5, vx: bx * 10 + j(6), vy: by * 10 + j(6) });   // smoke
+  }
+}
+// dx, dy: an extra drift (the paint previews stand still, so their trails slide away instead)
+function trailStep(list, dt, dx = 0, dy = 0) {
+  let n = 0;
+  for (const s of list) {
+    s.t += dt; s.x += (s.vx + dx) * dt; s.y += (s.vy + dy) * dt;
+    if (s.g) s.vy += s.g * dt;
+    if (s.spin) s.rot += s.spin * dt;
+    if (s.t < s.life) list[n++] = s;
+  }
+  list.length = n;
+}
+function ghostShape(g, x, y, ang) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(RS, RS); g.beginPath();
+  g.moveTo(13.5, 0); g.quadraticCurveTo(10, -4.4, 3, -4.6); g.lineTo(-3, -4.6); g.lineTo(-11, -9); g.lineTo(-11.5, -4.6); g.lineTo(-11.5, 4.6); g.lineTo(-11, 9); g.lineTo(-3, 4.6); g.lineTo(3, 4.6); g.quadraticCurveTo(10, 4.4, 13.5, 0);
+  g.fill(); g.restore();
+}
+function trailDraw(g, list, t) {
+  // the ribbons are one line through their points, oldest first
+  for (const fx of ['neon', 'rainbow']) {
+    const pts = list.filter((s) => s.fx === fx);
+    if (pts.length < 2) continue;
+    g.lineCap = 'round';
+    if (fx === 'neon') g.globalCompositeOperation = 'lighter';
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], k = 1 - b.t / b.life;
+      const seg = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
+      if (fx === 'neon') { seg(5 * k + 1, `rgba(255,61,242,${0.35 * k})`); seg(1.3, `rgba(255,225,252,${0.9 * k})`); }
+      else seg(4.5 * k + 0.6, `hsla(${(i * 16 + t * 220) % 360},95%,62%,${0.85 * k})`);
+    }
+    g.globalCompositeOperation = 'source-over'; g.lineCap = 'butt';
+  }
+  for (const s of list) {
+    const k = s.t / s.life, a = 1 - k;
+    switch (s.fx) {
+      case 'ion':
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = '#5c9dff'; g.beginPath(); g.arc(s.x, s.y, 2.4 * a + 0.5, 0, 7); g.fill();
+        g.fillStyle = '#e4f0ff'; g.beginPath(); g.arc(s.x, s.y, 0.9 * a + 0.2, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; break;
+      case 'spark': g.globalAlpha = a; g.strokeStyle = s.col; g.lineWidth = 1.1; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * 0.04, s.y - s.vy * 0.04); g.stroke(); break;
+      case 'gold': g.globalAlpha = 1; g.fillStyle = k < 0.5 ? '#fff4c2' : '#ffcf4a'; star4(g, s.x, s.y, 2.6 * Math.sin(Math.PI * Math.min(1, k * 1.3)), s.rot); break;
+      case 'ghost': g.globalAlpha = 0.28 * a; g.fillStyle = '#9fb0c8'; ghostShape(g, s.x, s.y, s.ang); break;
+      case 'fire':
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.9; g.fillStyle = k < 0.3 ? '#fff1a8' : k < 0.6 ? '#ff8a2a' : '#c22a00';
+        g.beginPath(); g.arc(s.x, s.y, s.r * (1 - k * 0.7), 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; break;
+      case 'snow': {
+        g.globalAlpha = a; g.strokeStyle = '#eaf7ff'; g.lineWidth = 0.7; g.beginPath();
+        for (let i = 0; i < 3; i++) { const an = s.rot + i * Math.PI / 3, c = Math.cos(an) * 2.3, d = Math.sin(an) * 2.3; g.moveTo(s.x - c, s.y - d); g.lineTo(s.x + c, s.y + d); }
+        g.stroke(); break;
+      }
+      case 'bubbles': g.globalAlpha = a * 0.9; g.strokeStyle = '#ff7ab8'; g.lineWidth = 0.8; g.beginPath(); g.arc(s.x, s.y, s.r + k * 2.5, 0, 7); g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x - (s.r + k * 2.5) * 0.4, s.y - (s.r + k * 2.5) * 0.4, 0.5, 0, 7); g.fill(); break;
+      case 'goo': g.globalAlpha = a * 0.9; g.fillStyle = '#86ff4a'; g.beginPath(); g.arc(s.x, s.y, s.r * (1 - k * 0.4), 0, 7); g.fill();
+        g.fillStyle = '#3fae1c'; g.beginPath(); g.arc(s.x + 0.3, s.y + 0.4, s.r * 0.45 * (1 - k * 0.4), 0, 7); g.fill(); break;
+      case 'stars': g.globalAlpha = a; g.fillStyle = s.col; star4(g, s.x, s.y, 2.6 * (1 - k * 0.5), s.rot); break;
+      case 'neon': case 'rainbow': break;
+      default: g.globalAlpha = 1; g.fillStyle = `rgba(200,205,215,${0.35 * a})`; g.beginPath(); g.arc(s.x, s.y, 1.5 + k * 4, 0, 7); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
 }
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k)));
@@ -882,9 +987,10 @@ function draw() {
     }
     ctx.strokeStyle = 'rgba(255,90,110,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(now * 6), 0, 7); ctx.stroke();
   }
-  // exhaust puffs
+  // the paint job's trail, then the combo's coloured puffs
+  trailDraw(ctx, m.fx, t);
   for (const s of m.trail) {
-    if (s.col) { const k = s.t / 0.75; ctx.globalAlpha = 0.75 * (1 - k); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, (2.6 + Math.min(G.mult, 15) * 0.12) * (1 - k * 0.6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (s.col) { const k = s.t / 0.75; ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, (2.6 + Math.min(G.mult, 15) * 0.12) * (1 - k * 0.6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     else { const k = s.t / 0.5; ctx.fillStyle = `rgba(200,205,215,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 + k * 4, 0, 7); ctx.fill(); }
   }
   // magnetic hull pulling you in
@@ -1184,20 +1290,19 @@ function openShop(from) {
   };
   const skillsPane = () => {
     const sp = spent(), canReset = sp > 0 && wallet + sp >= RESET_FEE;
-    return `<div class="tr-head"><span>${owned.size} / ${TREE.length} learned</span>${sp ? `<button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">${RESET_SVG}<span>Reset <i class="cr"></i>${RESET_FEE}</span></button>` : ''}</div>
+    return `<div class="tr-head"><span>${owned.size} / ${TREE.length} learned</span>${sp ? `<button class="sk-rbtn${canReset ? '' : ' no'}" id="skReset">${RESET_SVG}<span>Reset</span></button>` : ''}</div>
       <div class="sk-tree2">${tree()}</div>
       <div class="sk-dock">${detail()}</div>`;
   };
   const paintPane = () => `<div class="sh-paints">${PAINTS.map((pt) => {
     const own = paints.includes(pt.id), on = pt.id === paint.id;
-    return `<button class="sh-paint${on ? ' on' : ''}${own ? '' : wallet >= pt.price ? ' afford' : ' short'}" data-paint="${pt.id}"><canvas width="420" height="210"></canvas><b>${pt.name}</b>
+    return `<button class="sh-paint${on ? ' on' : ''}${own ? '' : wallet >= pt.price ? ' afford' : ' short'}" data-paint="${pt.id}"><canvas width="420" height="210"></canvas><b>${pt.name}</b><em style="--c:${pt.acc}">${pt.trail}</em>
       <span>${on ? 'Flying' : own ? 'Tap to use' : `<i class="cr"></i>${pt.price}`}</span></button>`;
   }).join('')}</div>`;
   const body = () => `<div class="sk-top"><div class="sk-wallet"><i class="cr"></i><b>${wallet}</b><span>crystals</span></div>
       <div class="sk-tabs"><button data-tab="skills" class="${skTab === 'skills' ? 'on' : ''}">Skills</button><button data-tab="paint" class="${skTab === 'paint' ? 'on' : ''}">Paint</button></div></div>
     ${skTab === 'skills' ? skillsPane() : paintPane()}`;
   const sh = takeSheet(Arcade.sheet('SKILLS', body(), { cls: 'shop skills', ...backTo(from) }));
-  let armed = 0;
   const wire = () => {
     sh.el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (skTab === b.dataset.tab) return; skTab = b.dataset.tab; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(true); }; });
     sh.el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { skSel = b.dataset.n; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
@@ -1206,20 +1311,42 @@ function openShop(from) {
     if (rb) rb.onclick = () => {
       const sp = spent();
       if (!sp || wallet + sp < RESET_FEE) { Arcade.buzz('nope'); return; }
-      // first tap asks; the button shows what you get back (everything spent, minus a small fee)
-      const lab = rb.querySelector('span');
-      if (Date.now() - armed > 2500) { armed = Date.now(); lab.innerHTML = `Refund <i class="cr"></i>${sp - RESET_FEE}?`; rb.classList.add('armed'); Arcade.buzz('nope'); setTimeout(() => { if (rb.isConnected) { lab.innerHTML = `Reset <i class="cr"></i>${RESET_FEE}`; rb.classList.remove('armed'); } }, 2500); return; }
+      Arcade.buzz('click');
+      const box = document.createElement('div'); box.className = 'sk-confirm';
+      box.innerHTML = `<div class="sk-cf"><b>Reset all skills?</b>
+        <div class="sk-cf-row"><span>You spent</span><em><i class="cr"></i>${sp}</em></div>
+        <div class="sk-cf-row"><span>Reset fee</span><em class="fee">−<i class="cr"></i>${RESET_FEE}</em></div>
+        <div class="sk-cf-row tot"><span>You get back</span><em><i class="cr"></i>${sp - RESET_FEE}</em></div>
+        <div class="sk-cf-btns"><button class="no">Cancel</button><button class="yes">Reset</button></div></div>`;
+      sh.el.appendChild(box);
+      box.querySelector('.no').onclick = () => { Arcade.buzz('click'); box.remove(); };
+      box.onclick = (e) => { if (e.target === box) box.remove(); };
+      box.querySelector('.yes').onclick = () => { box.remove(); doReset(sp); };
+    };
+    const doReset = (sp) => {
       const was = [...owned];
       owned.clear(); recalc();
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
       Arcade.track('orbit_skill_reset', { refunded: sp, fee: RESET_FEE, wallet, tree: was });
       Arcade.buzz('boom'); Arcade.noise(0.3, 0.08, 1500); Arcade.tone(900, 0.25, 'sine', 0.08, 300);
-      skSel = TREE[0].id; armed = 0; refresh(true);
+      skSel = TREE[0].id; refresh(true);
     };
-    sh.el.querySelectorAll('.sh-paint canvas').forEach((cn) => {
-      const pt = PAINTS.find((x) => x.id === cn.parentElement.dataset.paint), g = cn.getContext('2d');
-      g.scale(6, 6); drawRocket(g, 37, 18, -0.3, pt, 0.6, 1);
-    });
+    // each preview flies on the spot, its trail streaming out behind it
+    const pv = [...sh.el.querySelectorAll('.sh-paint canvas')].map((cn) => ({ g: cn.getContext('2d'), pt: PAINTS.find((x) => x.id === cn.parentElement.dataset.paint), fx: [] }));
+    if (pv.length) {
+      let last = performance.now();
+      const ang = -0.3, tx = 45 - Math.cos(ang) * 15, ty = 18 - Math.sin(ang) * 15, dx = -Math.cos(ang) * 70, dy = -Math.sin(ang) * 70;
+      (function loop(now) {
+        if (!pv[0].g.canvas.isConnected) return;
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        for (const v of pv) {
+          trailEmit(v.fx, v.pt.fx, tx, ty, ang); trailStep(v.fx, dt, dx, dy);
+          const g = v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 420, 210); g.setTransform(6, 0, 0, 6, 0, 0);
+          trailDraw(g, v.fx, now / 1000); drawRocket(g, 45, 18, ang, v.pt, 0.6, now / 1000);
+        }
+        requestAnimationFrame(loop);
+      })(last);
+    }
     sh.el.querySelectorAll('[data-paint]').forEach((b) => {
       b.onclick = () => {
         const pt = PAINTS.find((x) => x.id === b.dataset.paint);
@@ -1243,10 +1370,8 @@ function openShop(from) {
     wallet -= n.cost; owned.add(id); recalc(); stats.skillsBought++; saveProgress(); cheer();
     Arcade.track('orbit_skill_buy', { node: id, skill: n.k, level: upg[n.k], cost: n.cost, wallet });
     // move on to something this opened, if anything
-    const next = n.near.map((m) => NODE[m]).filter((m) => !has(m.id)).sort((x, y) => x.cost - y.cost)[0];
     refresh();
     const el = sh.el.querySelector(`[data-n="${id}"]`); if (el) el.classList.add('pop');
-    if (next) setTimeout(() => { if (sh.el.isConnected && skSel === id) { skSel = next.id; refresh(); } }, 650);
     checkAch();
   }
   wire();
