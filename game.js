@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.39.0';
+const GAME_VERSION = '0.40.0';
 const PATCH_NOTES = [
+  { v: '0.40.0', date: 'Dec 23, 2026', notes: [
+    'Scrap Hauler has a new look: ship parts are now detailed metal hardware with glowing engines, shields and cabin lights, flying past painted nebulas and planets.',
+    'Burrow Brigade has a new look: painted dusk meadows, a sunset millpond and a glowing warren, with cleaner hero cards, status icons, map and loot wheel.',
+    'Scrap Hauler and Burrow Brigade: cleaner results screens. In Scrap Hauler, tap anywhere on the results to go back to the dock.',
+  ] },
   { v: '0.39.0', date: 'Dec 23, 2026', notes: [
     'Canopy Dash has a new look: a glowing night wood drawn as pixel art, with mushroom-cap platforms, waterfalls, hanging vines and fireflies.',
     'Canopy Dash: Kip is now a little white forest spirit, and the worlds are Glowcap Hollow, Driftwind Ridge, Moonwater Falls and Thornlight.',

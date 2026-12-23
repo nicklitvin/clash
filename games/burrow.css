@@ -1,55 +1,61 @@
 /* Burrow Brigade: the stage and hero sheets */
 .bb-sheet .arc-body { padding-bottom: 22px; }
 .bb-st, .bb-guide { display: flex; flex-direction: column; gap: 12px; }
-.bb-sub { text-align: center; color: #cbb8a0; font: 700 13px "Exo 2", sans-serif; letter-spacing: .04em; margin-top: -6px; }
+.bb-sub { text-align: center; color: #8d97b3; font: 700 13px "Exo 2", sans-serif; letter-spacing: .04em; margin-top: -6px; }
 .bb-sub b { color: #ff8a6a; }
 .bb-stars { display: flex; justify-content: center; gap: 6px; font-size: 24px; margin-top: -6px; }
 .bb-stars i { font-style: normal; color: rgba(255,255,255,.18); } .bb-stars i.on { color: #ffd34a; text-shadow: 0 0 10px rgba(255,176,32,.6); }
-.bb-join { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: rgba(125,255,154,.1); border: 1px solid rgba(125,255,154,.35); }
-.bb-join canvas { width: 60px; height: 60px; } .bb-join b { display: block; font: 800 16px "Exo 2", sans-serif; color: #9fffa0; } .bb-join span { color: #cbb8a0; font-size: 13px; }
+.bb-join { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: rgba(125,255,176,.05); border: 1px solid rgba(125,255,176,.3); }
+.bb-join canvas { width: 60px; height: 60px; } .bb-join b { display: block; font: 800 16px "Exo 2", sans-serif; color: #7dffb0; } .bb-join span { color: #8d97b3; font-size: 13px; }
 .bb-waves { display: flex; flex-direction: column; gap: 6px; }
-.bb-wave { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 14px; background: rgba(255,255,255,.05); }
-.bb-wave em { font: 800 13px "Exo 2", sans-serif; font-style: normal; color: #cbb8a0; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; background: rgba(255,255,255,.08); margin-right: 4px; }
+.bb-wave { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
+.bb-wave em { font: 800 13px "Exo 2", sans-serif; font-style: normal; color: #8d97b3; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; background: rgba(255,255,255,.08); margin-right: 4px; }
 .bb-wave canvas { width: 66px; height: 66px; }
 .bb-foes { display: flex; flex-direction: column; gap: 6px; }
-.bb-foe { padding: 8px 12px; border-radius: 12px; background: rgba(255,179,107,.08); }
-.bb-foe b { display: block; font: 800 14px "Exo 2", sans-serif; } .bb-foe em { font-style: normal; font-size: 10px; background: #ffb36b; color: #2a1606; padding: 1px 6px; border-radius: 6px; vertical-align: 2px; }
-.bb-foe span { font-size: 13px; color: #d8c8b4; }
-.bb-info { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: #cbb8a0; }
-.bb-info span { flex: 1; text-align: center; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.05); }
+.bb-foe { padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,154,106,.25); }
+.bb-foe b { display: block; font: 800 14px "Exo 2", sans-serif; } .bb-foe em { font-style: normal; font-size: 10px; border: 1px solid #ff9a6a; color: #ff9a6a; padding: 0 5px; border-radius: 6px; vertical-align: 2px; }
+.bb-foe span { font-size: 13px; color: #a6b0c8; }
+.bb-info { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: #8d97b3; }
+.bb-info span { flex: 1; text-align: center; padding: 8px 4px; text-transform: uppercase; font: 800 10px "Exo 2", sans-serif; letter-spacing: .06em; }
+.bb-info span + span { border-left: 1px solid rgba(255,255,255,.12); }
 .bb-info b { display: block; font: 800 18px "Exo 2", sans-serif; color: #fff; } .bb-info b.low { color: #ff8a7a; }
-.bb-go { height: 58px; border: 0; border-radius: 18px; font: 800 22px "Exo 2", sans-serif; letter-spacing: .06em; color: #10240e;
-  background: linear-gradient(180deg, #a8ffb0, #4fd96a); box-shadow: 0 8px 24px rgba(79,217,106,.3), inset 0 -4px 0 rgba(0,0,0,.15); }
+.bb-go { height: 56px; border: 1.5px solid rgba(125,255,176,.85); border-radius: 16px; font: 800 18px "Exo 2", sans-serif; letter-spacing: .08em; color: #fff;
+  background: rgba(8,11,20,.9); box-shadow: 0 0 18px rgba(125,255,176,.25); }
 .bb-go:active { transform: scale(.97); }
 .bb-res { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
 .bb-res span, .bb-c { display: inline-flex; align-items: center; gap: 4px; font: 800 14px "Exo 2", sans-serif; }
-.bb-res span { flex: 1; justify-content: center; padding: 6px 4px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.bb-res span { flex: 1; justify-content: center; padding: 6px 4px; }
 .bb-res svg, .bb-c svg { width: 18px; height: 18px; }
 .bb-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.bb-tabs button { flex: 1; height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.07); color: #cbb8a0; font: 800 14px "Exo 2", sans-serif; }
-.bb-tabs button.on { background: #ffb36b; color: #2a1606; } .bb-tabs button:disabled { opacity: .5; font-size: 12px; }
+.bb-tabs button { flex: 1; height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,.1); background: rgba(8,11,20,.6); color: #8d97b3; font: 800 14px "Exo 2", sans-serif; }
+.bb-tabs button.on { border: 1.5px solid #ffb36b; color: #fff; } .bb-tabs button:disabled { opacity: .5; font-size: 12px; }
 .bb-hero { display: flex; gap: 12px; align-items: center; }
-.bb-hero canvas { width: 100px; height: 100px; flex: none; border-radius: 18px; background: radial-gradient(circle at 50% 70%, rgba(255,179,107,.2), transparent 70%); }
-.bb-ht { flex: 1; } .bb-ht > b { display: block; font: 800 22px "Exo 2", sans-serif; } .bb-ht > span { color: #cbb8a0; font-size: 13px; }
+.bb-hero canvas { width: 100px; height: 100px; flex: none; border-radius: 18px; background: radial-gradient(circle at 50% 70%, rgba(255,179,107,.16), transparent 70%); }
+.bb-ht { flex: 1; } .bb-ht > b { display: block; font: 800 22px "Exo 2", sans-serif; } .bb-ht > span { color: #8d97b3; font-size: 13px; }
 .bb-lv { margin-top: 6px; font: 800 14px "Exo 2", sans-serif; }
-.bb-lv i { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.45); margin: 4px 0 2px; overflow: hidden; } .bb-lv u { display: block; height: 100%; background: #7dc8ff; border-radius: 4px; }
+.bb-lv i { display: block; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); margin: 4px 0 2px; overflow: hidden; } .bb-lv u { display: block; height: 100%; background: #7dc8ff; border-radius: 4px; }
 .bb-lv small { font: 600 11px Inter, sans-serif; color: #9fb0c8; }
 .bb-sts { display: flex; gap: 14px; margin-top: 6px; font: 800 16px "Exo 2", sans-serif; }
 .bb-moves { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.bb-moves div { padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
-.bb-moves b { display: block; font: 800 14px "Exo 2", sans-serif; } .bb-moves span { font-size: 13px; color: #d8c8b4; }
-.bb-moves .sp { background: rgba(255,224,122,.1); } .bb-moves .sp b { color: #ffe07a; }
-.bb-label { font: 800 12px "Exo 2", sans-serif; letter-spacing: .12em; color: #cbb8a0; margin: 14px 2px 6px; }
-.bb-g { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.06); margin-bottom: 8px; }
+.bb-moves div { padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
+.bb-moves b { display: block; font: 800 14px "Exo 2", sans-serif; } .bb-moves span { font-size: 13px; color: #a6b0c8; }
+.bb-moves .sp { border-color: rgba(255,211,74,.35); } .bb-moves .sp b { color: #ffe07a; }
+.bb-label { font: 800 12px "Exo 2", sans-serif; letter-spacing: .12em; color: #8d97b3; margin: 14px 2px 6px; }
+.bb-g { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); margin-bottom: 8px; }
 .bb-g.pop { animation: bbPop .45s ease-out; }
-@keyframes bbPop { 30% { transform: scale(1.04); background: rgba(255,224,122,.25); } }
-.bb-gi { width: 42px; height: 42px; flex: none; border-radius: 12px; background: rgba(0,0,0,.3) center / 26px no-repeat; }
+@keyframes bbPop { 30% { transform: scale(1.04); background: rgba(255,211,74,.12); } }
+.bb-gi { width: 42px; height: 42px; flex: none; border-radius: 12px; background: rgba(255,255,255,.04) center / 24px no-repeat; }
 .bb-gi.weapon { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 3l2 2-11 11-2-2z' fill='%23dfe6f0'/%3E%3Cpath d='M5 15l4 4-2 2-4-4z' fill='%23c9a14a'/%3E%3C/svg%3E"); }
 .bb-gi.armor { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' fill='%239fb0c8'/%3E%3C/svg%3E"); }
-.bb-gt { flex: 1; min-width: 0; } .bb-gt b { display: block; font: 800 15px "Exo 2", sans-serif; } .bb-gt > span { font-size: 12px; color: #9fffa0; }
+.bb-gt { flex: 1; min-width: 0; } .bb-gt b { display: block; font: 800 15px "Exo 2", sans-serif; } .bb-gt > span { font-size: 12px; color: #7dffb0; }
 .bb-cost { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; } .bb-c.short { color: #ff8a7a; }
-.bb-up { height: 44px; padding: 0 14px; border: 0; border-radius: 12px; font: 800 14px "Exo 2", sans-serif; color: #2a1606; background: linear-gradient(180deg, #ffe98a, #ffb43d); }
-.bb-up.off { background: rgba(255,255,255,.1); color: rgba(255,255,255,.4); }
+.bb-up { height: 42px; padding: 0 14px; border: 1.5px solid #ffd34a; border-radius: 21px; font: 800 13px "Exo 2", sans-serif; letter-spacing: .06em; color: #fff; background: rgba(8,11,20,.9); }
+.bb-up.off { border-color: rgba(255,255,255,.15); color: rgba(255,255,255,.35); }
 .bb-up.shake { animation: bbShake .35s; } @keyframes bbShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .bb-max { font: 800 13px "Exo 2", sans-serif; font-style: normal; color: #ffe07a; padding: 0 10px; }
-.bb-guide p { margin: 0; font-size: 14px; line-height: 1.45; color: #e8dccb; } .bb-guide b { color: #ffe07a; }
+.bb-guide p { margin: 0; font-size: 14px; line-height: 1.45; color: #c8d0e4; } .bb-guide b { color: #ffe07a; }
+
+.bb-i { width: 1em; height: 1em; vertical-align: -0.12em; }
+.bb-stars svg { width: 24px; height: 24px; }
+.bb-moves .sp b .bb-i { color: #ffd34a; }
+.bb-tabs .bb-i { width: 12px; height: 12px; }
