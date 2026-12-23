@@ -89,6 +89,7 @@ struct GameView: UIViewRepresentable {
 /// The page sends {op: "show", x, y, w, h} in CSS pixels (the same as points here) or {op: "hide"};
 /// this answers with Ads._native("loaded") or Ads._native("failed"), and the page shows its own house ad on failure.
 /// The ad unit comes from ClashBannerAdUnitID in Info.plist; leave it empty to turn native ads off.
+/// Debug and TestFlight builds show Google's test banner instead: tapping your own live ads can get an AdMob account suspended.
 final class AdSlot: NSObject, BannerViewDelegate {
     private let notify: (String) -> Void
     private var banner: BannerView?
@@ -98,8 +99,20 @@ final class AdSlot: NSObject, BannerViewDelegate {
 
     init(notify: @escaping (String) -> Void) { self.notify = notify }
 
+    private static let testAdUnitID = "ca-app-pub-3940256099942544/2435281174"   // Google's public test banner
+
+    /// True for debug builds and TestFlight installs (their App Store receipt is a sandbox one).
+    private static var isTestBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
     private var adUnitID: String {
-        (Bundle.main.object(forInfoDictionaryKey: "ClashBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
+        let id = (Bundle.main.object(forInfoDictionaryKey: "ClashBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
+        return id.isEmpty || !Self.isTestBuild ? id : Self.testAdUnitID
     }
 
     func handle(_ body: Any, in webView: WKWebView) {

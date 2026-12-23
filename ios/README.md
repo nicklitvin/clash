@@ -81,24 +81,28 @@ game, is never full screen, and goes away as soon as you fly again or open a men
 - If no ad loads (offline, no fill, or ads turned off), the TV shows a "house ad" for one of the
   other games instead. On the web, it always shows the house ad unless an AdSense unit is set in
   `games/ads.js`.
-- **The app ships with Google's test IDs**, so TestFlight builds show "Test Ad" banners. To earn
-  money, create an app and a banner ad unit in your AdMob account, then in `Clash/Info.plist` set:
-  - `GADApplicationIdentifier` to your AdMob app ID (`ca-app-pub-...~...`)
-  - `ClashBannerAdUnitID` to your banner ad unit ID (`ca-app-pub-.../...`); leave it empty to turn ads off
-  - `SKAdNetworkItems`: add the full list from Google's iOS quick start guide
+- The AdMob app and banner unit are set in `Clash/Info.plist`:
+  - `GADApplicationIdentifier`: the AdMob app ID (`ca-app-pub-...~...`)
+  - `ClashBannerAdUnitID`: the banner ad unit ID (`ca-app-pub-.../...`); leave it empty to turn ads off
+  - `SKAdNetworkItems`: the list from Google's iOS quick start guide (update it now and then)
+- **Debug and TestFlight builds show Google's test banner** ("Test Ad"), because tapping your own live ads can get
+  an AdMob account suspended. Only App Store installs use the real ad unit (`isTestBuild` in `GameView.swift`).
+- Once the app is on the App Store, link its listing in AdMob (**Apps > Clash > App settings**) so Google can
+  review it. Until then, ad serving is limited.
 - Before release: in App Store Connect, update the app's privacy details for the Google Mobile Ads
   SDK. The app does not ask for tracking permission (App Tracking Transparency), so ads are not
   personalised with the IDFA. For users in the EEA and UK, Google requires a consent message:
   set one up under **Privacy & messaging** in AdMob.
 
-## Analytics (PostHog)
+## Analytics (Mixpanel)
 
 `games/arcade.js` records game events with `Arcade.track()`. Events are saved on the device first and
 sent in batches when there is a connection, so playing offline never breaks anything: the newest 400
 events wait and go out later. Each event has an ID, so nothing is counted twice.
 
-To start receiving them, create a free project at posthog.com and paste its project API key
-(`phc_...`, public, not a secret) into `TRACK.key` in `games/arcade.js`. Until then, events only wait on the device.
+They go to the Mixpanel project whose token (public, not a secret) is in `TRACK.token` in `games/arcade.js`.
+Mixpanel only accepts events from the last 5 days this way, so older offline events are lost. Events are sent with
+`ip=0`, so Mixpanel does not work out a location from the player's IP address.
 
 Every event carries an anonymous random player ID, the game and the platform (`ios` or `web`). Events:
 

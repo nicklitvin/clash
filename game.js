@@ -180,8 +180,12 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.34.0';
+const GAME_VERSION = '0.35.0';
 const PATCH_NOTES = [
+  { v: '0.35.0', date: 'Dec 22, 2026', notes: [
+    'Anonymous play statistics (such as games opened and Orbit Hop scores) are now sent, to help improve the games.',
+    'Orbit Hop: the ad on the game-over TV is ready for the App Store.',
+  ] },
   { v: '0.34.0', date: 'Dec 22, 2026', notes: [
     'Orbit Hop: every paint job now leaves its own trail when you fly: fire, snowflakes, bubbles, gold glitter, stardust, a neon ribbon, a rainbow and more. Most have their own markings too, and the Paint tab shows each one flying.',
     'Orbit Hop: Reset skills asks first and shows the sums: what you spent, the fee, and what you get back.',

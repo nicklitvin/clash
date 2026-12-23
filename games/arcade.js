@@ -128,10 +128,10 @@
   }
 
   // ---- analytics: events are saved on the device first and sent in batches when there is a connection ----
-  // They go to PostHog (posthog.com). Paste your project API key below (it starts with "phc_"; it is public,
-  // not a secret). Until a key is set, events just wait in the queue. Offline, or if sending fails, nothing
-  // breaks: the queue keeps the newest events and tries again later.
-  const TRACK = { host: 'https://us.i.posthog.com', key: '' };
+  // They go to Mixpanel (mixpanel.com). The project token below is public, not a secret. Without a token, events
+  // just wait in the queue. Offline, or if sending fails, nothing breaks: the queue keeps the newest events and
+  // tries again later. (Mixpanel only takes events from the last 5 days, so older ones are lost.)
+  const TRACK = { url: 'https://api.mixpanel.com/track?ip=0', token: 'd1a2ee85da35a5427a2b50264a32287f' };
   const QKEY = 'arcade-events', QMAX = 400;
   const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); });
@@ -145,18 +145,21 @@
     try {
       const q = readQ();
       q.push({ event, uuid: uuid(), timestamp: new Date().toISOString(),
-        properties: Object.assign({ distinct_id: uid, game: current, platform, $lib: 'clash-arcade' }, props || {}) });
+        properties: Object.assign({ distinct_id: uid, game: current, platform, mp_lib: 'clash-arcade' }, props || {}) });
       writeQ(q);
       clearTimeout(flushTimer); flushTimer = setTimeout(flush, 2000);
     } catch (e) { /* never let analytics break a game */ }
   }
   function flush() {
     try {
-      if (sending || !TRACK.key || navigator.onLine === false || typeof fetch !== 'function') return;
+      if (sending || !TRACK.token || navigator.onLine === false || typeof fetch !== 'function') return;
       const batch = readQ().slice(0, 50);
       if (!batch.length) return;
       sending = true;
-      const body = JSON.stringify({ api_key: TRACK.key, batch }), url = TRACK.host + '/batch/', keepalive = body.length < 60000;
+      // Mixpanel's format. $insert_id is the event's uuid, so Mixpanel drops any duplicates.
+      const events = batch.map((e) => ({ event: e.event, properties: Object.assign({}, e.properties, { token: TRACK.token, time: Date.parse(e.timestamp), $insert_id: e.uuid }) }));
+      const body = 'data=' + encodeURIComponent(JSON.stringify(events)), url = TRACK.url, keepalive = body.length < 60000;
+      const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
       const done = () => {
         const sent = new Set(batch.map((e) => e.uuid)), rest = readQ().filter((e) => !sent.has(e.uuid));
         writeQ(rest); sending = false;
@@ -164,12 +167,11 @@
       };
       const fail = () => { sending = false; };
       // the normal request first; if the browser refuses it (some app web views), a plain no-cors post.
-      // Each event has a uuid, so PostHog drops any duplicates.
-      fetch(url, { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body })
+      fetch(url, { method: 'POST', keepalive, headers, body })
         .then((r) => { if (r.ok) done(); else fail(); })
         .catch(() => {
           if (navigator.onLine === false) { fail(); return; }
-          fetch(url, { method: 'POST', mode: 'no-cors', keepalive, headers: { 'Content-Type': 'text/plain' }, body }).then(done, fail);
+          fetch(url, { method: 'POST', mode: 'no-cors', keepalive, headers, body }).then(done, fail);
         });
     } catch (e) { sending = false; }
   }
