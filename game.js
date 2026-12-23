@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.37.0';
+const GAME_VERSION = '0.38.0';
 const PATCH_NOTES = [
+  { v: '0.38.0', date: 'Dec 23, 2026', notes: [
+    'New game: Canopy Dash. Kip the seed sprite runs on his own through 24 jungle levels in 4 worlds: tap to jump and hold to jump higher.',
+    'Canopy Dash: each world adds a trick: gliding under a leaf and riding the wind, running up mossy walls, and dashing through crates and critters.',
+    'Canopy Dash: every level has 100 glowberries along the best path (get them all in one run for a gold leaf) and 3 sun seeds hidden above the trail.',
+  ] },
   { v: '0.37.0', date: 'Dec 23, 2026', notes: [
     'New game: Scrap Hauler. Bolt a cargo ship together from scrap (hull, cargo bays, cannons, engines, armor, shields and crew cabins), then fly it through a sector.',
     'Scrap Hauler: at each fork, pick your next encounter: market planets, meteor showers, asteroid belts, pirates, smugglers, derelicts or open space. Rocks and lasers hit the first part in their row or column, and anything cut off from the cockpit floats away.',

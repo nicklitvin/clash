@@ -1,0 +1,4 @@
+/* Canopy Dash: the help sheet */
+.cd-help { display: flex; flex-direction: column; gap: 12px; }
+.cd-help p { margin: 0; font-size: 14px; line-height: 1.45; color: #e2f0d8; }
+.cd-help b { color: #ffc060; }
