@@ -9,10 +9,10 @@
   const GLIDE = 105, CLIMB = 330, DASH_V = 560, DASH_T = 0.3, DASH_CD = 0.45;
   const COYOTE = 0.09, BUFFER = 0.12, SPRING = 1180, STOMP = 600, KILL_Y = 520;
   const WORLDS = [
-    { name: 'Sunleaf Grove', ability: 1, speed: 300, sky: ['#7fd0ff', '#dff6ff'], hill: '#8fd37a', ground: '#6a4a2a', grass: '#5ec04a', tip: 'Tap to jump. Hold for a higher jump.' },
-    { name: 'Windy Peaks', ability: 2, speed: 300, sky: ['#ffb38a', '#ffe8c8'], hill: '#c9a27a', ground: '#7a5a44', grass: '#9fcf6a', tip: 'New: keep holding while you fall to glide under your leaf. Wind lifts you up.' },
-    { name: 'Sap Falls', ability: 3, speed: 310, sky: ['#5ab0a8', '#c8f0d8'], hill: '#4a9a7a', ground: '#4a3a2a', grass: '#3fb07a', tip: 'New: run into a mossy wall to run straight up it. Tap on a wall to leap higher.' },
-    { name: 'Thornlight', ability: 4, speed: 320, sky: ['#2a2450', '#6a4a8a'], hill: '#3a3a6a', ground: '#3a2a3a', grass: '#8a6ad0', tip: 'New: tap the right side of the screen to dash. Dashing smashes crates and critters.' },
+    { name: 'Glowcap Hollow', ability: 1, speed: 300, tip: 'Tap to jump. Hold for a higher jump.' },
+    { name: 'Driftwind Ridge', ability: 2, speed: 300, tip: 'New: keep holding while you fall to glide under your leaf. Wind lifts you up.' },
+    { name: 'Moonwater Falls', ability: 3, speed: 310, tip: 'New: run into a mossy wall to run straight up it. Tap on a wall to leap higher.' },
+    { name: 'Thornlight', ability: 4, speed: 320, tip: 'New: tap the right side of the screen to dash. Dashing smashes glowstone blocks and critters.' },
   ];
   const PER_WORLD = 6;
   const LEVELS = WORLDS.length * PER_WORLD;

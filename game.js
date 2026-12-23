@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.38.0';
+const GAME_VERSION = '0.39.0';
 const PATCH_NOTES = [
+  { v: '0.39.0', date: 'Dec 23, 2026', notes: [
+    'Canopy Dash has a new look: a glowing night wood drawn as pixel art, with mushroom-cap platforms, waterfalls, hanging vines and fireflies.',
+    'Canopy Dash: Kip is now a little white forest spirit, and the worlds are Glowcap Hollow, Driftwind Ridge, Moonwater Falls and Thornlight.',
+    'Canopy Dash: a cleaner score, results card and level map. Tap anywhere on the results card to go to the next level.',
+  ] },
   { v: '0.38.0', date: 'Dec 23, 2026', notes: [
     'New game: Canopy Dash. Kip the seed sprite runs on his own through 24 jungle levels in 4 worlds: tap to jump and hold to jump higher.',
     'Canopy Dash: each world adds a trick: gliding under a leaf and riding the wind, running up mossy walls, and dashing through crates and critters.',
