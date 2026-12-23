@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.35.0';
+const GAME_VERSION = '0.36.0';
 const PATCH_NOTES = [
+  { v: '0.36.0', date: 'Dec 23, 2026', notes: [
+    'New game: Burrow Brigade. A turn-based party RPG: lead Bramble the hedgehog knight, Juniper the fox rogue and Clover the rabbit healer through 30 stages and three bosses to win back the meadow from the Gnawband.',
+    'Burrow Brigade: each turn, tap a foe to attack or tap a friend to Guard, Sharpen or Mend them. Fighting fills the Spirit meter for specials: Spine Storm, Fox Fire and Bloom.',
+    'Burrow Brigade: earn stars and spin the loot wheel after every win (3 stars makes it golden), then forge better weapons and armor in Heroes with coins, wood, iron and gems.',
+  ] },
   { v: '0.35.0', date: 'Dec 22, 2026', notes: [
     'Anonymous play statistics (such as games opened and Orbit Hop scores) are now sent, to help improve the games.',
     'Orbit Hop: the ad on the game-over TV is ready for the App Store.',
