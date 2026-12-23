@@ -180,8 +180,13 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.36.0';
+const GAME_VERSION = '0.37.0';
 const PATCH_NOTES = [
+  { v: '0.37.0', date: 'Dec 23, 2026', notes: [
+    'New game: Scrap Hauler. Bolt a cargo ship together from scrap (hull, cargo bays, cannons, engines, armor, shields and crew cabins), then fly it through a sector.',
+    'Scrap Hauler: at each fork, pick your next encounter: market planets, meteor showers, asteroid belts, pirates, smugglers, derelicts or open space. Rocks and lasers hit the first part in their row or column, and anything cut off from the cockpit floats away.',
+    'Scrap Hauler: earn each sector\'s quota on a full trip to clear it, with up to 3 stars per sector across 12 sectors. Parts sell back for full price at the dock, so try different builds.',
+  ] },
   { v: '0.36.0', date: 'Dec 23, 2026', notes: [
     'New game: Burrow Brigade. A turn-based party RPG: lead Bramble the hedgehog knight, Juniper the fox rogue and Clover the rabbit healer through 30 stages and three bosses to win back the meadow from the Gnawband.',
     'Burrow Brigade: each turn, tap a foe to attack or tap a friend to Guard, Sharpen or Mend them. Fighting fills the Spirit meter for specials: Spine Storm, Fox Fire and Bloom.',

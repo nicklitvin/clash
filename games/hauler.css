@@ -1,0 +1,4 @@
+/* Scrap Hauler: the help sheet */
+.hl-help { display: flex; flex-direction: column; gap: 12px; }
+.hl-help p { margin: 0; font-size: 14px; line-height: 1.45; color: #dbe4f4; }
+.hl-help b { color: #7dffb0; }
