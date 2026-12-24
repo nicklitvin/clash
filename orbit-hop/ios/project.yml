@@ -1,0 +1,40 @@
+# XcodeGen spec. Generate the Xcode project with:  brew install xcodegen && cd ios && xcodegen
+name: OrbitHop
+options:
+  bundleIdPrefix: com.nicklitvin
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  GoogleMobileAds:          # AdMob, for the banner on the game-over TV
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    majorVersion: 12.0.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""          # pick your team in Xcode (Signing & Capabilities)
+targets:
+  OrbitHop:
+    type: application
+    platform: iOS
+    scheme: {}              # a shared "OrbitHop" scheme, so command-line and cloud builds can find it
+    sources:
+      - path: OrbitHop
+    dependencies:
+      - package: GoogleMobileAds
+    settings:
+      base:
+        PRODUCT_NAME: OrbitHop
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicklitvin.orbithop
+        INFOPLIST_FILE: OrbitHop/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"          # iPhone (iPads run it too, in iPhone mode)
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: NO   # the copy step reads the game files from the parent folder
+    postCompileScripts:
+      - name: Copy web game
+        script: cd "${PROJECT_DIR}" 2>/dev/null || true; bash ./copy-web.sh
+        basedOnDependencyAnalysis: false

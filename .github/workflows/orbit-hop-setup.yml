@@ -1,0 +1,33 @@
+# Run once (Actions > Orbit Hop: Apple setup > Run workflow): registers the bundle ID com.nicklitvin.orbithop and makes
+# its App Store provisioning profile ("Orbit Hop App Store CI") with your existing Apple Distribution
+# certificate. It never creates, changes or revokes certificates. Then it checks the App Store Connect app
+# record and, if it is missing, says how to make it (Apple only allows that by hand).
+# Uses the same five secrets as the TestFlight workflow. Safe to run again: it skips what is already there.
+name: 'Orbit Hop: Apple setup'
+
+on:
+  workflow_dispatch:
+    inputs:
+      only_status:
+        description: 'Only show the status (change nothing)'
+        type: boolean
+        default: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet pyjwt cryptography
+      - name: Set up the bundle ID and profile
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
+          DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 DIST_CERT_P12 DIST_CERT_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is missing (Settings > Secrets and variables > Actions)."; exit 1; }
+          done
+          python3 orbit-hop/scripts/asc.py ${{ inputs.only_status && 'status' || 'setup' }}

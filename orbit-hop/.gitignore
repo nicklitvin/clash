@@ -1,0 +1,4 @@
+.DS_Store
+ios/*.xcodeproj/
+ios/ci-signing.yml
+node_modules/
