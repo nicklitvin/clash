@@ -430,7 +430,7 @@ function useItem(id) {
     if (m.mode === 'orbit') launch();
     m.boostT = 0.9; Arcade.noise(0.35, 0.12, 500); Arcade.tone(120, 0.3, 'sawtooth', 0.07, 260);
   } else if (id === 'magnet') { m.magnet = true; Arcade.tone(300, 0.2, 'sine', 0.1, 600); }
-  else if (id === 'shield') { m.shield = true; Arcade.tone(500, 0.15, 'sine', 0.1, 900); }
+  else if (id === 'shield') { m.shield = true; m.freeShield = false; Arcade.tone(500, 0.15, 'sine', 0.1, 900); }
   else if (id === 'o2') { m.o2 = o2Max() + 1.5; Arcade.noise(0.25, 0.08, 2500); }
   else if (id === 'warp') { G.slowT = 4; Arcade.tone(600, 0.4, 'sine', 0.1, 200); }
   Arcade.buzz('build');
@@ -483,7 +483,7 @@ function revive() {
   G.maxId = Math.max(G.maxId, p.id);
   m.mode = 'orbit'; m.p = m.from = p; m.dir = 1; m.a = -Math.PI / 2; m.rad = p.r + 24; m.targetRad = Math.max(p.r + 18, (p.r + 24) * 0.8);
   m.x = p.x + Math.cos(m.a) * m.rad; m.y = p.y + Math.sin(m.a) * m.rad; m.vx = m.vy = 0; m.flyT = 0;
-  m.boostT = 0; m.magnet = false; m.shield = true; m.o2 = o2Max(); m.trail = []; m.fx = [];
+  m.boostT = 0; m.magnet = false; m.shield = m.freeShield = true; m.o2 = o2Max(); m.trail = []; m.fx = [];   // freeShield: no circle drawn, the oxygen ring is enough
   G.rocks = G.rocks.filter((r) => Math.hypot(r.x - p.x, r.y - p.y) > 220);   // a clear sky to start again
   G.why = null; G.newBest = false; G.confetti = false; G.hudFx = []; G.lastShown = 0;
   G.landT = G.t; G.flash = 0.8; G.shake = 0;
@@ -497,7 +497,7 @@ function revive() {
 // a shield takes the hit instead of you
 function useShield(x, y) {
   const m = G.me;
-  m.shield = false; G.shake = 5;
+  m.shield = m.freeShield = false; G.shake = 5;
   stats.shieldsSaved++; checkAch();
   burst(x, y, ['#5fd0ff', '#d8f6ff'], 16, 140);
   G.fx.push({ ring: true, x: m.x, y: m.y, t: 0, life: 0.4, col: '#5fd0ff' });
@@ -1031,7 +1031,7 @@ function draw() {
   // the rocket
   if (state !== 'dead') {
     drawRocket(ctx, m.x, m.y, m.ang, paint, m.thrust, t);
-    if (m.shield) { ctx.strokeStyle = 'rgba(95,208,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(m.x, m.y, 18, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(95,208,255,.08)'; ctx.fill(); }
+    if (m.shield && !m.freeShield) { ctx.strokeStyle = 'rgba(95,208,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(m.x, m.y, 18, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(95,208,255,.08)'; ctx.fill(); }
     if (m.o2Show > 0.02) drawO2(m, now);
   }
   // effects
@@ -1585,7 +1585,7 @@ achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); 
 let menu = null;
 document.getElementById('menuBtn').onclick = () => { Arcade.buzz('click'); openMenu(); };
 function openMenu() {
-  // skills and achievements have their own buttons wherever this one shows, so this is settings and help only
+  // skills and achievements have their own buttons on the title and game-over screens, so this is settings and help only
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
@@ -1619,7 +1619,7 @@ function frame(now) {
     if ((itemTick += dt) > 0.15) { itemTick = 0; renderItems(); }
   }
   draw(); hud(dt);
-  if (document.body.dataset.state !== state) document.body.dataset.state = state;   // the menu button hides in flight
+  if (document.body.dataset.state !== state) document.body.dataset.state = state;   // the settings button is fainter in flight
 }
 requestAnimationFrame(frame);
 window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },

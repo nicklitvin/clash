@@ -185,10 +185,10 @@ i.cr, .sh-buy i { display: inline-block; width: 9px; height: 13px; margin-right:
 .gd-info span { font-size: 13px; line-height: 1.4; color: #b4bdd6; }
 .guide .arc-sheet { max-height: 90vh; }
 
-/* Orbit Hop: no menu button in flight; on the game-over screen it sits in the bottom corner */
-body[data-state="intro"] .menu-btn, body[data-state="play"] .menu-btn { display: none; }
-body[data-state="dead"] .menu-btn { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 16px; width: 48px; height: 48px; border-radius: 14px; }
-body.lefty[data-state="dead"] .menu-btn { left: auto; right: 16px; }
+/* Orbit Hop: the settings button is in the bottom left corner on every screen, fainter in flight */
+body[data-state="intro"] .menu-btn, body[data-state="play"] .menu-btn { opacity: .55; }
+.menu-btn { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 16px; width: 48px; height: 48px; border-radius: 14px; }
+body.lefty .menu-btn { left: auto; right: 16px; }
 
 /* skill sheet: a small reset chip beside the count, and a lock badge */
 .tr-head { align-items: center; min-height: 30px; }
@@ -202,9 +202,8 @@ body.lefty[data-state="dead"] .menu-btn { left: auto; right: 16px; }
 .sk-lock svg { width: 15px; height: 15px; }
 
 /* Orbit Hop: no left-hand mode, so its buttons stay put even if another game turned it on */
-body.no-lefty.lefty .menu-btn { left: 10px; right: auto; }
+body.no-lefty.lefty .menu-btn { left: 16px; right: auto; }
 body.no-lefty.lefty .items { left: auto; right: calc(env(safe-area-inset-right, 0px) + 12px); }
-body.no-lefty.lefty[data-state="dead"] .menu-btn { left: 16px; right: auto; }
 .sk-dt .sk-next::first-letter { text-transform: uppercase; }
 
 /* claiming achievements */

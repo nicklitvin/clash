@@ -1,6 +1,6 @@
 // Caches the game so it opens offline once it has been loaded.
 // Bump VERSION whenever a file changes so players get the update (scripts/bump.sh does it).
-const VERSION = 'orbit-v1.0.2';
+const VERSION = 'orbit-v1.0.3';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'fonts/inter.woff2', 'fonts/exo2.woff2',
