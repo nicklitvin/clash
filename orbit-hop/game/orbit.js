@@ -8,8 +8,9 @@ const WW = 400;   // the playfield is 400 units wide; on wide screens it sits in
 let scale = 1, VH = 700, dpr = 1, W = 0, H = 0, offX = 0, bgTile = null;
 function resize() {
   // render at the screen's real pixel density (iPhones are 3x), so lines and text stay sharp
-  dpr = Math.min(window.devicePixelRatio || 1, 3);
-  W = innerWidth; H = innerHeight;
+  // (the iOS app also passes the screen's real scale, in case the web view reports 1x while it starts)
+  dpr = Math.min(Math.max(window.devicePixelRatio || 1, window.NATIVE_SCALE || 1), 3);
+  W = innerWidth || screen.width; H = innerHeight || screen.height;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   scale = Math.min(W / WW, H / 600);
@@ -1182,13 +1183,15 @@ function hud(dt) {
     ctx.globalAlpha = 1;
     for (const f of G.hudFx) { if (!f.g) continue; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 520 * dt; f.vx *= 1 - dt; const q = f.t / f.life; ctx.globalAlpha = 1 - q; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 8 + f.s); ctx.fillRect(-f.s, -f.s * 0.5, f.s * 2, f.s); ctx.restore(); }
     ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.g && f.t < f.life);
-    placeShop(py + ph + 18, ease);
+    placeShop(py + ph + 14, ease);
     const offer = G.offer && window.Ads && (Ads.reward.ready || Ads.reward.busy) && !menu && deadT > 0.9;
-    placeCont(offer ? py + ph + 84 : null, clamp((deadT - 0.9) / 0.3, 0, 1));
+    // the ad can become ready late: the button fades in and the line under it slides down to make room
+    G.offerK = clamp((G.offerK || 0) + (offer ? dt : -dt) / 0.25, 0, 1);
+    const ok = smooth(0, 1, G.offerK);
+    placeCont(offer ? py + ph + 78 : null, ok);
     if (deadT > 0.7) {
       ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 4);
-      if (offer) txt('or tap anywhere to start over', W / 2, py + ph + 166, 13, '#c9d2e6', 700);
-      else txt('TAP TO FLY AGAIN', W / 2, py + ph + 112, 19, '#fff');
+      txt('TAP TO FLY AGAIN', W / 2, py + ph + 108 + 62 * ok, 19, '#fff');
       ctx.globalAlpha = 1;
     }
   }
@@ -1196,14 +1199,8 @@ function hud(dt) {
   if (window.Ads) { if (adRect && !(Ads.reward && Ads.reward.busy)) Ads.show(adRect); else Ads.hide(); }
 }
 // A little retro TV: antennas, a glowing bezel, knobs and a status strip. The ad sits over its screen.
-const noiseFrames = [0, 1, 2].map(() => {
-  const c = document.createElement('canvas'); c.width = 160; c.height = 50;
-  const g = c.getContext('2d'), im = g.createImageData(160, 50);
-  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 200 | 0; im.data[i] = v * 0.85; im.data[i + 1] = v * 0.95; im.data[i + 2] = v; im.data[i + 3] = 255; }
-  g.putImageData(im, 0, 0); return c;
-});
 function drawTV(x, y, w, h, scr, now, tk) {
-  const glow = '#7dfcff', mode = window.Ads ? Ads.mode : 'house', on = mode === 'ad' || mode === 'house';
+  const glow = '#7dfcff', mode = window.Ads ? Ads.mode : 'house';
   ctx.save();
   // antennas
   ctx.strokeStyle = '#8b93b0'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
@@ -1225,27 +1222,21 @@ function drawTV(x, y, w, h, scr, now, tk) {
   ctx.fillStyle = body; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 16) : ctx.rect(x, y, w, h); ctx.fill(); ctx.shadowBlur = 0;
   ctx.strokeStyle = hexA(glow, 0.55); ctx.lineWidth = 1.5; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 13) : ctx.rect(x + 4, y + 4, w - 8, h - 8); ctx.stroke();
-  // the screen: static while it tunes in (the ad covers it once it loads)
+  // the screen: dark glass; a tip card or the ad covers it
   ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(scr.x, scr.y, scr.w, scr.h, 6) : ctx.rect(scr.x, scr.y, scr.w, scr.h); ctx.clip();
   ctx.fillStyle = '#05070d'; ctx.fillRect(scr.x, scr.y, scr.w, scr.h);
-  if (!on) {
-    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.55;
-    ctx.drawImage(noiseFrames[Math.floor(now * 20) % 3], scr.x, scr.y, scr.w, scr.h); ctx.globalAlpha = 1;
-    const by = scr.y + ((now * 60) % (scr.h + 30)) - 15; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(scr.x, by, scr.w, 14);
-    if (tk >= 1) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 6); txt('TUNING IN', scr.x + scr.w / 2, scr.y + scr.h / 2 + 5, 13, '#d8fbff', 800); ctx.globalAlpha = 1; }
-  }
   ctx.restore();
   ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(scr.x - 1, scr.y - 1, scr.w + 2, scr.h + 2, 7) : ctx.rect(scr.x - 1, scr.y - 1, scr.w + 2, scr.h + 2); ctx.stroke();
   // the strip under the screen: brand, an on-air light, what's showing, and two knobs
   const sy = scr.y + scr.h + 17;
   txt('ORBIT·TV', x + 16, sy + 4, 10, '#8b93b0', 800, 'left');
-  const led = on ? '#7dffb2' : (Math.sin(now * 10) > 0 ? '#ff4a6a' : '#5a2030');
-  ctx.fillStyle = led; ctx.shadowColor = led; ctx.shadowBlur = on ? 8 : 4; ctx.beginPath(); ctx.arc(x + 80, sy, 3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-  txt(mode === 'ad' ? 'SPONSORED' : mode === 'house' ? 'TIP' : 'NO SIGNAL', x + 90, sy + 4, 9, '#6a7392', 800, 'left');
+  const led = '#7dffb2';
+  ctx.fillStyle = led; ctx.shadowColor = led; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(x + 80, sy, 3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  txt(mode === 'ad' ? 'SPONSORED' : 'TIP', x + 90, sy + 4, 9, '#6a7392', 800, 'left');
   for (const [i, kx] of [[0, x + w - 44], [1, x + w - 22]]) {
     ctx.fillStyle = '#0d1120'; ctx.beginPath(); ctx.arc(kx, sy, 7, 0, 7); ctx.fill();
     ctx.strokeStyle = hexA(glow, 0.4); ctx.lineWidth = 1; ctx.stroke();
-    const ka = (i ? 0.8 : -0.6) + (on ? 0 : Math.sin(now * 3 + i) * 1.2);
+    const ka = i ? 0.8 : -0.6;
     ctx.strokeStyle = '#c9d2e6'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(kx, sy); ctx.lineTo(kx + Math.cos(ka - Math.PI / 2) * 5, sy + Math.sin(ka - Math.PI / 2) * 5); ctx.stroke();
   }
   ctx.restore();
@@ -1594,14 +1585,11 @@ achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); 
 let menu = null;
 document.getElementById('menuBtn').onclick = () => { Arcade.buzz('click'); openMenu(); };
 function openMenu() {
+  // skills and achievements have their own buttons wherever this one shows, so this is settings and help only
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
-    ${row('mSkills', '#6fe3ff', SKILLS.boost.svg, 'Skill tree', `${owned.size} of ${TREE.length} skills learned`, `<i class="cr"></i>${wallet}`)}
-    ${row('mAch', '#ffd166', TROPHY, 'Achievements', toClaim().length ? `${toClaim().length} ready to claim` : `${achCount()} of ${ACH.length} done`, '›')}
     ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
-    s.el.querySelector('#mSkills').onclick = () => { Arcade.buzz('click'); openShop('menu'); };
-    s.el.querySelector('#mAch').onclick = () => { Arcade.buzz('click'); openAch('menu'); };
     s.el.querySelector('#mHow').onclick = () => { Arcade.buzz('click'); openGuide('menu'); };
   }, { noLefty: true }));
 }
@@ -1618,6 +1606,8 @@ window.addEventListener('keydown', (e) => {
 });
 
 newGame(); showButtons(); checkAch();
+// the title camera is set from the screen height, so set it again if the size changes before the first launch
+window.addEventListener('resize', () => { if (state === 'title') G.camY = G.planets[0].y - VH * 0.66; });
 let last = performance.now(), itemTick = 0;
 function frame(now) {
   requestAnimationFrame(frame);

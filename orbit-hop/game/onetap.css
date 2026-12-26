@@ -245,19 +245,17 @@ body[data-state="dead"] .dock-btn.skills span { display: none; }   /* game over:
 .skills .arc-sheet { position: relative; }
 
 /* game over: continue this run by watching a rewarded ad */
-.cont-btn { position: fixed; left: 50%; transform: translateX(-50%); z-index: 6; width: min(300px, calc(100vw - 48px)); height: 62px;
-  display: flex; align-items: center; justify-content: center; gap: 12px; border: 0; border-radius: 18px; color: #04140c;
-  background: linear-gradient(180deg, #8dffc0, #34d98a); box-shadow: 0 8px 26px rgba(52,217,138,.35), inset 0 -3px 0 rgba(0,0,0,.15);
-  animation: contPulse 1.4s ease-in-out infinite; }
+.cont-btn { position: fixed; left: 50%; transform: translateX(-50%); z-index: 6; width: min(340px, calc(100vw - 32px)); height: 54px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border: 1px solid rgba(125,255,178,.5); border-radius: 16px;
+  color: #7dffb2; background: rgba(12,34,30,.94); }
 .cont-btn[hidden] { display: none; }
-.cont-btn:active { transform: translateX(-50%) scale(.96); }
-.cont-btn span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
-.cont-btn b { font: 800 21px "Exo 2", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
-.cont-btn i { font: 700 12px "Exo 2", sans-serif; font-style: normal; opacity: .7; letter-spacing: .03em; }
-.cont-btn.busy { animation: none; filter: saturate(.4) brightness(.8); }
-.cont-btn.busy svg { animation: contSpin 0.9s linear infinite; }
-@keyframes contPulse { 50% { box-shadow: 0 8px 34px rgba(52,217,138,.6), inset 0 -3px 0 rgba(0,0,0,.15); } }
-@keyframes contSpin { to { transform: rotate(360deg); } }
+.cont-btn:active { transform: translateX(-50%) scale(.97); }
+.cont-btn b { font: 800 18px "Exo 2", sans-serif; color: #fff; }
+.cont-btn i { font: 600 13px Inter, sans-serif; font-style: normal; color: #8fb8a8; }
+.cont-btn.busy { opacity: .5 !important; }
+/* game over: the two buttons line up with the results card above and Continue below */
+body[data-state="dead"] .dock { width: min(340px, calc(100vw - 32px)); }
+body[data-state="dead"] .dock-btn { flex: 1; justify-content: center; padding: 0 10px; box-shadow: none; animation: none; }
 
 /* the pretend ad (?fakeads) */
 .ad-fake { position: fixed; inset: 0; z-index: 50; background: #101010; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: Inter, sans-serif; }

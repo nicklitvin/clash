@@ -57,13 +57,14 @@
     rect = { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) };
     place();
     if (native && rect.w >= 320 && rect.h >= 100) {
-      if (!shown) mode = mode === 'ad' ? 'ad' : 'loading';
+      // the tip card shows right away; the banner covers it once it has loaded
+      if (!shown && mode !== 'ad') house();
       el.hidden = mode !== 'house';
       send({ op: 'show', x: rect.x, y: rect.y, w: rect.w, h: rect.h });
     } else if (!shown) {
       el.hidden = false; shownAt = performance.now();
       if (!webTried) { webTried = true; if (adsense()) { shown = true; return; } }
-      if (mode !== 'ad') { mode = 'tuning'; el.innerHTML = ''; setTimeout(() => { if (shown && mode === 'tuning') house(); }, 450); }
+      if (mode !== 'ad') house();
     }
     shown = true;
   }
@@ -71,7 +72,7 @@
     if (!shown) return;
     shown = false; el.hidden = true;
     if (native) send({ op: 'hide' });
-    if (mode === 'house' || mode === 'tuning') mode = 'idle';
+    if (mode === 'house') mode = 'idle';
   }
   // ---- rewarded video: "watch an ad to continue" on the game-over screen ----
   // In the app it is an AdMob rewarded ad (OrbitRewardedAdUnitID in Info.plist). The player only gets the
@@ -121,7 +122,7 @@
   // called by the iOS shell
   function _native(what) {
     if (what === 'loaded') { mode = 'ad'; el.hidden = true; }
-    else if (what === 'failed') { house(); el.hidden = !shown; }
+    else if (what === 'failed') { if (mode !== 'house') house(); el.hidden = !shown; }
     else if (what === 'rewardReady') rwReady = true;
     else if (what === 'rewardFailed') { rwReady = false; if (rwCb) rwDone(false); }
     else if (what === 'rewardEarned') rwDone(true);
@@ -129,7 +130,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
 
-  // mode: 'idle', 'loading' or 'tuning' (draw static), 'ad' (a real ad is up), 'house'
+  // mode: 'idle', 'loading', 'ad' (a real ad is up), 'house' (the tip card)
   const reward = { prepare: rewardPrepare, show: rewardShow, get ready() { return rwReady; }, get busy() { return !!rwCb; } };
   window.Ads = { show, hide, _native, reward, get mode() { return mode; }, get shown() { return shown; }, native };
 })();

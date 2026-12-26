@@ -23,7 +23,12 @@ struct GameView: UIViewRepresentable {
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
 
-        let webView = WKWebView(frame: .zero, configuration: config)
+        // The real screen scale, so the canvas never draws at 1x while the web view is still starting.
+        contentController.addUserScript(WKUserScript(source: "window.NATIVE_SCALE = \(UIScreen.main.scale);",
+                                                     injectionTime: .atDocumentStart,
+                                                     forMainFrameOnly: true))
+
+        let webView = GameWebView(frame: UIScreen.main.bounds, configuration: config)
         let background = UIColor(red: 7 / 255, green: 7 / 255, blue: 15 / 255, alpha: 1)
         webView.isOpaque = false
         webView.backgroundColor = background
@@ -39,8 +44,7 @@ struct GameView: UIViewRepresentable {
         #if DEBUG
         if #available(iOS 16.4, *) { webView.isInspectable = true }   // debug with Safari's Web Inspector
         #endif
-        webView.load(URLRequest(url: BundleSchemeHandler.startURL))
-        context.coordinator.webView = webView
+        context.coordinator.webView = webView   // the page loads once the view is on screen (GameWebView)
         return webView
     }
 
@@ -90,6 +94,28 @@ struct GameView: UIViewRepresentable {
             ads.hide()
             webView.load(URLRequest(url: BundleSchemeHandler.startURL))
         }
+    }
+}
+
+/// Loads the game only when the view is in a window at its real size. A page loaded before that starts with
+/// a 1x pixel density and can stay blurry on a 3x screen.
+final class GameWebView: WKWebView {
+    private var started = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        startIfReady()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        startIfReady()
+    }
+
+    private func startIfReady() {
+        guard !started, window != nil, bounds.width > 0, bounds.height > 0 else { return }
+        started = true
+        load(URLRequest(url: BundleSchemeHandler.startURL))
     }
 }
 

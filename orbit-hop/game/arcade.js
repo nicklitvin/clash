@@ -207,14 +207,12 @@
   const ico = (k) => `<span class="arc-ico"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
   // The menu every game opens: switch game, the game's own rows (`extra`), and the shared settings.
   function menu(extra = '', wire, opts = {}) {
-    const here = GAMES.find((g) => g.id === current);
     const tog = (k, label, sub) => `<button class="arc-row" data-set="${k}">${ico(k)}<span class="arc-rt"><b>${label}</b>${sub ? `<i>${sub}</i>` : ''}</span><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
-    const s = sheet('MENU', `
-      ${extra ? `<div class="arc-label">${here ? here.name.toUpperCase() : 'THIS GAME'}</div>${extra}` : ''}
-      <div class="arc-label">SETTINGS</div>
+    const s = sheet('SETTINGS', `
       <div class="arc-group">${tog('sound', 'Sound')}
         <div class="arc-row arc-vol${settings.sound ? '' : ' off'}" id="arcVolRow">${ico('vol')}<span class="arc-rt"><b>Volume</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
         ${tog('haptics', 'Vibration')}${opts.noLefty ? '' : tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
+      ${extra ? `<div class="arc-label">HELP</div>${extra}` : ''}
       ${GAMES.length > 1 ? `<div class="arc-label">GAMES</div>
       <div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
         <span class="arc-gi"><svg viewBox="0 0 32 32" width="30" height="30">${g.svg}</svg></span>

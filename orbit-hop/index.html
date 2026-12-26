@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Orbit Hop</title>
-<meta name="app-version" content="1.0.0">
+<meta name="app-version" content="1.0.1">
 <meta name="description" content="One tap rocket game: hop from planet to planet, chain combos, unlock skills and paint jobs.">
 <meta name="theme-color" content="#04060c">
 <meta name="color-scheme" content="dark">
@@ -18,13 +18,13 @@
 </head>
 <body>
 <canvas id="c" aria-label="Orbit Hop: tap to leave orbit"></canvas>
-<button class="menu-btn" id="menuBtn" aria-label="Games and settings"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+<button class="menu-btn" id="menuBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M10.1 5.1L10.4 2.4L13.6 2.4L13.9 5.1L15.5 5.7L17.6 4.1L19.9 6.4L18.3 8.5L18.9 10.1L21.6 10.4L21.6 13.6L18.9 13.9L18.3 15.5L19.9 17.6L17.6 19.9L15.5 18.3L13.9 18.9L13.6 21.6L10.4 21.6L10.1 18.9L8.5 18.3L6.4 19.9L4.1 17.6L5.7 15.5L5.1 13.9L2.4 13.6L2.4 10.4L5.1 10.1L5.7 8.5L4.1 6.4L6.4 4.1L8.5 5.7z"/></svg></button>
 <div class="dock" id="dock" hidden>
   <button class="dock-btn skills" id="shopBtn" aria-label="Skill tree"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l6.5 7L12 22 5.5 9z" fill="#6fe3ff"/><path d="M12 2l6.5 7H12z" fill="#c9f7ff"/><path d="M12 22L5.5 9H12z" fill="#2aa9cf"/></svg><span>Skills</span><b>0</b></button>
   <button class="dock-btn ach" id="achBtn" aria-label="Achievements"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" fill="#ffd166"/><path d="M7 5.5H4.2a2.8 2.8 0 0 0 3.3 4.4M17 5.5h2.8a2.8 2.8 0 0 1-3.3 4.4" fill="none" stroke="#ffd166" stroke-width="2"/><path d="M12 13v4M8 20.5h8" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/></svg><b>0/0</b></button>
 </div>
 <div class="items" id="items" hidden></div>
-<button class="cont-btn" id="contBtn" hidden aria-label="Watch an ad to continue this run"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span><b>Continue</b><i>Watch an ad</i></span></button>
+<button class="cont-btn" id="contBtn" hidden aria-label="Watch an ad to continue this run"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><b>Continue</b><i>Watch ad</i></button>
 <script src="game/arcade.js"></script>
 <script src="game/ads.js"></script>
 <script src="game/orbit.js"></script>
