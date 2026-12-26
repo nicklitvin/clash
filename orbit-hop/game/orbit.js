@@ -3,7 +3,10 @@
 // Crystals you pick up buy skills (a tree you can reset), and achievements pay crystals too.
 'use strict';
 Arcade.enter('orbit');
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+// The canvas is made here and joins the page only once it has its context and full size (after the first resize()).
+// If it sits in the page earlier, an iPhone can paint it empty first and then keep showing it at 1x: blurry until relaunch.
+const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { alpha: false });
+cv.id = 'c'; cv.setAttribute('aria-label', 'Orbit Hop: tap to leave orbit');
 const WW = 400;   // the playfield is 400 units wide; on wide screens it sits in the middle
 let scale = 1, VH = 700, dpr = 1, W = 0, H = 0, offX = 0, bgTile = null;
 function resize() {
@@ -19,6 +22,10 @@ function resize() {
   bgTile = null;
 }
 window.addEventListener('resize', resize); resize();
+document.body.prepend(cv);
+// set the size again once the first frames are up, and on coming back to the app: this also clears that 1x blur
+setTimeout(resize, 600); setTimeout(resize, 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resize(); });
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -140,31 +147,32 @@ const spent = () => [...owned].reduce((n, id) => n + NODE[id].cost, 0);
 const RESET_FEE = 25;
 
 // ---------------------------------------------------------------- achievements: each one pays crystals
+// All of them together pay about half the price of the skill tree. Easy ones pay little; the hard ones carry the total.
 const TROPHY = '<path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H4.2a2.8 2.8 0 0 0 3.3 4.4M17 5.5h2.8a2.8 2.8 0 0 1-3.3 4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v4M8 20.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
 const ACH = [
   // the long haul
-  ['runs25', 'Regular', 'Fly 25 times', 'runs', 25, 30], ['runs100', 'Frequent flyer', 'Fly 100 times', 'runs', 100, 100],
-  ['p25', 'Deep space', 'Reach 25 planets in one run', 'bestPlanets', 25, 25], ['p50', 'Voyager', 'Reach 50 planets in one run', 'bestPlanets', 50, 60],
+  ['runs25', 'Regular', 'Fly 25 times', 'runs', 25, 10], ['runs100', 'Frequent flyer', 'Fly 100 times', 'runs', 100, 80],
+  ['p25', 'Deep space', 'Reach 25 planets in one run', 'bestPlanets', 25, 10], ['p50', 'Voyager', 'Reach 50 planets in one run', 'bestPlanets', 50, 30],
   ['p100', 'Edge of the map', 'Reach 100 planets in one run', 'bestPlanets', 100, 160],
-  ['sc250', 'High flyer', 'Score 250 in one run', 'bestScore', 250, 30], ['sc500', 'Star captain', 'Score 500 in one run', 'bestScore', 500, 60],
-  ['sc1000', 'Legend', 'Score 1,000 in one run', 'bestScore', 1000, 120], ['sc2500', 'Myth', 'Score 2,500 in one run', 'bestScore', 2500, 260],
-  ['c6', 'Blazing', 'Hit a x6 combo', 'bestMult', 6, 20], ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 45],
-  ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 90], ['c25', 'Off the charts', 'Hit the x25 combo cap', 'bestMult', 25, 220],
-  ['s2', 'Double skip', 'Skip 2 planets in one hop', 'bestSkip', 2, 25], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 60],
+  ['sc250', 'High flyer', 'Score 250 in one run', 'bestScore', 250, 10], ['sc500', 'Star captain', 'Score 500 in one run', 'bestScore', 500, 25],
+  ['sc1000', 'Legend', 'Score 1,000 in one run', 'bestScore', 1000, 110], ['sc2500', 'Myth', 'Score 2,500 in one run', 'bestScore', 2500, 260],
+  ['c6', 'Blazing', 'Hit a x6 combo', 'bestMult', 6, 5], ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 20],
+  ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 75], ['c25', 'Off the charts', 'Hit the x25 combo cap', 'bestMult', 25, 220],
+  ['s2', 'Double skip', 'Skip 2 planets in one hop', 'bestSkip', 2, 10], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 30],
   ['s4', 'Quad skip', 'Skip 4 planets in one hop', 'bestSkip', 4, 150],
-  ['sk250', 'Leapfrog', 'Skip 250 planets in total', 'skipsTotal', 250, 80], ['g1000', 'Hoarder', 'Collect 1,000 crystals in total', 'crystalsTotal', 1000, 80],
+  ['sk250', 'Leapfrog', 'Skip 250 planets in total', 'skipsTotal', 250, 70], ['g1000', 'Hoarder', 'Collect 1,000 crystals in total', 'crystalsTotal', 1000, 70],
   // the odd ones
-  ['lava2', 'Chain reaction', 'Hop from a collapsing lava planet straight onto another one', 'lavaChain', 1, 60],
-  ['fast2', 'Speed demon', 'Hop from a FAST planet straight onto another FAST planet', 'fastChain', 1, 45],
-  ['needle', 'Thread the needle', 'Skip a planet and land on a tiny moon', 'needle', 1, 70],
-  ['gasp', 'Last gasp', 'Land with less than a tenth of your oxygen left', 'gasp', 1, 35],
-  ['lava3', 'Hot feet', 'Land on 3 lava planets in a row', 'lavaRow', 3, 90],
+  ['lava2', 'Chain reaction', 'Hop from a collapsing lava planet straight onto another one', 'lavaChain', 1, 40],
+  ['fast2', 'Speed demon', 'Hop from a FAST planet straight onto another FAST planet', 'fastChain', 1, 25],
+  ['needle', 'Thread the needle', 'Skip a planet and land on a tiny moon', 'needle', 1, 40],
+  ['gasp', 'Last gasp', 'Land with less than a tenth of your oxygen left', 'gasp', 1, 15],
+  ['lava3', 'Hot feet', 'Land on 3 lava planets in a row', 'lavaRow', 3, 80],
   ['burn', 'Keep it burning', 'Stay at x10 or higher for 12 hops in a row', 'hotRun', 12, 110],
-  ['tour', 'Tourist', 'Land on all 8 kinds of planet in one run', 'tour', 8, 70],
-  ['bare', 'Bare hands', 'Score 400 without using a power-up', 'bestBare', 400, 90],
-  ['saved', 'Not today', 'Let a shield save you from a collapsing planet', 'shieldLava', 1, 40],
-  ['long', 'Marathon', 'Stay alive for 3 minutes in one run', 'bestTime', 180, 70],
-  ['n10', 'Fast learner', 'Learn 10 skills', 'nodes', 10, 50], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
+  ['tour', 'Tourist', 'Land on all 8 kinds of planet in one run', 'tour', 8, 40],
+  ['bare', 'Bare hands', 'Score 400 without using a power-up', 'bestBare', 400, 80],
+  ['saved', 'Not today', 'Let a shield save you from a collapsing planet', 'shieldLava', 1, 20],
+  ['long', 'Marathon', 'Stay alive for 3 minutes in one run', 'bestTime', 180, 50],
+  ['n10', 'Fast learner', 'Learn 10 skills', 'nodes', 10, 30], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
 ].map(([id, name, desc, stat, goal, reward]) => ({ id, name, desc, stat, goal, reward }));
 const achCount = () => ACH.filter((a) => achDone[a.id]).length;
 const toClaim = () => ACH.filter((a) => achDone[a.id] && !achClaimed[a.id]);
