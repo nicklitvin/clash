@@ -45,6 +45,8 @@ for (const which of ['dice', 'slots']) {
     const z = h('sleep', [1, 2, 4, 6, 6], { charms: [{ id: 'trophy', n: 0, off: true }], target: 1 }); assert.equal(z.finish().filter((q) => q.t === 'x').length, 0); assert(!z.charms[0].off, 'the charm stayed asleep');
     const w = h('', [6, 6, 1, 2, 4], { charms: [{ id: 'ribbon', n: 0 }], target: 1e9 }), xs = () => w.finish().filter((q) => q.t === 'x').map((q) => q.v);
     assert.deepEqual(xs(), []); w.vals = [5, 5, 1, 2, 6]; assert.deepEqual(xs(), [2], 'one hand so far'); w.vals = [4, 4, 4, 1, 6]; assert.deepEqual(xs(), [2], 'a repeated hand adds nothing'); w.vals = [1, 2, 3, 6, 6]; assert.deepEqual(xs(), [3]);
+    const many = (...ids) => { const s = new D.Game(null, 2); s.phase = 'shop'; s.charms = ids.map((id) => ({ id, n: 0 })); s.leaveShop(); s.rule = null; s.roll(); return [s.vals.length, s.rollsMax]; };
+    assert.deepEqual(many('plane'), [4, 3]); assert.deepEqual(many('cactus'), [3, 3]); assert.deepEqual(many('plane', 'cactus'), [2, 3]); assert.deepEqual(many('octopus'), [7, 2]); assert.deepEqual(many('octopus', 'pins', 'magnet'), [9, 2]);
     const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then

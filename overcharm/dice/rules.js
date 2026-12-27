@@ -6,7 +6,7 @@
   'use strict';
   const { Run, COMMON, r1 } = typeof require !== 'undefined' ? require('../shared/run.js') : root.RunKit;
   const REROLLS = 3, HAND_PRICE = 3, BOX_PRICE = 4;
-  // every hand: its mult and dice that show it. rare: needs more than five dice, so only the Magnet makes it possible
+  // every hand: its mult and dice that show it. rare: needs more than five dice, so only a charm that adds dice makes it possible
   const HANDS = {
     pair: { name: 'Pair', mult: 3, up: 6, eg: [6, 6] },
     row3: { name: 'Run of 3', mult: 5, up: 7, eg: [2, 3, 4] },
@@ -45,6 +45,10 @@
     elastic: { name: 'Rubber Band', rar: 1, text: 'Runs may skip a number once', passive: true, skip: true },
     bullseye: { name: 'Bullseye', rar: 2, text: '4 or more dice match: ×2.5', times: (a, e) => e.same >= 4 && a.x(2.5) },
     magnet: { name: 'Magnet', rar: 2, text: 'Throw 1 more die', dice: 1 },
+    pins: { name: 'Juggling Pins', rar: 1, text: 'Throw 1 more die, but ×0.8 every throw', dice: 1, times: (a) => a.x(0.8) },
+    octopus: { name: 'Octopus', rar: 2, text: 'Throw 2 more dice, but get 1 reroll fewer every round', dice: 2, rolls: -1 },
+    plane: { name: 'Paper Plane', rar: 1, text: 'Throw 1 die fewer, but ×2 every throw', dice: -1, times: (a) => a.x(2) },
+    cactus: { name: 'Cactus', rar: 2, text: 'Throw 2 dice fewer, but ×3.5 every throw', dice: -2, times: (a) => a.x(3.5) },
     starjar: { name: 'Star Jar', rar: 2, text: 'Grows by ×0.1 each time 3 or more dice match', n: 1, now: (n) => `×${n.toFixed(1)}`, times: (a, e) => { if (e.same >= 3) a.grow(0.1); if (e.n() > 1.01) a.x(r1(e.n())); } },
     // these keep growing through the whole run
     sprout: { name: 'Sprout', rar: 0, text: 'Grows by +2 points every throw', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(2); a.pts(e.n()); } },
@@ -69,7 +73,7 @@
     anchor: { name: 'Anchor', rar: 2, locked: true, text: 'Grows by +2 mult every throw', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { a.grow(2); a.mult(e.n()); } },
     gem: { name: 'Diamond', rar: 2, locked: true, text: 'Each scoring 6 gives ×1.3', times: (a, e) => e.on.forEach((i) => e.vals[i] === 6 && a.x(1.3, '', [i])) },
   });
-  // achievements: name, text, how far the player's records r are, how far to go, and the charm each one unlocks. None may need the Magnet
+  // achievements: name, text, how far the player's records r are, how far to go, and the charm each one unlocks. None may need more than five dice
   const made = (r, id) => (r.made && r.made[id] ? 1 : 0);
   const GOALS = [
     ['Warming Up', 'Clear round 3', (r) => r.round, 3, 'acorn'], ['Halfway There', 'Clear round 6', (r) => r.round, 6, 'umbrella'],
@@ -117,12 +121,12 @@
   class Clatter extends Run {
     get D() { return api; }
     setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; }
-    get count() { return 5 + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0); }
+    get count() { return Math.max(2, 5 + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0)); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
     newHand() { this.vals = []; this.sel = []; this.used = 0; }
     startRound() {
       const b = this.next || {}; this.next = null; this.done = []; super.startRound();
-      this.rolls = this.rollsMax = REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0) + (b.rolls ? 3 : 0);
+      this.rolls = this.rollsMax = Math.max(0, REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0) + (b.rolls ? 3 : 0));
       if (b.hands) this.handsMax = ++this.hands;
       if (b.target) this.target = Math.round(this.target * 0.75 / 10) * 10;
     }
@@ -132,7 +136,7 @@
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
-    pickHand() { const pool = Object.keys(HANDS).filter((k) => !HANDS[k].rare || this.count > 5); return pool[Math.floor(this.rnd() * pool.length)]; }
+    pickHand() { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count); return pool[Math.floor(this.rnd() * pool.length)]; }
     smallOffers() { return super.smallOffers().slice(0, 1).concat({ kind: 'hand', id: this.pickHand(), price: HAND_PRICE }, { kind: 'box', id: 'box', price: BOX_PRICE }); }
     gain(o) {   // sets gift, which the screen shows and clears
       if (o.kind === 'hand') { this.levelUp(o.id); this.gift = { hand: o.id }; return; }

@@ -57,6 +57,10 @@
     balloon: line('M24 36c-6 4 5 6 0 11') + p('M24 34l-5 5h10z', R) + p('M24 2c10 0 16 7 16 16 0 8-8 17-16 17S8 26 8 18C8 9 14 2 24 2z', R) + p('M15 17q1-7 7-8', 'none', 'stroke="#fff"'),
     beehive: line('M24 2v5') + r(14, 5, 20, 10, 5, Y) + r(7, 14, 34, 11, 5.500, Y) + r(5, 24, 38, 11, 5.500, Y) + r(11, 34, 26, 10, 5, Y) + c(24, 32, 5, INK, 'stroke="none"'),
     egg: p('M24 3c10 0 17 15 17 25S34 45 24 45 7 38 7 28 14 3 24 3z', '#7ddb9b') + p('M8 26l7-5 6 6 7-7 6 6 6-4', 'none') + c(19, 13, 2.600, G, 'stroke="none"') + c(29, 36, 3.400, G, 'stroke="none"') + c(16, 35, 2.600, G, 'stroke="none"'),
+    plane: p('M3 22L45 4 34 42 22 31z', '#fff') + p('M22 31L45 4 16 27z', '#b5d8f5') + p('M16 27l1 15 5-11z', B),
+    cactus: p('M18 36V11a6 6 0 0 1 12 0v25z', G) + p('M18 28h-5a7 7 0 0 1-7-7v-4a3 3 0 0 1 6 0v4q0 1 2 1h4zM30 24h4q2 0 2-1v-6a3 3 0 0 1 6 0v6a7 7 0 0 1-7 7h-5z', G) + line('M22 13v4M26 20v4M22 27v4', 'stroke="#fff"') + p('M12 34h24l-3 12H15z', O),
+    octopus: line('M12 30c0 8-3 10-8 10M18 32c1 7-1 11-5 13M30 32c-1 7 1 11 5 13M36 30c0 8 3 10 8 10M24 33v12', `stroke-width="8"`) + line('M12 30c0 8-3 10-8 10M18 32c1 7-1 11-5 13M30 32c-1 7 1 11 5 13M36 30c0 8 3 10 8 10M24 33v12', `stroke="${P}" stroke-width="3.600"`) + p('M24 3c10 0 16 7 16 16 0 9-5 15-16 15S8 28 8 19C8 10 14 3 24 3z', P) + dot(18, 20, 2.400) + dot(30, 20, 2.400) + p('M20 26q4 4 8 0', 'none'),
+    pins: [[-24, R], [24, B], [0, Y]].map(([a, f]) => `<g transform="rotate(${a} 24 46)">` + p('M22 45l-1-14c-4-5-5-9-5-13 0-7 3-14 8-14s8 7 8 14c0 4-1 8-5 13l-1 14z', W) + p('M16.500 15h15q1 5-.5 9h-14q-1.500-4-.5-9z', f) + '</g>').join(''),
     phoenix: p('M8 45C6 24 16 6 40 3c3 18-8 32-26 34z', O) + p('M14 37c4-14 12-20 20-25-1 13-8 22-20 25z', Y, 'stroke="none"') + line('M8 45C14 30 24 17 35 8') + line('M20 27l-3-8M27 18l-2-7M18 30l9 1M25 22l9-1'),
   };
   const charm = (id) => `<svg viewBox="-1 -1 50 50" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${CHARM[id]}</svg>`;
