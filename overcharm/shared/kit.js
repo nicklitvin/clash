@@ -5,7 +5,7 @@ window.Kit = function (def) {
   const { MAX_CHARMS, ROUNDS } = RunKit, { Game, CHARMS, TWEAKS, RULES } = def.rules, hand = def.rules.hand, Hand = hand[0].toUpperCase() + hand.slice(1);
   document.body.insertAdjacentHTML('afterbegin', `<div id="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="rays"></i></div>
 <main id="app" class="off">
-  <header class="top"><div class="pill" id="round"></div><div class="pill coins"><span id="coinIco"></span><b id="coins">0</b></div></header>
+  <header class="top"><div class="pill" id="round"></div><button class="pill coins" id="purse" aria-label="Coins"><span id="coinIco"></span><b id="coins">0</b></button></header>
   <div class="rulebar" id="rule" role="status" hidden></div>
   <section class="goal"><div class="nums"><b id="score">0</b><span id="target"></span></div><div class="bar"><i id="fill"></i></div></section>
   <section class="charms" id="charms" aria-label="Your charms"></section>
@@ -18,7 +18,7 @@ window.Kit = function (def) {
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(def.id + '-' + k)); } catch (e) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(def.id + '-' + k); else localStorage.setItem(def.id + '-' + k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } } };
   const records = Object.assign({ round: 0, best: 0, wins: 0, hands: 0 }, store.get('records'));
 
-  let g = null, was = 0, busy = false, fast = 1, since = 0, payNote = null;
+  let g = null, was = 0, busy = false, fast = 1, since = 0;
   // what the screen shows right now; it trails the rules while events play. live: showing a preview, not a score being counted
   const V = { pts: 0, mult: 1, score: 0, live: true };
 
@@ -129,7 +129,7 @@ window.Kit = function (def) {
       else if (e.t === 'coin') { Sfx.cue('coin'); pop(center((e.on || []).map(def.el)), 'g', '+1 coin'); $('coins').textContent = +$('coins').textContent + 1; punch($('coins').parentNode); await wait(280); }
       else if (e.t === 'score') await score(e);
       else if (e.t === 'phoenix') { Sfx.cue('saved'); FX.flames($('charms'), 60); big('Reborn!', 'The Phoenix Feather burns up'); await wait(1100); }
-      else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); payNote = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
+      else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); g.pay = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
       else if (e.t === 'over') { Sfx.cue('over'); await wait(500); }
     }
     records.best = Math.max(records.best, g.stats.best); if (def.track) def.track(ev, records);
@@ -194,12 +194,13 @@ window.Kit = function (def) {
       el.innerHTML = `<header><h2>${d.name}</h2><div class="pay">${d.text}</div></header><p style="margin:0;text-align:center">${def.pickText}</p><div class="picks"></div>`;
       g.pick.from.forEach((x) => { const b = document.createElement('button'); b.innerHTML = def.pickHtml(g, x); b.onclick = () => pick(x, b); el.lastChild.append(b); });
     } else {
-      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}<div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${adOn ? '<div class="offer adbox"><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
+      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}${def.hands ? '<button class="noads" id="lvls">Hand levels</button>' : ''}</header>${adOn ? '<div class="offer adbox"><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
         <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Restock <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
       el.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => buy(+b.dataset.o, b); });
       if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); App.removeAds(); };
+      if ($('lvls')) $('lvls').onclick = handSheet;
       $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('[data-o]').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
-      $('go').onclick = () => { Sfx.cue('click'); payNote = null; g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) { Sfx.cue('saved'); big(RULES[g.rule].name, RULES[g.rule].text, 2400); setTimeout(() => punch($('rule'), 1.08, 420), 2200); } };
+      $('go').onclick = () => { Sfx.cue('click'); g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) { Sfx.cue('saved'); big(RULES[g.rule].name, RULES[g.rule].text, 2400); setTimeout(() => punch($('rule'), 1.08, 420), 2200); } };
     }
     el.classList.add('in'); if (fresh) setTimeout(syncAd, 420); else syncAd();
   }
@@ -293,7 +294,7 @@ window.Kit = function (def) {
   function start(saved) {
     try { g = new Game(saved || null); } catch (e) { g = new Game(null); }
     g.unlocked = open();
-    was = records.round; $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); payNote = null; saveRun(); drawAll();
+    was = records.round; $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won();
   }
   function title() {
@@ -316,7 +317,13 @@ window.Kit = function (def) {
   }
 
   $('coinIco').innerHTML = Art.ICON.coin; $('gear').innerHTML = Art.ICON.gear;
-  if (def.hands) $('chips').onclick = () => { if (busy || !g || g.phase !== 'play') return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<button class="btn cash stick" data-x>Got it</button>`); };
+  function handSheet() { if (busy || !g) return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<button class="btn cash stick" data-x>Got it</button>`); }
+  if (def.hands) $('chips').onclick = () => { if (g && g.phase === 'play') handSheet(); };
+  // tap your coins to see what the last round paid
+  $('purse').onclick = () => {
+    if (busy || !g) return; Sfx.cue('click'); const pay = g.pay || [], line = (a, n) => `<div class="row">${a}<span class="price">${coin}${n}</span></div>`;
+    sheet(`<h2>Coins</h2>${pay.length ? `<p>What the last round paid</p>${pay.map((p) => line(p[0], '+' + p[1])).join('')}` : `<p>Clear a round to earn coins. Each ${hand} left over pays 1 more.</p>`}${line('<b>You have</b>', g.coins)}<button class="btn cash" data-x>Got it</button>`);
+  };
   $('gear').onclick = () => { if (!busy) settings(); };
   $('swap').onclick = () => { if (!busy) def.side(g); }; $('cash').onclick = () => { if (!busy) def.main(g); };
   addEventListener('resize', () => { if (g && !busy) def.draw(g); });

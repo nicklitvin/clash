@@ -41,7 +41,7 @@
   const row = (vals, sel = [], hot = vals.map((_, i) => i)) => `<div class="mini">${vals.map((v, i) => `<span class="dieb${sel.includes(i) ? ' sel' : ''}${hot.includes(i) ? ' hot' : ''}">${die(v)}</span>`).join('')}</div>`;
   const step = (n, title, html) => `<div class="step"><h3><i>${n}</i>${title}</h3>${html}</div>`;
   const HAND_IDS = Object.keys(R.HANDS).filter((id) => !R.HANDS[id].rare).sort((x, y) => R.HANDS[x].mult - R.HANDS[y].mult);
-  const lvl = (id) => (K.g && K.g.level(id) > 1 ? `<small class="lv">Level ${K.g.level(id)}</small>` : '');
+  const lvl = (id) => { if (!K.g) return ""; const n = K.g.level(id); return `<small${n > 1 ? ' class="lv"' : ""}>Level ${n}</small>`; };
   const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
 // the lucky wheel: one slice for each thing in R.BOX, in the same order. The kit turns it
   const SLICE = { hand: ['+2', 'levels'], die: ['Die', 'upgrade'], coins: ['+9', 'coins'], rolls: ['+3', 'rerolls'], hands: ['+1', 'throw'], target: ['−25%', 'target'] }, KEYS = Object.keys(R.BOX), COLS = ['#ff5340', '#fff6df', '#35a7ff', '#ffc93c', '#9a5cff', '#3fbf74'];
@@ -49,6 +49,7 @@
     return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
   const BOX = wheel(false);
   const NOTES = [
+    { v: '1.8.1', date: 'Dec 27, 2026', notes: ['See the levels of all your hands from the shop.', 'Tap your coins to see what the last round paid.'] },
     { v: '1.8.0', date: 'Dec 27, 2026', notes: ['Any shop slot can now hold a charm, a hand level-up, a die upgrade or the Lucky Wheel. Level-ups show up more often.', 'Later rounds have slightly lower targets.'] },
     { v: '1.7.2', date: 'Dec 27, 2026', notes: ['The Lucky Wheel stays open until you press Continue.'] },
     { v: '1.7.1', date: 'Dec 27, 2026', notes: ['House rules you have beaten get a checkmark on the Charms page.', 'No more label above the ad in the shop.'] },
