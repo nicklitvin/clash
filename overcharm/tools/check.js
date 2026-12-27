@@ -10,7 +10,7 @@ for (const which of ['dice', 'slots']) {
         if (Math.random() < 0.5) { g.charms = C.slice().sort(() => Math.random() - 0.5).slice(0, 5).map((id) => ({ id, n: D.CHARMS[id].n || 0 })); g.leaveShop(); } continue;
       }
       rules.add(g.rule);
-      if (which === 'dice') { g.roll(); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); const was = g.vals.slice(), sel = g.vals.map((_, i) => !!g.sel[i]), left = g.rolls, r = g.roll(); assert.deepEqual(r.length ? r[0].out : [], sel.flatMap((s, i) => (s ? [i] : []))); assert(g.vals.every((v, i) => sel[i] || v === was[i]), 'a die that was not picked changed'); assert.equal(g.rolls, left - (r.length ? 1 : 0)); } assert(g.vals.every((v) => v >= 1 && v <= 6)); } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
+      if (which === 'dice') { g.roll(); if (g.rule === 'toll') g.coins += 20; if (g.rule === 'sleep') assert(g.charms.filter((c) => c.off).length <= 1); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); const was = g.vals.slice(), sel = g.vals.map((_, i) => !!g.sel[i]), left = g.rolls, r = g.roll(); assert.deepEqual(r.length ? r[0].out : [], sel.flatMap((s, i) => (s ? [i] : []))); assert(g.vals.every((v, i) => sel[i] || v === was[i]), 'a die that was not picked changed'); assert.equal(g.rolls, left - (r.length ? 1 : 0)); } assert(g.vals.every((v) => v >= 1 && v <= 6)); } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
       if (which === 'slots') assert(g.bag.length >= 16);
       const before = JSON.stringify(g.save()); g.preview(); assert.equal(JSON.stringify(g.save()), before, 'the preview changed something');
       const twin = new D.Game(JSON.parse(before)), a = g.finish(), b = twin.finish(); assert.deepEqual(a, b, 'a saved game played differently');
@@ -34,6 +34,17 @@ for (const which of ['dice', 'slots']) {
   const u = new D.Game(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(u.hand().mult, D.HANDS.pair.mult + D.HANDS.pair.up);
   u.phase = 'shop'; u.next = { rolls: true, hands: true, target: true }; u.leaveShop(); assert.equal(u.rolls, D.REROLLS + 3); assert.equal(u.hands, 5); assert.equal(u.target, Math.round(t0 * 0.75 / 10) * 10);
   u.phase = 'shop'; u.leaveShop(); assert(u.rolls <= D.REROLLS && u.hands <= 4, 'a box buff lasted two rounds');
+  { // house rules
+    const h = (rule, v, x = {}) => { const s = new D.Game(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (s.hand() || {}).id;
+    assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), undefined); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
+    const e = h('repeat', [4, 4, 4, 1, 6], { target: 1e9 }); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'pair'); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), undefined);
+    assert.equal(h('flat', [6, 6, 6, 6, 1]).hand().mult, D.HANDS.four.mult / 2);
+    const t = h('toll', [1, 2, 3, 4, 6], { coins: 1 }); assert(t.toggle(0)); t.roll(); assert.equal(t.coins, 0); assert(!t.toggle(0)); assert.deepEqual(t.roll(), []);
+    const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].kind = 'six'; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
+    const l = h('lost', []); l.roll(); assert.equal(l.vals.length, 4);
+    const z = h('sleep', [1, 2, 4, 6, 6], { charms: [{ id: 'trophy', n: 0, off: true }], target: 1 }); assert.equal(z.finish().filter((q) => q.t === 'x').length, 0); assert(!z.charms[0].off, 'the charm stayed asleep');
+    const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
+  }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then
   const locked = Object.keys(D.CHARMS).filter((k) => D.CHARMS[k].locked), seenIn = (open) => { const s = new D.Game(null, 3), got = new Set(); s.unlocked = open; for (let i = 0; i < 3000; i++) s.rollOffers().forEach((o) => got.add(o.id)); return locked.filter((k) => got.has(k)); };
   assert.deepEqual(D.GOALS.map((a) => a.charm).sort(), locked.slice().sort()); assert.deepEqual(seenIn(undefined), []); assert.deepEqual(seenIn(['gem']), ['gem']); assert.equal(seenIn(locked).length, locked.length);

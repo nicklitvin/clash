@@ -60,3 +60,10 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 /* run over, win and big messages: the table must not show through the text and buttons */
 #cover.dark { background: rgba(35, 16, 53, .97); } #big.gift { background: rgba(28, 10, 42, .93); } #sheet { background: rgba(20, 8, 32, .78); }
 #cover.dark .btn.alt { background: var(--cream); color: var(--ink); } #cover.dark .stats div { background: #4a2f69; }
+.charm.off { filter: grayscale(1) brightness(.6); } .charm.off::after { content: "Zzz"; position: absolute; right: calc(var(--u) * 1); top: calc(var(--u) * .4); font: 400 calc(var(--u) * 4.4)/1 "Lilita One", sans-serif; color: var(--ink); }
+/* the lucky wheel */
+#wheel { position: fixed; inset: 0; z-index: 27; display: none; place-content: center; justify-items: center; text-align: center; background: rgba(28, 10, 42, .95); } #wheel.in { display: grid; }
+.spin { position: relative; width: calc(var(--u) * 82); height: calc(var(--u) * 82); } .spin div, .spin svg { display: block; width: 100%; height: 100%; }
+.spin > i { position: absolute; z-index: 1; left: 50%; top: calc(var(--u) * -3); translate: -50% 0; width: calc(var(--u) * 10); height: calc(var(--u) * 11); background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); } .spin > i::after { content: ""; position: absolute; inset: 9% 17% 24%; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+#wheel > b { font: 400 calc(var(--u) * 12)/1.1 "Lilita One", sans-serif; color: #fff; margin-top: calc(var(--u) * 6); min-height: 1.1em; } #wheel > span { font: 400 calc(var(--u) * 5.4)/1.2 "Lilita One", sans-serif; color: var(--gold); min-height: 2.4em; max-width: calc(var(--u) * 86); }
+.panel::before { content: ""; display: block; justify-self: center; align-self: center; flex: none; width: calc(var(--u) * 12); height: calc(var(--u) * 1.4); margin: 0 auto; border-radius: 99px; background: rgba(255, 255, 255, .35); }   /* pull it down to close */

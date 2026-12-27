@@ -12,7 +12,7 @@ window.Kit = function (def) {
   <section class="table" id="table"><div class="line"><div class="pips" id="pips"></div><div class="pips" id="pips2"></div><div class="tip" id="tip"></div></div><div class="board" id="board"></div><div class="chips" id="chips"></div></section>
   <section class="calc" id="calc"><div class="box pts" id="ptsBox"><b id="pts">0</b><span>points</span></div><em>×</em><div class="box mult" id="multBox"><b id="mult">1</b><span>mult</span></div></section>
   <footer class="acts"><button class="btn gear" id="gear" aria-label="Settings"></button><button class="btn swap" id="swap"><b></b><i></i></button><button class="btn cash" id="cash"><b></b></button></footer>
-</main><section id="shop" aria-label="Shop"></section><div id="big"></div><div id="cover"></div><div id="sheet"></div>`);
+</main><section id="shop" aria-label="Shop"></section><div id="big"></div><div id="wheel" role="status"></div><div id="cover"></div><div id="sheet"></div>`);
   const $ = (id) => document.getElementById(id), root = document.documentElement, charmArt = (id) => (def.charmArt && def.charmArt(id)) || Art.charm(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(def.id + '-' + k)); } catch (e) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(def.id + '-' + k); else localStorage.setItem(def.id + '-' + k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } } };
@@ -74,7 +74,7 @@ window.Kit = function (def) {
   function drawCharms() {
     $('charms').innerHTML = Array.from({ length: MAX_CHARMS }, (_, i) => {
       const c = g.charms[i]; if (!c) return '<div class="charm empty"></div>';
-      const d = CHARMS[c.id]; return `<button class="charm r${d.rar}" data-i="${i}" aria-label="${d.name}">${charmArt(c.id)}${d.now ? `<small>${d.now(c.n, g)}</small>` : ''}</button>`;
+      const d = CHARMS[c.id]; return `<button class="charm r${d.rar}${c.off ? ' off' : ''}" data-i="${i}" aria-label="${d.name}">${charmArt(c.id)}${d.now ? `<small>${d.now(c.n, g)}</small>` : ''}</button>`;
     }).join('');
     $('charms').querySelectorAll('button').forEach((b) => { b.onclick = () => { if (!busy) charmInfo(+b.dataset.i); }; });
   }
@@ -89,7 +89,7 @@ window.Kit = function (def) {
   function drawCalc() { $('pts').textContent = short(V.pts); $('mult').textContent = short(V.mult); for (const k of ['pts', 'mult']) { const l = $(k).textContent.length; $(k).style.fontSize = l > 6 ? `calc(var(--u) * ${63 / l})` : ''; } $('calc').classList.toggle('live', V.live && V.pts > 0); heat(); }
   // the preview, the chips under the table and the buttons
   function drawHints() {
-    if (g.phase === 'play') drawPips();
+    if (g.phase === 'play') { drawPips(); $('coins').textContent = g.coins; }
     const p = g.phase === 'play' && g.ready ? g.preview() : { pts: 0, mult: 1 }; V.pts = p.pts; V.mult = p.mult; V.live = true; drawCalc();
     $('chips').innerHTML = (g.phase === 'play' && g.ready ? def.chips(g).map(([a, b]) => `<span>${a}${b == null ? '' : `<b>+${b}</b>`}</span>`).join('') : '') || def.noChips || '';
     $('tip').textContent = g.phase === 'play' ? def.tip(g, records.hands < 6 && g.round <= 2) : '';
@@ -204,9 +204,24 @@ window.Kit = function (def) {
     if (!g || g.phase !== 'shop') return;   // a tap while the shop slides away
     const o = g.offers[i], full = o.kind === 'charm' && g.charms.length >= MAX_CHARMS;
     if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', 'Your 5 slots are full<small>Tap a charm to sell it</small>', 10); return; }
-    Sfx.cue('buy'); const m = mid(b); FX.burst(m.x, m.y, 22, GOLD, 360); saveRun(); openShop();
+    Sfx.cue('buy'); const m = mid(b); FX.burst(m.x, m.y, 22, GOLD, 360);
+    if (g.gift && g.gift.box && def.wheel) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); spin(t); return; }
+    saveRun(); openShop();
     if (g.gift) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); if (t.big) { Sfx.cue('one'); FX.confetti(); big(t.big, t.sub, 2300); } else pop(m, 'm', t.sub); }
     if (o.kind === 'charm') { const c = $('charms').children[g.charms.length - 1]; punch(c, 1.6, 420); const q = mid(c); FX.burst(q.x, q.y, 14, GOLD, 260); }
+  }
+  // the lucky wheel: the prize is already drawn and saved, the wheel just turns to it. t = { wheel: its slice, big, sub }
+  async function spin(t) {
+    busy = true; since = performance.now(); fast = 1; popUp++; syncAd();
+    const el = $('wheel'), step = 360 / def.slices; el.innerHTML = `<div class="spin"><i></i><div>${def.wheel()}</div></div><b></b><span></span>`; el.classList.add('in');
+    const disc = el.querySelector('.spin div'), end = 360 * (calm ? 1 : 6) - t.wheel * step + rand(-0.36, 0.36) * step; let q = 0, last = performance.now(), n = 0;
+    await new Promise((done) => { const f = (now) => {
+      q = Math.min(1, q + Math.min(50, now - last) / (calm ? 900 : 4200) * fast); last = now; const a = end * (1 - Math.pow(1 - q, 3)); disc.style.transform = `rotate(${a}deg)`;
+      const k = Math.floor(a / step + 0.5); if (k !== n) { n = k; Sfx.play('tick', q); } if (q < 1) requestAnimationFrame(f); else done();
+    }; requestAnimationFrame(f); });
+    fast = 1; el.children[1].textContent = t.big; el.children[2].textContent = t.sub; el.classList.add('won'); Sfx.cue('one'); FX.confetti(); punch(el.children[1], 1.3, 420);
+    await new Promise((done) => { const end = setTimeout(done, 2600); setTimeout(() => { el.onclick = () => { clearTimeout(end); done(); }; }, 500); });
+    el.onclick = null; el.className = ''; fast = 1; busy = false; popUp--; openShop();
   }
   function pick(x, b) {
     if (busy) return; busy = true; const what = g.pick.id, m = mid(b); g.applyPick(x); saveRun(); Sfx.cue(what === 'pluck' ? 'snip' : 'buy');
@@ -216,6 +231,21 @@ window.Kit = function (def) {
 
   // ---- sheets ----
   function sheet(html) { const s = $('sheet'); s.innerHTML = `<div class="panel">${html}</div>`; s.classList.add('in'); syncAd(); s.onclick = (e) => { if (e.target === s) closeSheet(); }; s.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); closeSheet(); }; }); return s; }
+  // pull a sheet down to close it (only once it is scrolled to its top, so long lists still scroll)
+  { const s = $('sheet'); let y0 = null, dy = 0, t0 = 0, el = null;
+    s.addEventListener('touchstart', (e) => { el = s.firstElementChild; dy = 0; y0 = e.touches.length === 1 && el && el.contains(e.target) && e.target.type !== 'range' ? e.touches[0].clientY : null; t0 = performance.now(); }, { passive: true });
+    s.addEventListener('touchmove', (e) => {
+      if (y0 == null) return; const y = e.touches[0].clientY;
+      if (!dy && (el.scrollTop > 0 || y <= y0)) { y0 = el.scrollTop > 0 ? y : y0; if (y < y0 - 6) y0 = el.scrollTop > 0 ? y : null; t0 = performance.now(); return; }
+      if (!dy && y - y0 < 6) return;
+      dy = Math.max(0.1, y - y0); if (e.cancelable) e.preventDefault(); el.style.transform = `translateY(${dy}px)`;
+    }, { passive: false });
+    const end = (e) => {
+      if (y0 == null || !dy) { y0 = null; return; } const p = el, d = dy, quick = d > 30 && d / (performance.now() - t0) > 0.6; y0 = null; dy = 0; p.style.transform = '';
+      if (e.type === 'touchend' && (d > Math.min(130, p.offsetHeight * 0.3) || quick)) { Sfx.cue('click'); anim(p, [{ transform: `translateY(${d}px)` }, { transform: 'translateY(105%)' }], 180, { easing: 'ease-in', fill: 'forwards' }).finished.then(() => { if (s.firstElementChild === p) closeSheet(); }); }
+      else anim(p, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], 220);
+    };
+    s.addEventListener('touchend', end); s.addEventListener('touchcancel', end); }
   const closeSheet = () => { $('sheet').classList.remove('in'); syncAd(); };
   function charmInfo(i) {
     Sfx.cue('click'); const c = g.charms[i], d = CHARMS[c.id];
@@ -223,7 +253,7 @@ window.Kit = function (def) {
     s.querySelector('#sell').onclick = () => { g.sell(i); Sfx.cue('coin'); saveRun(); closeSheet(); drawCharms(); $('coins').textContent = g.coins; if (g.phase === 'shop') openShop(); else { def.draw(g); drawHints(); } };
   }
   function settings(quiet) {
-    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">Sound<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label><div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div><div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads${App.price ? `<b>${App.price}</b>` : ''}</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
+    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">Sound<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label><div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div><div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
     if (def.notes) s.querySelector('#news').onclick = () => { Sfx.cue('click'); news(); }; const rate = s.querySelector('#rate'); if (rate) rate.onclick = () => { Sfx.cue('click'); App.rate(); };
     if (s.querySelector('#noads')) { s.querySelector('#noads').onclick = () => { Sfx.cue('click'); App.removeAds(); }; s.querySelector('#restore').onclick = () => { Sfx.cue('click'); App.restore(); }; }
     s.querySelector('#vol').oninput = (e) => { Sfx.settings.volume = e.target.value / 100; Sfx.level(); }; s.querySelector('#vol').onchange = () => { Sfx.save(); Sfx.play('mult', 5); };

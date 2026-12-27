@@ -43,8 +43,13 @@
   const HAND_IDS = Object.keys(R.HANDS).filter((id) => !R.HANDS[id].rare).sort((x, y) => R.HANDS[x].mult - R.HANDS[y].mult);
   const lvl = (id) => (K.g && K.g.level(id) > 1 ? `<small class="lv">Level ${K.g.level(id)}</small>` : '');
   const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
-  const BOX = '<svg viewBox="0 0 64 64"><rect x="9" y="26" width="46" height="32" rx="5" fill="#9a5cff" stroke="#231433" stroke-width="4"/><rect x="5" y="15" width="54" height="14" rx="5" fill="#b98aff" stroke="#231433" stroke-width="4"/><path d="M32 15v43" stroke="#ffc93c" stroke-width="8"/><path d="M32 14C24 0 12 6 20 14ZM32 14C40 0 52 6 44 14Z" fill="#ffc93c" stroke="#231433" stroke-width="4" stroke-linejoin="round"/></svg>';
+// the lucky wheel: one slice for each thing in R.BOX, in the same order. The kit turns it
+  const SLICE = { hand: ['+2', 'levels'], die: ['Die', 'upgrade'], coins: ['+9', 'coins'], rolls: ['+3', 'rerolls'], hands: ['+1', 'throw'], target: ['−25%', 'target'] }, KEYS = Object.keys(R.BOX), COLS = ['#ff5340', '#fff6df', '#35a7ff', '#ffc93c', '#9a5cff', '#3fbf74'];
+  const wheel = (text) => { const n = KEYS.length, at = (q, r) => { const a = (q * 360 / n - 90) * Math.PI / 180; return `${(100 + Math.cos(a) * r).toFixed(1)} ${(100 + Math.sin(a) * r).toFixed(1)}`; };
+    return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
+  const BOX = wheel(false);
   const NOTES = [
+    { v: '1.5.0', date: 'Dec 27, 2026', notes: ['Six new charms that keep growing all run long.', 'You get 3 rerolls a round now, and round targets are retuned to match.', 'Pull a panel down to close it.', 'Seven new house rules: Lost Die, No Sixes, Picky Table, No Repeats, Half Strength, Toll and Nap Time.', 'The Mystery Box is now the Lucky Wheel. Spin it, and what it lands on is yours.'] },
     { v: '1.4.1', date: 'Dec 27, 2026', notes: ['The run over and win screens are easier to read.'] },
     { v: '1.4.0', date: 'Dec 27, 2026', notes: ['Only the dice in your hand score now: the ones with red dots. With no hand, your highest die scores.', 'Charms and upgrades that work on a die only count when that die scores.', 'Round targets are lower to match.'] },
     { v: '1.3.2', date: 'Dec 27, 2026', notes: ['House rules are easy to spot: a gold bar shows the rule for the whole round.'] },
@@ -61,19 +66,21 @@
   K = Kit({
     track,
     app: window.App, notes: NOTES, hands, noChips: '<span class="ask">See all hands</span>',
-    offer: (o, g) => (o.kind === 'hand' ? { name: R.HANDS[o.id].name, text: `<em>+${g.multOf(o.id) - (o.sold ? R.HANDS[o.id].up : 0)}</em> to <em>+${g.multOf(o.id) + (o.sold ? 0 : R.HANDS[o.id].up)}</em> mult`, art: row(R.HANDS[o.id].eg) } : o.kind === 'box' ? { name: 'Mystery Box', text: 'A random buff', art: BOX } : null),
+    offer: (o, g) => (o.kind === 'hand' ? { name: R.HANDS[o.id].name, text: `<em>+${g.multOf(o.id) - (o.sold ? R.HANDS[o.id].up : 0)}</em> to <em>+${g.multOf(o.id) + (o.sold ? 0 : R.HANDS[o.id].up)}</em> mult`, art: row(R.HANDS[o.id].eg) } : o.kind === 'box' ? { name: 'Lucky Wheel', text: 'Spin for a buff', art: BOX } : null),
     gift(f, g) {
       const h = f.hand && R.HANDS[f.hand].name; if (!f.box) return { sub: `${h}<small>Now +${g.multOf(f.hand)} mult</small>` };
-      return f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : 'Next round only' };
+      const wheel = KEYS.indexOf(f.box);
+      return Object.assign({ wheel }, f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : 'Next round only' });
     },
-    more: () => `<h3>Hand upgrades</h3><div class="item"><span class="art">${row([6, 6])}</span><p><b>Level up a hand</b>It gives more mult for the rest of the run</p></div><h3>Mystery Box</h3><div class="item"><span class="art box1">${BOX}</span><p><b>One of these, all equally likely</b>${Object.values(R.BOX).map((b) => b.name).join('<br>')}</p></div>`,
+    more: () => `<h3>Hand upgrades</h3><div class="item"><span class="art">${row([6, 6])}</span><p><b>Level up a hand</b>It gives more mult for the rest of the run</p></div><h3>Lucky Wheel</h3><div class="item"><span class="art box1">${BOX}</span><p><b>One of these, all equally likely</b>${Object.values(R.BOX).map((b) => b.name).join('<br>')}</p></div>`,
+    wheel: () => wheel(true), slices: KEYS.length,
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
     chips(g) { const h = g.hand(); return [h ? [h.name, h.mult] : ['Highest die only']]; },
     pips: (g) => `<span>Rerolls</span>${Array.from({ length: Math.max(g.rollsMax || 0, g.rolls) }, (_, i) => `<i class="re${i < g.rolls ? ' on' : ''}"></i>`).join('')}`,
-    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.rolls ? (learn ? 'Out of rerolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
-    buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.rolls && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.rolls }),
+    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.canReroll ? (g.rolls ? 'No coins left to reroll' : learn ? 'Out of rerolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
+    buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.canReroll }),
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
     offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),

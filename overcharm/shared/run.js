@@ -33,8 +33,8 @@
       this.setup(); this.startRound();
     }
     save() { const o = Object.assign({}, this); delete o.rnd; o.rngState = this.rnd.state(); return o; }
-    has(k) { return this.charms.some((c) => this.D.CHARMS[c.id][k]); }
-    sum(k) { return this.charms.reduce((n, c) => n + (this.D.CHARMS[c.id][k] || 0), 0); }
+    has(k) { return this.charms.some((c) => !c.off && this.D.CHARMS[c.id][k]); }
+    sum(k) { return this.charms.reduce((n, c) => n + (c.off ? 0 : this.D.CHARMS[c.id][k] || 0), 0); }
     get isRule() { return this.round % 3 === 0; }
     targetFor(r) {
       const T = this.D.TARGETS; if (r <= ROUNDS) return T[r - 1];
@@ -42,8 +42,8 @@
       return Math.round(v / m) * m;
     }
     startRound() {
-      this.round++; this.phase = 'play'; this.rule = null;
-      if (this.isRule) { const pool = Object.keys(this.D.RULES).filter((k) => k !== this.lastRule); this.rule = pool[Math.floor(this.rnd() * pool.length)]; this.lastRule = this.rule; }
+      this.round++; this.phase = 'play'; this.rule = null; for (const c of this.charms) delete c.off;
+      if (this.isRule) { const pool = Object.keys(this.D.RULES).filter((k) => k !== this.lastRule && (!this.D.RULES[k].ok || this.D.RULES[k].ok(this))); this.rule = pool[Math.floor(this.rnd() * pool.length)]; this.lastRule = this.rule; if (this.rule === 'sleep') this.charms[0].off = true; }
       const t = this.targetFor(this.round); this.target = this.rule === 'tall' ? Math.round(t * 1.3 / 10) * 10 : t;
       this.score = 0; this.handsMax = this.hands = this.rule === 'three' ? 3 : 4;
       this.newHand();
@@ -61,13 +61,13 @@
     }
     // runs one kind of charm effect for every charm that has it, in the order you own them
     fire(ev, k, e, on) {
-      for (const ch of this.charms) { const f = this.D.CHARMS[ch.id][k]; if (!f) continue; const a = this.api(ev, ch); f(on ? { ...a, pts: (v) => a.pts(v, '', on), mult: (v) => a.mult(v, '', on) } : a, Object.assign({ run: this, rnd: this.rnd, n: () => ch.n }, e)); }
+      for (const ch of this.charms) { if (ch.off) continue; const f = this.D.CHARMS[ch.id][k]; if (!f) continue; const a = this.api(ev, ch); f(on ? { ...a, pts: (v) => a.pts(v, '', on), mult: (v) => a.mult(v, '', on) } : a, Object.assign({ run: this, rnd: this.rnd, n: () => ch.n }, e)); }
     }
     // what the table is worth before charms, for the live preview
     preview() {
       const s = { pts: this.pts, mult: this.mult, coins: this.coins, charms: this.charms, stats: this.stats };
       this.pts = 0; this.mult = 1; this.stats = { ...s.stats };
-      this.charms = s.charms.filter((c) => this.D.CHARMS[c.id].passive);   // charms that change what counts still count
+      this.charms = s.charms.filter((c) => !c.off && this.D.CHARMS[c.id].passive);   // charms that change what counts still count
       this.tally([]); const out = { pts: this.pts, mult: this.mult }; Object.assign(this, s); return out;
     }
     finish() {
@@ -80,13 +80,15 @@
       ev.push({ t: 'score', v: got, pts: this.pts, mult: this.mult, score: this.score, best, alone: got >= this.target });
       if (this.score >= this.target) this.endRound(ev);
       else if (this.hands < 1) {
-        const i = this.charms.findIndex((c) => this.D.CHARMS[c.id].phoenix);
+        const i = this.charms.findIndex((c) => !c.off && this.D.CHARMS[c.id].phoenix);
         if (i >= 0) { ev.push({ t: 'phoenix', slot: i }); this.charms.splice(i, 1); this.endRound(ev); } else { this.phase = 'over'; ev.push({ t: 'over' }); }
       }
       this.newHand();
       return ev;
     }
     endRound(ev) {
+      for (const c of this.charms) delete c.off;   // wakes a charm that a house rule put to sleep
+      this.fire(ev, 'clear', {});
       const h = this.D.hand, pay = [['Round cleared', this.isRule ? 7 : 4]];
       if (this.hands) pay.push([this.hands === 1 ? `1 ${h} left over` : `${this.hands} ${h}s left over`, this.hands]);
       const sum = pay.reduce((n, p) => n + p[1], 0);
@@ -115,7 +117,7 @@
       this.coins -= o.price; o.sold = true; return true;
     }
     applyPick(x) { const p = this.pick; if (!p || !p.from.includes(x)) return false; this.apply(p.id, x); this.pick = null; return true; }
-    reroll() { if (this.coins < this.rerollCost || this.pick) return false; this.coins -= this.rerollCost; this.rerollCost++; this.offers = this.rollOffers(); return true; }
+    reroll() { if (this.coins < this.rerollCost || this.pick) return false; this.coins -= this.rerollCost; this.rerollCost++; this.fire([], 'restock', {}); this.offers = this.rollOffers(); return true; }
     sellPrice(i) { return Math.floor(PRICE[this.D.CHARMS[this.charms[i].id].rar] / 2); }
     sell(i) { if (!this.charms[i]) return 0; const v = this.sellPrice(i); this.coins += v; this.charms.splice(i, 1); return v; }
     leaveShop() { this.offers = null; this.startRound(); }
