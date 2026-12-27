@@ -39,3 +39,7 @@ html, body { background: #14305e; }
 .hands .lv { color: var(--gold); opacity: 1; }
 .three .mini { gap: calc(var(--u) * .7); } .three .mini .dieb { --d: calc(var(--u) * 5); } .item .mini { gap: calc(var(--u) * 1); } .item .mini .dieb { --d: calc(var(--u) * 6.5); } .item .mini .dieb .die { --d: inherit; }
 .box1 svg { width: calc(var(--u) * 12); }
+#shop > .offer .art:has(.mini) { width: calc(var(--u) * 29); } #shop > .offer .mini { gap: calc(var(--u) * .7); } #shop > .offer .mini .dieb { --d: calc(var(--u) * 5.2); } #shop > .offer .mini .dieb .die { --d: inherit; }
+#shop .offer em { font: 400 calc(var(--u) * 4.4)/1 "Lilita One", sans-serif; color: #d2261a; }
+.three .offer.r1 { background: #cfeaff; } .three .offer.r2 { background: #ffd9f0; }
+#shop > .offer .mini:has(:nth-child(6)) .dieb { --d: calc(var(--u) * 4.1); }

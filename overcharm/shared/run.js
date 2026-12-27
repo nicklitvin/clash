@@ -97,13 +97,21 @@
     // ---- shop ----
     openShop() { this.rerollCost = 2; this.offers = this.rollOffers(); this.pick = null; }
     rollOffers() {
-      const C = this.D.CHARMS, own = new Set(this.charms.map((c) => c.id)), out = [];
-      while (out.length < 3) {
-        const x = this.rnd(), rar = x < 0.56 ? 0 : x < 0.88 ? 1 : 2, pool = Object.keys(C).filter((k) => C[k].rar === rar && (!C[k].locked || (this.unlocked || []).includes(k)) && !own.has(k) && !out.some((o) => o.id === k));
-        if (pool.length) out.push({ kind: 'charm', id: pool[Math.floor(this.rnd() * pool.length)] });
-      }
+      const out = [];
+      while (out.length < 3) out.push(this.charmOffer(out));
       out.push(...this.smallOffers());
-      for (const o of out) if (!o.price) o.price = o.kind === 'charm' ? PRICE[C[o.id].rar] : this.D.TWEAKS[o.id].price;
+      return this.priced(out);
+    }
+    // a charm that is not owned or on sale yet
+    charmOffer(out) {
+      const C = this.D.CHARMS, own = new Set(this.charms.map((c) => c.id));
+      for (;;) {
+        const x = this.rnd(), rar = x < 0.56 ? 0 : x < 0.88 ? 1 : 2, pool = Object.keys(C).filter((k) => C[k].rar === rar && (!C[k].locked || (this.unlocked || []).includes(k)) && !own.has(k) && !out.some((o) => o.id === k));
+        if (pool.length) return { kind: 'charm', id: pool[Math.floor(this.rnd() * pool.length)] };
+      }
+    }
+    priced(out) {
+      for (const o of out) if (!o.price) o.price = o.kind === 'charm' ? PRICE[this.D.CHARMS[o.id].rar] : this.D.TWEAKS[o.id].price;
       return out;
     }
     // what sits below the charms. A game can add its own kinds, which gain() then handles

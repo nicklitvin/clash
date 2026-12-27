@@ -6,6 +6,7 @@
   'use strict';
   const { Run, COMMON, r1 } = typeof require !== 'undefined' ? require('../shared/run.js') : root.RunKit;
   const REROLLS = 3, HAND_PRICE = 3, BOX_PRICE = 4;
+  const SHOP = { charm: 0.36, hand: 0.7, tweak: 0.88 };   // chances for a slot, added up: 36% charm, 34% hand level-up, 18% die upgrade, 12% wheel
   // every hand: its mult and dice that show it. rare: needs more than five dice, so only a charm that adds dice makes it possible
   const HANDS = {
     pair: { name: 'Pair', mult: 3, up: 6, eg: [6, 6] },
@@ -22,7 +23,7 @@
     row6: { name: 'Run of 6', mult: 34, up: 20, eg: [1, 2, 3, 4, 5, 6], rare: true },
     six: { name: 'Six of a kind', mult: 60, up: 35, eg: [6, 6, 6, 6, 6, 6], rare: true },
   };
-  const TARGETS = [180, 310, 500, 790, 1270, 2050, 3250, 5000, 7600, 11200, 16200, 23500];
+  const TARGETS = [180, 310, 500, 780, 1250, 1980, 3050, 4600, 6900, 10000, 14200, 20500];
 
   // die: runs for each die that scores. passive: changes what counts, so the preview shows it too.
   // clear: when a round is cleared. restock: when the shop is restocked. a.grow makes the charm itself bigger for the rest of the run.
@@ -145,8 +146,19 @@
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
-    pickHand() { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count); return pool[Math.floor(this.rnd() * pool.length)]; }
-    smallOffers() { return super.smallOffers().slice(0, 1).concat({ kind: 'hand', id: this.pickHand(), price: HAND_PRICE }, { kind: 'box', id: 'box', price: BOX_PRICE }); }
+    pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count && !not.includes(k)); return pool[Math.floor(this.rnd() * pool.length)]; }
+    // six slots, and any of them can hold anything. Hand level-ups come up more than die upgrades and the wheel
+    rollOffers() {
+      const out = [], of = (kind) => out.filter((o) => o.kind === kind).map((o) => o.id), lucky = Math.floor(this.rnd() * 6);   // one slot is always a charm
+      while (out.length < 6) {
+        const x = this.rnd(), kind = out.length === lucky || x < SHOP.charm ? 'charm' : x < SHOP.hand ? 'hand' : x < SHOP.tweak ? 'tweak' : 'box';
+        if (kind === 'charm') out.push(this.charmOffer(out));
+        else if (kind === 'hand') { const id = this.pickHand(of('hand')); if (id) out.push({ kind, id, price: HAND_PRICE }); }
+        else if (kind === 'tweak') { const pool = Object.keys(TWEAKS).filter((k) => !of('tweak').includes(k)); out.push({ kind, id: pool[Math.floor(this.rnd() * pool.length)] }); }
+        else if (!of('box').length) out.push({ kind, id: 'box', price: BOX_PRICE });
+      }
+      return this.priced(out);
+    }
     gain(o) {   // sets gift, which the screen shows and clears
       if (o.kind === 'hand') { this.levelUp(o.id); this.gift = { hand: o.id }; return; }
       const k = Object.keys(BOX), what = k[Math.floor(this.rnd() * k.length)], g = this.gift = { box: what };

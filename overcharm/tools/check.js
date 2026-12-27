@@ -49,6 +49,8 @@ for (const which of ['dice', 'slots']) {
     assert.deepEqual(many('plane'), [4, 3]); assert.deepEqual(many('cactus'), [3, 3]); assert.deepEqual(many('plane', 'cactus'), [2, 3]); assert.deepEqual(many('octopus'), [7, 2]); assert.deepEqual(many('octopus', 'pins', 'magnet'), [9, 2]);
     const pts = (id, v, x) => { const s = h('', v, Object.assign({ charms: [{ id, n: D.CHARMS[id].n || 0 }], target: 1e9 }, x)); return s.finish().find((q) => q.t === 'score').pts; };
     assert.equal(pts('brick', [6, 6, 1, 2, 4]), 27); assert.equal(pts('net', [6, 6, 1, 2, 4]), 19); assert.equal(pts('abacus', [6, 6, 1, 2, 4]), 24); assert.equal(pts('ladder', [1, 2, 3, 6, 6]), 31); assert.equal(pts('chest', [6, 6, 1, 2, 4], { coins: 100 }), 62); assert.equal(pts('crystal', [6, 6, 1, 2, 4]), 24);
+    const shop = new D.Game(null, 8), seen = {}; for (let i = 0; i < 4000; i++) { const o = shop.rollOffers(); assert.equal(o.length, 6); assert(o.some((q) => q.kind === 'charm')); assert.equal(new Set(o.map((q) => q.kind + q.id)).size, 6, 'the same thing twice'); o.forEach((q, j) => { assert(q.price > 0); (seen[q.kind] = seen[q.kind] || [0, 0, 0, 0, 0, 0])[j]++; }); }
+    for (const k in seen) assert(seen[k].every((n) => n > 100), k + ' is missing from a slot'); const all = (k) => seen[k].reduce((a, b) => a + b); assert(all('hand') > all('tweak') && all('hand') > all('box')); console.log('shop slots, % of each kind:', Object.keys(seen).map((k) => `${k} ${Math.round(all(k) / 240)}`).join(', '));
     const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then
