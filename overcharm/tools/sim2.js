@@ -1,0 +1,47 @@
+// Balance check for the dice and slot grid games: node tools/sim2.js dice|slots [runs]
+// A casual player and a careful one play full runs; prints how far each gets.
+const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, D = require(`../${which}/rules.js`), K = require('../shared/run.js');
+const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'keep', 'grid']) if (g[k]) o[k] = g[k].slice(); o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
+const now = (g) => { const h = copy(g), s = h.score; h.hands = Math.max(2, h.hands); h.handsMax = g.hands === g.handsMax ? h.hands : 9; h.finish(); return h.score - s; };
+const play = {
+  dice: {
+    casual(g) {   // keeps the biggest match, rolls everything else, scores when 3 match or rolls run out
+      g.roll();
+      while (g.rolls) { const s = g.groups(), m = s.same[s.same.length - 1]; if (s.row.length >= 4 || (m && m.length >= 3)) break; g.keep = g.vals.map((_, i) => (m ? m.includes(i) : g.vals[i] === 6)); if (!g.roll().length) break; }
+      g.finish();
+    },
+    careful(g) {   // tries keeping every set of dice and samples what a reroll brings
+      g.roll();
+      while (g.rolls) {
+        const n = g.vals.length; let best = now(g), keep = null;
+        for (let m = 0; m < (1 << n) - 1; m++) { let s = 0; const T = 14; for (let t = 0; t < T; t++) { const h = copy(g); h.keep = g.vals.map((_, i) => !!(m >> i & 1)); h.roll(); s += now(h); } if (s / T > best * 1.03) { best = s / T; keep = m; } }
+        if (keep == null) break; g.keep = g.vals.map((_, i) => !!(keep >> i & 1)); g.roll();
+      }
+      g.finish();
+    },
+  },
+  slots: {
+    casual(g) { g.spin(); while (g.nudges) { const b = g.preview(); let c = -1, v = b.pts * b.mult * 1.05; for (let i = 0; i < 4; i++) { if (Math.random() < 0.4) continue; const h = copy(g); h.nudge(i); const p = h.preview(); if (p.pts * p.mult > v) { v = p.pts * p.mult; c = i; } } if (c < 0) break; g.nudge(c); } g.finish(); },
+    careful(g) { g.spin(); let best = now(g), plan = []; const go = (h, from, path) => { for (let i = from; i < 4; i++) { const k = copy(h); k.nudge(i); const p = path.concat(i), v = now(k); if (v > best) { best = v; plan = p; } if (k.nudges) go(k, i, p); } }; go(g, 0, []); plan.forEach((c) => g.nudge(c)); g.finish(); },
+  },
+}[which];
+const WORTH = { crown: 9, bullseye: 7, starjar: 9, magnet: 9, elastic: 7, mirror: 7, rooster: 7, hourglass: 7, snowball: 7, centipede: 7, ribbon: 5, teapot: 5, cat: 4, candle: 4, ladybug: 5, dice: 5, piggy: 4, phoenix: 6 };
+if (which === 'slots') Object.assign(WORTH, { pcherry: 7, cat: 3 });
+const W = (id) => WORTH[id] || 4.5;
+function shop(g, smart) {
+  for (let k = 0; k < 7; k++) {
+    const o = g.offers.map((x, i) => [x, i]).filter(([x]) => g.canBuy(x)).map(([x, i]) => [x.kind === 'charm' ? (smart ? W(x.id) : 2 + Math.random() * 3) : ({ prism: 6, star: 6, charged: 4, bee: 4, clover: 4, wild: 4, six: 4, high: 4, plant: smart ? 5 : 2, ripen: smart ? 5 : 2, pluck: smart ? 4 : 2 }[x.id] || 2), i]).sort((a, b) => b[0] - a[0]);
+    if (o.length && (!smart || o[0][0] >= 4)) { if (g.buy(o[0][1])) { if (g.pick) { const f = g.pick.from; if (!smart) { g.applyPick(f[Math.floor(Math.random() * f.length)]); continue; } if (g.pick.id === 'pluck') { g.applyPick(f[f.length - 1]); continue; } g.applyPick(smart && which === 'dice' ? (f.find((i) => !g.set[i][D.TWEAKS[g.pick.id].mod ? 'mod' : 'kind']) ?? f[0]) : f[0]); } continue; } }
+    if (smart && g.charms.length >= 5) { let w = 0; g.charms.forEach((c, i) => { if (W(c.id) < W(g.charms[w].id)) w = i; }); const up = g.offers.find((x) => !x.sold && x.kind === 'charm' && W(x.id) > W(g.charms[w].id) && g.coins + g.sellPrice(w) >= x.price); if (up) { g.sell(w); g.buy(g.offers.indexOf(up)); continue; } }
+    if (smart && g.coins >= g.rerollCost + 6) { g.reroll(); continue; } break;
+  }
+}
+for (const [name, smart, n] of [['casual', false, N * 3], ['careful', true, N]]) {
+  const rs = [], t0 = Date.now();
+  for (let i = 0; i < n; i++) { const g = new D.Game(null, Math.floor(Math.random() * 1e9)), per = []; while (g.phase !== 'over' && g.round < 25) { if (g.phase !== 'play') { per[g.round] = g.score / (g.handsMax - g.hands); shop(g, smart); g.leaveShop(); } else play[name](g); } rs.push({ round: g.round, per, charms: g.charms.map((c) => c.id) }); }
+  const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+  console.log(`\n${which} ${name}: ${n} runs, ${(rs.filter((r) => r.round > K.ROUNDS).length / n * 100).toFixed(1)}% win, median end round ${mid(rs.map((r) => r.round))} (${Date.now() - t0} ms)`);
+  console.log(' reach round: ' + Array.from({ length: 16 }, (_, i) => `${i + 1}:${Math.round(rs.filter((r) => r.round > i).length / n * 100)}%`).join(' '));
+  console.log(` typical ${D.hand}: ` + Array.from({ length: 13 }, (_, i) => { const a = rs.map((r) => r.per[i + 1]).filter((x) => x != null); return a.length ? Math.round(mid(a)) : '-'; }).join(' '));
+  if (smart) { const w = {}; rs.forEach((r) => r.charms.forEach((c) => { (w[c] = w[c] || []).push(r.round); })); console.log(' average end round with: ' + Object.entries(w).filter((x) => x[1].length > n / 30).map(([k, v]) => [k, v.reduce((a, b) => a + b) / v.length]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')); }
+}

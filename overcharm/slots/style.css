@@ -1,0 +1,20 @@
+html, body { background: #1f5a35; }
+.b1 { background: radial-gradient(circle at 50% 46%, #4f9a3d, #2b7040 60%, #184a31); }
+.grid { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: var(--gap); padding: calc(var(--u) * 1.6); border-radius: calc(var(--u) * 5); background: rgba(20, 8, 32, .5); }
+.reel { position: relative; width: var(--c); height: calc(var(--c) * 4 + var(--gap) * 3); overflow: hidden; border-radius: calc(var(--u) * 2.6); display: block; }
+.reel:active { filter: brightness(1.12); }
+.strip { position: absolute; left: 0; top: 0; display: grid; gap: var(--gap); }
+.tile { position: relative; width: var(--c); height: var(--c); border-radius: calc(var(--c) * .17); display: grid; place-items: center; background: var(--t, #fff6df); }
+.tile svg { width: 76%; height: 76%; }
+.t-cherry { --t: #ffd9d4; } .t-lemon { --t: #fff2a6; } .t-melon { --t: #cdf2c4; } .t-plum { --t: #e4d2ff; } .t-berry { --t: #c4dfff; }
+.t-none { --t: rgba(255, 246, 223, .13); }
+.t-bee, .t-clover, .t-wild, .t-star, .t-sun, .t-coin { --t: radial-gradient(circle, #6a4a8f, #35204d); }
+.tile.hot { box-shadow: inset 0 0 0 calc(var(--u) * 1) #fff, inset 0 0 0 calc(var(--u) * 1.5) var(--ink); }
+.tile.hot svg { animation: hop .7s ease-in-out infinite alternate; }
+@keyframes hop { from { transform: scale(1); } to { transform: scale(1.14) rotate(3deg); } }
+.counting .tile:not(.hot) { filter: saturate(.75) brightness(.86); }
+.fan .tile { --c: calc(var(--u) * 27); position: absolute; box-shadow: 0 calc(var(--u) * 1.4) 0 rgba(20, 8, 32, .5); }
+.offer .art .tile { --c: calc(var(--u) * 12); } .two .art .tile { --c: calc(var(--u) * 9.4); }
+.picks .tile { --c: calc(var(--u) * 15); } .own { gap: calc(var(--u) * 1.8); flex-wrap: wrap; }
+.swap b { font-size: calc(var(--u) * 5); }
+@media (prefers-reduced-motion: reduce) { .tile.hot svg { animation: none; } }

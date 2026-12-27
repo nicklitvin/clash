@@ -1,0 +1,20 @@
+/* What the dice and slot grid games add on top of game/style.css. */
+.table { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); min-height: 0; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: calc(var(--u) * 5.4); }
+.pips { position: static; display: flex; align-items: center; gap: 4px; flex: none; }
+.pips span { font-size: calc(var(--u) * 3.7); opacity: 1; margin-right: 3px; }
+.pips i { width: calc(var(--u) * 4); height: calc(var(--u) * 4); border-radius: 50%; }
+.tip { position: static; display: block; padding: 0; text-align: right; font-size: calc(var(--u) * 3.7); line-height: 1.1; opacity: 1; }
+.board { position: relative; flex: 1; min-height: 0; }
+.chips { height: calc(var(--u) * 7.4); display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 1.4); white-space: nowrap; }
+.chips > span { display: flex; align-items: center; gap: calc(var(--u) * 1.1); height: calc(var(--u) * 6.8); padding: 0 calc(var(--u) * 2.2); border-radius: 99px; background: rgba(20, 8, 32, .5); font-size: calc(var(--u) * 3.5); }
+.chips b { font: 400 calc(var(--u) * 4.4)/1 "Lilita One", sans-serif; color: #ffd4cc; }
+.chips svg { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+.calc.live .box { opacity: .82; }
+.swap.ready:not(.dis) { animation: glow 1s ease-in-out infinite alternate; background: var(--gold); }
+.own { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.4); font-size: calc(var(--u) * 3.8); color: #e6d9f5; }
+.own svg { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
+.own > span { display: flex; align-items: center; gap: 3px; }
+.picks { flex-wrap: wrap; gap: calc(var(--u) * 3.4); }
+.picks button { display: grid; justify-items: center; gap: 6px; font-size: calc(var(--u) * 3.6); }
+@media (prefers-reduced-motion: reduce) { .swap.ready:not(.dis) { animation: none; } }

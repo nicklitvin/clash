@@ -9,3 +9,13 @@ target, and spend coins on charms and card upgrades. Clear round 12 to win, then
 - `node tools/sim.js 150`: plays runs with a casual and a careful bot, to check the balance after changing numbers.
 
 No build step: serve this folder and open `index.html`. It is not in any app yet, so pushing it uploads nothing.
+
+## Two more versions of the idea
+
+- `dice/` is **Clatter**: roll five dice, keep some, roll the rest again. Matches and runs give mult.
+- `slots/` is **Jumbleberry**: spin a 4x4 grid of fruit, nudge columns down, touching fruit gives mult.
+- `shared/run.js` holds the rounds, coins, charms and shop for both; `shared/kit.js` and `shared/kit.css` hold the screen
+  and effects. Each game's own `rules.js` has its rules and numbers, and its `ui.js` has its table. Both also use
+  `game/style.css`, `game/art.js` and `game/sfx.js`.
+- `node tools/sim2.js dice|slots 100` checks balance, `node tools/check.js` tests the rules with random play, and
+  `node tools/pack.js dice|slots out.html` makes a single file to share.
