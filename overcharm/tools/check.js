@@ -47,6 +47,8 @@ for (const which of ['dice', 'slots']) {
     assert.deepEqual(xs(), []); w.vals = [5, 5, 1, 2, 6]; assert.deepEqual(xs(), [2], 'one hand so far'); w.vals = [4, 4, 4, 1, 6]; assert.deepEqual(xs(), [2], 'a repeated hand adds nothing'); w.vals = [1, 2, 3, 6, 6]; assert.deepEqual(xs(), [3]);
     const many = (...ids) => { const s = new D.Game(null, 2); s.phase = 'shop'; s.charms = ids.map((id) => ({ id, n: 0 })); s.leaveShop(); s.rule = null; s.roll(); return [s.vals.length, s.rollsMax]; };
     assert.deepEqual(many('plane'), [4, 3]); assert.deepEqual(many('cactus'), [3, 3]); assert.deepEqual(many('plane', 'cactus'), [2, 3]); assert.deepEqual(many('octopus'), [7, 2]); assert.deepEqual(many('octopus', 'pins', 'magnet'), [9, 2]);
+    const pts = (id, v, x) => { const s = h('', v, Object.assign({ charms: [{ id, n: D.CHARMS[id].n || 0 }], target: 1e9 }, x)); return s.finish().find((q) => q.t === 'score').pts; };
+    assert.equal(pts('brick', [6, 6, 1, 2, 4]), 27); assert.equal(pts('net', [6, 6, 1, 2, 4]), 19); assert.equal(pts('abacus', [6, 6, 1, 2, 4]), 24); assert.equal(pts('ladder', [1, 2, 3, 6, 6]), 31); assert.equal(pts('chest', [6, 6, 1, 2, 4], { coins: 100 }), 62); assert.equal(pts('crystal', [6, 6, 1, 2, 4]), 24);
     const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then

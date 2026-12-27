@@ -26,7 +26,7 @@ const play = {
     careful(g) { g.spin(); let best = now(g), plan = []; const go = (h, from, path) => { for (let i = from; i < 4; i++) { const k = copy(h); k.nudge(i); const p = path.concat(i), v = now(k); if (v > best) { best = v; plan = p; } if (k.nudges) go(k, i, p); } }; go(g, 0, []); plan.forEach((c) => g.nudge(c)); g.finish(); },
   },
 }[which];
-const WORTH = { crown: 9, bullseye: 7, starjar: 9, magnet: 9, elastic: 7, mirror: 7, rooster: 7, hourglass: 7, snowball: 7, centipede: 7, ribbon: 5, teapot: 5, cat: 4, candle: 4, ladybug: 5, dice: 5, piggy: 4, phoenix: 6, plane: 7, cactus: 7, octopus: 9, pins: 6, sprout: 6, train: 6, balloon: 7, beehive: 8, egg: 9, trophy: 9, anchor: 8, gem: 7, umbrella: 6, drum: 6, key: 5, mushroom: 7, kite: 5, medal: 5 };
+const WORTH = { crown: 9, bullseye: 7, starjar: 9, magnet: 9, elastic: 7, mirror: 7, rooster: 7, hourglass: 7, snowball: 7, centipede: 7, ribbon: 5, teapot: 5, cat: 4, candle: 4, ladybug: 5, dice: 5, piggy: 4, phoenix: 6, brick: 6, socks: 6, abacus: 7, chest: 5, mountain: 7, crystal: 9, net: 5, plane: 7, cactus: 7, octopus: 9, pins: 6, sprout: 6, train: 6, balloon: 7, beehive: 8, egg: 9, trophy: 9, anchor: 8, gem: 7, umbrella: 6, drum: 6, key: 5, mushroom: 7, kite: 5, medal: 5 };
 if (which === 'slots') Object.assign(WORTH, { pcherry: 7, cat: 3 });
 const W = (id) => WORTH[id] || 4.5;
 function shop(g, smart) {

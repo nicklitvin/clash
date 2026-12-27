@@ -61,6 +61,14 @@
     cactus: p('M18 36V11a6 6 0 0 1 12 0v25z', G) + p('M18 28h-5a7 7 0 0 1-7-7v-4a3 3 0 0 1 6 0v4q0 1 2 1h4zM30 24h4q2 0 2-1v-6a3 3 0 0 1 6 0v6a7 7 0 0 1-7 7h-5z', G) + line('M22 13v4M26 20v4M22 27v4', 'stroke="#fff"') + p('M12 34h24l-3 12H15z', O),
     octopus: line('M12 30c0 8-3 10-8 10M18 32c1 7-1 11-5 13M30 32c-1 7 1 11 5 13M36 30c0 8 3 10 8 10M24 33v12', `stroke-width="8"`) + line('M12 30c0 8-3 10-8 10M18 32c1 7-1 11-5 13M30 32c-1 7 1 11 5 13M36 30c0 8 3 10 8 10M24 33v12', `stroke="${P}" stroke-width="3.600"`) + p('M24 3c10 0 16 7 16 16 0 9-5 15-16 15S8 28 8 19C8 10 14 3 24 3z', P) + dot(18, 20, 2.400) + dot(30, 20, 2.400) + p('M20 26q4 4 8 0', 'none'),
     pins: [[-24, R], [24, B], [0, Y]].map(([a, f]) => `<g transform="rotate(${a} 24 46)">` + p('M22 45l-1-14c-4-5-5-9-5-13 0-7 3-14 8-14s8 7 8 14c0 4-1 8-5 13l-1 14z', W) + p('M16.500 15h15q1 5-.5 9h-14q-1.500-4-.5-9z', f) + '</g>').join(''),
+    brick: p('M4 38l5-17h30l5 17z', Y) + p('M9 21l5-9h20l5 9z', '#ffe58a') + p('M15 27h18l2 6H13z', O) + line('M40 5l-3 4M45 11l-5 2', `stroke="${O}"`),
+    socks: p('M27 4h14v20l-12 14c-4 4-12 0-9-6l7-9z', R) + p('M27 4h14v7H27z', W) + p('M10 9h14v18L13 41c-4 5-13 1-9-6l6-9z', B) + p('M10 9h14v7H10z', W),
+    ladder: line('M13 45L18 3M35 45L30 3M17 12h14M16 21h16M15 30h18M14 39h20', `stroke-width="7"`) + line('M13 45L18 3M35 45L30 3M17 12h14M16 21h16M15 30h18M14 39h20', `stroke="${Y}" stroke-width="2.800"`),
+    net: line('M31 24l12 20', `stroke-width="7"`) + line('M31 24l12 20', `stroke="${N}" stroke-width="3"`) + p('M4 14c2 14 8 24 14 24s13-9 14-24z', '#dff3ff') + line('M10 16l12 20M18 16l9 13M26 16L14 36M18 16L8 28') + '<ellipse cx="18" cy="14" rx="15" ry="6" fill="#cfeeff"/>',
+    abacus: r(4, 5, 40, 38, 4, N) + r(9, 10, 30, 28, 1, W) + line('M9 17h30M9 24h30M9 31h30') + [[15, 17, R], [22, 17, R], [34, 17, R], [14, 24, Y], [27, 24, Y], [34, 24, Y], [15, 31, B], [22, 31, B], [29, 31, B]].map(([x, y, f]) => c(x, y, 3.300, f)).join(''),
+    chest: p('M5 22c0-10 5-14 10-14h18c5 0 10 4 10 14z', N) + r(5, 22, 38, 20, 3, N) + line('M5 22h38M13 9v33M35 9v33', `stroke="${INK}"`) + r(18, 17, 12, 12, 2, Y) + dot(24, 23, 2.200),
+    mountain: p('M2 42L19 10l9 15 6-8 12 25z', '#7d8fb3') + p('M12 23l7-13 8 13-5-2-3 4-3-4z', '#fff') + p('M30 23l4-6 5 10-4-3-2 2z', '#fff'),
+    crystal: p('M12 37h24l5 8H7z', N) + c(24, 21, 18, '#cfb0ff') + p('M10 26c5 8 22 9 28 0-2 10-10 13-14 13s-12-3-14-13z', V, 'stroke="none"') + p('M24 12l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z', '#fff', 'stroke="none"') + p('M12 16q2-6 7-8', 'none', 'stroke="#fff"'),
     phoenix: p('M8 45C6 24 16 6 40 3c3 18-8 32-26 34z', O) + p('M14 37c4-14 12-20 20-25-1 13-8 22-20 25z', Y, 'stroke="none"') + line('M8 45C14 30 24 17 35 8') + line('M20 27l-3-8M27 18l-2-7M18 30l9 1M25 22l9-1'),
   };
   const charm = (id) => `<svg viewBox="-1 -1 50 50" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${CHARM[id]}</svg>`;

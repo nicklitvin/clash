@@ -22,7 +22,7 @@
     row6: { name: 'Run of 6', mult: 34, up: 20, eg: [1, 2, 3, 4, 5, 6], rare: true },
     six: { name: 'Six of a kind', mult: 60, up: 35, eg: [6, 6, 6, 6, 6, 6], rare: true },
   };
-  const TARGETS = [180, 310, 500, 760, 1200, 1900, 2900, 4200, 6000, 8600, 12000, 17000];
+  const TARGETS = [180, 310, 500, 790, 1270, 2050, 3250, 5000, 7600, 11200, 16200, 23500];
 
   // die: runs for each die that scores. passive: changes what counts, so the preview shows it too.
   // clear: when a round is cleared. restock: when the shop is restocked. a.grow makes the charm itself bigger for the rest of the run.
@@ -50,6 +50,15 @@
     plane: { name: 'Paper Plane', rar: 1, text: 'Throw 1 die fewer, but ×2 every throw', dice: -1, times: (a) => a.x(2) },
     cactus: { name: 'Cactus', rar: 2, text: 'Throw 2 dice fewer, but ×3.5 every throw', dice: -2, times: (a) => a.x(3.5) },
     starjar: { name: 'Star Jar', rar: 2, text: 'Grows by ×0.1 each time 3 or more dice match', n: 1, now: (n) => `×${n.toFixed(1)}`, times: (a, e) => { if (e.same >= 3) a.grow(0.1); if (e.n() > 1.01) a.x(r1(e.n())); } },
+    // points
+    brick: { name: 'Gold Brick', rar: 0, text: '+15 points every throw', add: (a) => a.pts(15) },
+    socks: { name: 'Odd Socks', rar: 0, text: 'Any dice that match: +20 points', add: (a, e) => e.same >= 2 && a.pts(20) },
+    ladder: { name: 'Ladder', rar: 0, text: 'Any run of 3 or more: +25 points', add: (a, e) => e.row >= 3 && a.pts(25) },
+    net: { name: 'Safety Net', rar: 0, text: 'Dice outside your hand give their points too', add: (a, e) => a.pts(e.vals.reduce((n, v, i) => n + (e.on.includes(i) ? 0 : v), 0)) },
+    abacus: { name: 'Abacus', rar: 1, text: 'Scoring dice give double their points', die: (a, e) => a.pts(e.v) },
+    chest: { name: 'Treasure Chest', rar: 1, text: '+2 points for every coin you hold, up to +50', now: (n, run) => `+${Math.min(50, run.coins * 2)} points`, add: (a, e) => a.pts(Math.min(50, e.run.coins * 2)) },
+    mountain: { name: 'Mountain', rar: 1, text: 'Grows by +6 points each time you clear a round', n: 6, now: (n) => `+${n} points`, clear: (a) => a.grow(6), add: (a, e) => a.pts(e.n()) },
+    crystal: { name: 'Crystal Ball', rar: 2, text: 'Doubles all your points', times: (a, e) => a.pts(e.run.pts) },
     // these keep growing through the whole run
     sprout: { name: 'Sprout', rar: 0, text: 'Grows by +2 points every throw', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(2); a.pts(e.n()); } },
     bag: { name: 'Shopping Bag', rar: 0, text: 'Grows by +2 mult each time you restock the shop', n: 2, now: (n) => `+${n} mult`, restock: (a) => a.grow(2), add: (a, e) => a.mult(e.n()) },
