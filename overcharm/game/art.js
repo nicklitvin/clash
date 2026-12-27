@@ -71,7 +71,15 @@
     crystal: p('M12 37h24l5 8H7z', N) + c(24, 21, 18, '#cfb0ff') + p('M10 26c5 8 22 9 28 0-2 10-10 13-14 13s-12-3-14-13z', V, 'stroke="none"') + p('M24 12l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z', '#fff', 'stroke="none"') + p('M12 16q2-6 7-8', 'none', 'stroke="#fff"'),
     phoenix: p('M8 45C6 24 16 6 40 3c3 18-8 32-26 34z', O) + p('M14 37c4-14 12-20 20-25-1 13-8 22-20 25z', Y, 'stroke="none"') + line('M8 45C14 30 24 17 35 8') + line('M20 27l-3-8M27 18l-2-7M18 30l9 1M25 22l9-1'),
   };
-  const charm = (id) => `<svg viewBox="-1 -1 50 50" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${CHARM[id]}</svg>`;
+  // measures each drawing once, so its real middle sits in the middle of the card
+  const MIDDLE = {};
+  function middle(id) {
+    if (MIDDLE[id] || !document.body) return MIDDLE[id] || '-1 -1';
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.style.cssText = 'position:fixed;width:48px;height:48px;visibility:hidden;pointer-events:none';
+    s.innerHTML = `<g>${CHARM[id]}</g>`; document.body.append(s); const b = s.firstChild.getBBox(); s.remove(); if (!b.width) return '-1 -1';
+    return (MIDDLE[id] = `${(b.x + b.width / 2 - 25).toFixed(2)} ${(b.y + b.height / 2 - 25).toFixed(2)}`);
+  }
+  const charm = (id) => `<svg viewBox="${middle(id)} 50 50" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${CHARM[id]}</svg>`;
   const svg = (d, vb = 24) => `<svg viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const ICON = {
     gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M10.200 2.800h3.600l.6 2.700 2 1.200 2.700-.9 1.800 3.100-2.100 1.900v2.400l2.100 1.900-1.800 3.100-2.700-.9-2 1.200-.6 2.700h-3.600l-.6-2.700-2-1.200-2.700.9-1.800-3.100 2.100-1.900v-2.400L3.100 8.900l1.800-3.100 2.700.9 2-1.200z"/>'),

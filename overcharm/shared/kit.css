@@ -42,7 +42,7 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 52/100) {   /* short phones: tighter, so the shop with an ad never covers your charms */
   #shop:has(.ad) { gap: calc(var(--u) * 1.8); padding-top: calc(var(--u) * 2.5); padding-bottom: calc(var(--bot) + var(--u) * 2.2); }
   #shop:has(.ad) > .offer { padding-block: calc(var(--u) * .8); min-height: calc(var(--u) * 15); } #shop:has(.ad) > .offer p { font-size: calc(var(--u) * 3.4); line-height: 1.12; } #shop:has(.ad) > .offer .art { height: calc(var(--u) * 11); }
-  #shop:has(.ad) .three .offer { min-height: calc(var(--u) * 28); padding-top: calc(var(--u) * 4); }
+  
 }
 .noads { margin-left: calc(var(--u) * 3); margin-right: auto; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); border-radius: 99px; background: rgba(255, 255, 255, .14); color: #fff; font-size: calc(var(--u) * 3.6); }
 .panel .pair .btn { font-size: calc(var(--u) * 4.6); }
@@ -72,3 +72,14 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 .rulerow > i { flex: none; box-sizing: border-box; width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; border: calc(var(--u) * .7) dashed rgba(255, 255, 255, .3); display: grid; place-items: center; font: 900 calc(var(--u) * 5)/1 Nunito, sans-serif; } .rulerow.won > i { border: 0; background: var(--gold); color: var(--ink); }
 #wheel > .btn { width: calc(var(--u) * 70); margin-top: calc(var(--u) * 4); visibility: hidden; } #wheel.won > .btn { visibility: visible; }
 #lvls { margin-left: auto; margin-right: 0; } #sheet .row .price { width: auto; display: flex; align-items: center; } #sheet .row b { font: 400 calc(var(--u) * 5)/1 "Lilita One", sans-serif; }
+/* the drawing is placed by itself, so nothing about the button around it can push it off centre */
+.charm > svg { position: absolute; inset: 0; margin: auto; width: 76%; height: 76%; }
+#ctip { position: fixed; z-index: 35; display: none; justify-items: center; gap: calc(var(--u) * 1.8); box-sizing: border-box; width: calc(var(--u) * 62); padding: calc(var(--u) * 3.6) calc(var(--u) * 4); border-radius: calc(var(--u) * 4); background: var(--cream); color: var(--ink); text-align: center; box-shadow: 0 calc(var(--u) * 1) 0 rgba(20, 8, 32, .5), 0 6px 30px rgba(10, 4, 18, .55); }
+#ctip.in { display: grid; } #ctip > b { font: 400 calc(var(--u) * 5.6)/1.1 "Lilita One", sans-serif; } #ctip p { margin: 0; font-size: calc(var(--u) * 4); line-height: 1.25; text-wrap: balance; }
+#ctip em { font: 400 calc(var(--u) * 5)/1.1 "Lilita One", sans-serif; color: #d2261a; } #ctip .btn { margin-top: calc(var(--u) * 1); width: 100%; min-height: 44px; height: auto; font-size: calc(var(--u) * 4.4); background: var(--ink); color: #fff; }
+#ctip > i { position: absolute; top: -8px; width: 18px; height: 18px; margin-left: -9px; border-radius: 3px; background: var(--cream); rotate: 45deg; }
+.charm > svg { overflow: visible; }
+#ctip .btn.cash { background: var(--gold); color: var(--ink); } #ctip.up > i { top: auto; bottom: -8px; }
+/* the bottom row of the shop: icon, name and price only */
+#shop .three .offer { min-height: calc(var(--u) * 21); padding: calc(var(--u) * 2.6) calc(var(--u) * 1) calc(var(--u) * 1.4); gap: calc(var(--u) * .6); } #shop .three .offer .art { height: calc(var(--u) * 9.4); } #shop .three .offer .art > svg { width: calc(var(--u) * 9.4); height: calc(var(--u) * 9.4); }
+#shop .three .offer p b { font-size: calc(var(--u) * 3.8); }
