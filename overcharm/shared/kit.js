@@ -129,7 +129,7 @@ window.Kit = function (def) {
       else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); payNote = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
       else if (e.t === 'over') { Sfx.cue('over'); await wait(500); }
     }
-    records.best = Math.max(records.best, g.stats.best); store.set('records', records);
+    records.best = Math.max(records.best, g.stats.best); if (def.track) def.track(ev, records); store.set('records', records);
     store.set('run', g.phase === 'over' ? null : g.save()); fast = 1; busy = false;
     if (ev.some((e) => e.t === 'score')) { def.scoring(false); drawAll(); } else drawHints();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (g.phase === 'over') over();
@@ -239,6 +239,13 @@ window.Kit = function (def) {
     sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.values(RULES).map((d) => item('', d)).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
   }
 
+  // your records, then the goals: def.goals lists [name, text, how far you are, how far to go]
+  function goals() {
+    const list = (def.goals ? def.goals(records) : []).map(([name, text, n, of]) => ({ name, text, n: Math.min(n, of), of, done: n >= of })), box = (v, t) => `<div><b>${v}</b>${t}</div>`;
+    const item = (a) => `<div class="goalrow${a.done ? ' done' : ''}"><i>${a.done ? '✓' : ''}</i><p><b>${a.name}</b>${a.text}</p><span>${a.done ? 'Done' : a.of > 1 ? `${short(a.n)}/${short(a.of)}` : ''}</span></div>`;
+    sheet(`<h2>Achievements</h2><div class="stats">${box(records.round, 'best round')}${box(short(records.best), `best ${hand}`)}${box(records.wins, 'wins')}${box(short(records.hands), `${hand}s`)}</div>${list.length ? `<p>${list.filter((a) => a.done).length} of ${list.length} done</p>` : ''}${list.map(item).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
+  }
+
   // ---- title and results ----
   function cover(html, dark) { const c = $('cover'); c.innerHTML = html; c.className = 'in' + (dark ? ' dark' : ''); c.insertAdjacentHTML('beforeend', `<button class="btn gear" id="opts" aria-label="Settings">${Art.ICON.gear}</button>`); c.lastChild.onclick = settings; [...c.children].forEach((e, i) => { e.style.animationDelay = i * 0.07 + 's'; }); return c; }
   function start(saved) {
@@ -249,9 +256,9 @@ window.Kit = function (def) {
   function title() {
     const saved = store.get('run'), ok = saved && saved.round && saved.phase !== 'over'; $('app').classList.add('off');
     const ch = def.floaters.map(([id, x, y], i) => `<span class="ch" style="left:calc(var(--u)*${x});top:calc(var(--u)*${y});animation-delay:${-i * 0.8}s">${charmArt(id)}</span>`).join('');
-    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${records.round ? `Best round ${records.round}, best ${hand} ${short(records.best)}` : def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button><button class="btn alt" id="new">New run</button>` : '<button class="btn cash" id="new">Play</button>'}<button class="btn alt" id="all">Charms</button>`);
+    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button><button class="btn alt" id="new">New run</button>` : '<button class="btn cash" id="new">Play</button>'}<button class="btn alt" id="all">Charms</button><button class="btn alt" id="goals">Achievements</button>`);
     if (ok) c.querySelector('#cont').onclick = () => { Sfx.cue('buy'); start(saved); };
-    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#all').onclick = () => { Sfx.cue('click'); all(); };
+    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#all').onclick = () => { Sfx.cue('click'); all(); }; c.querySelector('#goals').onclick = () => { Sfx.cue('click'); goals(); };
   }
   const stats = () => `<div class="stats"><div><b>${g.round}</b>round</div><div><b>${short(g.stats.best)}</b>best ${hand}</div><div><b>${g.stats.a}</b>${def.stats[0]}</div><div><b>${g.stats.b}</b>${def.stats[1]}</div></div>`;
   function won() {

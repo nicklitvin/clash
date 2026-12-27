@@ -45,11 +45,22 @@
   const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
   const BOX = '<svg viewBox="0 0 64 64"><rect x="9" y="26" width="46" height="32" rx="5" fill="#9a5cff" stroke="#231433" stroke-width="4"/><rect x="5" y="15" width="54" height="14" rx="5" fill="#b98aff" stroke="#231433" stroke-width="4"/><path d="M32 15v43" stroke="#ffc93c" stroke-width="8"/><path d="M32 14C24 0 12 6 20 14ZM32 14C40 0 52 6 44 14Z" fill="#ffc93c" stroke="#231433" stroke-width="4" stroke-linejoin="round"/></svg>';
   const NOTES = [
-    { v: '1.2.0', date: 'Dec 27, 2026', notes: ['The dice that make your hand now have red dots.', 'You can remove ads with a one-time purchase, in Settings or in the shop.', '1s always give their point. The Blank Ones house rule is now Lone Ones: 1s never match.', 'The list of hands only shows the ones five dice can make.'] },
+    { v: '1.2.0', date: 'Dec 27, 2026', notes: ['The dice that make your hand now have red dots.', 'New on the home screen: Achievements, with your best round and best throw.', 'You can remove ads with a one-time purchase, in Settings or in the shop.', '1s always give their point. The Blank Ones house rule is now Lone Ones: 1s never match.', 'The list of hands only shows the ones five dice can make.'] },
     { v: '1.1.0', date: 'Dec 27, 2026', notes: ['Hands can level up in the shop. Tap the hand under your dice to see what each one is worth.', 'New in the shop: the Mystery Box, with a random buff inside.', 'Poker hands: two pair and full house count now.', 'Rerolls are shared by the whole round, and one covers any number of dice.', 'The home screen has a list of every charm.', 'How to play is now in pictures.'] },
     { v: '1.0.0', date: 'Dec 27, 2026', notes: ['The first version: five dice, 25 charms and 12 rounds.'] },
   ];
+  // achievements: name, text, how far you are, how far to go. Hands that need the Magnet are left out, as in the list of hands
+  const goals = (r) => { const made = r.made || {}, hand = (id, name) => [name, `Score ${/kind/.test(R.HANDS[id].name) ? '' : 'a '}${R.HANDS[id].name.toLowerCase()}`, made[id] ? 1 : 0, 1]; return [
+    ['Warming Up', 'Clear round 3', r.round, 3], ['Halfway There', 'Clear round 6', r.round, 6], ['Champion', 'Win a run', r.wins, 1], ['Overtime', 'Clear round 15', r.round, 15],
+    ['Big Throw', 'Score 1,000 in one throw', r.best, 1000], ['Huge Throw', 'Score 10,000 in one throw', r.best, 10000], ['Sky High', 'Score 100,000 in one throw', r.best, 100000],
+    ['Clattered!', 'Beat a round’s target with one throw', r.alone || 0, 1],
+    hand('full', 'Full House'), hand('row5', 'All in a Row'), hand('four', 'Four Square'), hand('five', 'High Five'),
+    ['Regular', 'Score 100 throws', r.hands, 100], ['Old Hand', 'Score 1,000 throws', r.hands, 1000]]; };
+  function track(ev, r) {
+    for (const e of ev) { const id = e.t === 'mult' && e.label && Object.keys(R.HANDS).find((k) => R.HANDS[k].name === e.label); if (id) r.made = Object.assign({}, r.made, { [id]: true }); if (e.t === 'score' && e.alone) r.alone = 1; }
+  }
   K = Kit({
+    goals, track,
     app: window.App, notes: NOTES, hands, noChips: '<span class="ask">See all hands</span>',
     offer: (o, g) => (o.kind === 'hand' ? { name: R.HANDS[o.id].name, text: `<em>+${g.multOf(o.id) - (o.sold ? R.HANDS[o.id].up : 0)}</em> to <em>+${g.multOf(o.id) + (o.sold ? 0 : R.HANDS[o.id].up)}</em> mult`, art: row(R.HANDS[o.id].eg) } : o.kind === 'box' ? { name: 'Mystery Box', text: 'A random buff', art: BOX } : null),
     gift(f, g) {
