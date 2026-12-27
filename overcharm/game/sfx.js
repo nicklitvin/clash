@@ -96,26 +96,65 @@
     snip: (r) => { r.air(0.05, 5200, 3000, 0.4, 0, { rise: 0.05, send: 0.05 }); r.air(0.05, 5600, 3000, 0.4, 0.1, { rise: 0.05, send: 0.05 }); },
     over: (r) => { r.air(1, 1800, 90, 0.5, 0, { type: 'lowpass', rise: 0.03, q: 0.5 }); [7, 5, 3, 0].forEach((n, i) => r.pluck(note(n) * 0.5, 0.2, 1, i * 0.18, 0.5)); },
   };
+  // ---- the theme: 16 slow bars in the same key as the sounds, so they never clash. Built once into a buffer that loops ----
+  const BEAT = 0.75, BARS = 16, LOOP = BEAT * 4 * BARS, TAIL = 4, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // each bar: bass note, chord, then the tune as [beat, note]
+  const C = [36, [60, 64, 67, 74]], A = [33, [60, 64, 67, 69]], F = [41, [60, 64, 65, 69]], G = [43, [59, 62, 67, 69]], E = [40, [59, 62, 64, 67]], D = [38, [60, 62, 65, 69]];
+  const SONG = [
+    [C, [0, 76], [1.5, 79], [2, 74]], [A, [0, 72], [2, 69]], [F, [0, 69], [1.5, 72], [2, 76]], [G, [0, 74]],
+    [C, [0, 76], [1.5, 79], [2, 74]], [A, [0, 72], [2, 76]], [F, [0, 81], [1.5, 79], [2, 76]], [G, [0, 74], [2, 67]],
+    [F, [0, 81], [2, 76]], [G, [0, 79], [1.5, 74]], [E, [0, 76], [2, 74]], [A, [0, 72]],
+    [D, [0, 74], [1.5, 77], [2, 81]], [F, [0, 79], [2, 76]], [G, [0, 74], [1.5, 72], [2, 74]], [G],
+  ];
+  function theme(done) {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return;
+    const sr = 24000, n = LOOP * sr, oc = new O(2, n + TAIL * sr, sr), r = rig(oc, oc.destination);
+    SONG.forEach(([[bass, chord], ...tune], i) => {
+      const at = (b) => (i * 4 + b) * BEAT;
+      chord.forEach((m) => r.glide(hz(m), hz(m), 3.1, 0.022, at(0), { type: 'triangle', cut: 900, send: 0.5 }));
+      r.glide(hz(bass + 12), hz(bass + 12), 1.5, 0.11, at(0), { type: 'triangle', cut: 420, send: 0 }); r.glide(hz(bass + 12), hz(bass + 12), 0.8, 0.07, at(2.5), { type: 'triangle', cut: 420, send: 0 });
+      [0, 2, 1, 3].forEach((c, k) => r.pluck(hz(chord[c]), 0.035, 0.5, at(k + 0.5), 0.5));
+      tune.forEach(([b, m]) => r.pluck(hz(m), 0.085, 1.1, at(b), 0.6));
+      [1, 3].forEach((b) => r.air(0.07, 5200, 4200, 0.03, at(b), { rise: 0.2, send: 0.1 }));
+    });
+    // what rings on past the end is laid over the start, so the loop has no seam
+    oc.oncomplete = (e) => {
+      const from = e.renderedBuffer, buf = ac.createBuffer(2, n, sr);
+      for (let c = 0; c < 2; c++) { const a = from.getChannelData(c), b = buf.getChannelData(c); b.set(a.subarray(0, n)); for (let i = 0; i < TAIL * sr; i++) b[i] += a[n + i]; }
+      done(buf);
+    };
+    oc.startRendering();
+  }
+
   // Which vibration goes with each sound: the names in ios/OrbitHop/Haptics.swift. No entry: sound only.
   const FEEL = { click: 'tap', nope: 'nope', land: 'land', pts: 'tap', mult: 'soft', x: 'hit', coin: 'gem', slam: 'launch', one: 'win', bust: 'crash', saved: 'hit', clear: 'win', buy: 'win', snip: 'soft', over: 'rumble' };
   const FORCE = { pts: (k) => 0.4 + Math.min(0.6, k / 20), mult: (k) => 0.5 + Math.min(0.5, k / 16), slam: (k) => 0.6 + 0.4 * k };
   const PULSE = { tap: 8, soft: 12, land: 16, launch: 35, gem: 12, rumble: 40, hit: 45, crash: 90, nope: [15, 50, 15], win: [15, 50, 20, 50, 30] };
 
   // ---- settings, volume and the audio context ----
-  const KEY = 'overcharm-settings', settings = { volume: 0.8, haptics: true };
-  try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* storage may be off */ }
-  let ac = null, master = null, voices = null;
-  const level = () => { if (master) master.gain.value = Math.pow(settings.volume, 1.6); };
+  const KEY = 'overcharm-settings', settings = { volume: 0.8, music: 0.5, haptics: true };
+  try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (old.volume === 0 && old.music == null) old.music = 0; Object.assign(settings, old); }   // whoever had the sound off gets no music either
+  catch (e) { /* storage may be off */ }
+  let ac = null, master = null, voices = null, band = null, tune = null, src = null, wanted = false, making = false;
+  // starts or stops the theme to match the setting. Only games that call Sfx.music() have one
+  function music() {
+    if (!wanted || !ac) return;
+    if (!settings.music) { if (src) { src.stop(); src.disconnect(); src = null; } return; }
+    if (!tune) { if (!making) { making = true; theme((b) => { tune = b; music(); }); } return; }
+    if (!src) { src = ac.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(band); band.gain.setValueAtTime(0, ac.currentTime); src.start(); band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.8); }
+    else band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.05);
+  }
+  const level = () => { if (master) master.gain.value = Math.pow(settings.volume, 1.6); music(); };
   function save() { level(); try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage may be off */ } }
   function unlock() {
     if (!ac) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-      ac = new C(); master = ac.createGain(); master.connect(ac.destination); level(); voices = rig(ac, master);
+      ac = new C(); master = ac.createGain(); master.connect(ac.destination); band = ac.createGain(); band.connect(ac.destination); voices = rig(ac, master); level();
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});   // a phone call can leave it 'interrupted'
   }
   for (const e of ['pointerdown', 'touchend', 'click']) window.addEventListener(e, unlock, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) unlock(); });
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else unlock(); });   // no music once the app is left
 
   function buzz(name, force = 1) {
     if (!settings.haptics) return;
@@ -125,5 +164,5 @@
   }
   const play = (name, k = 1) => { if (voices && settings.volume > 0) SOUNDS[name](voices, k); };
   const cue = (name, k = 1) => { play(name, k); if (FEEL[name]) buzz(FEEL[name], FORCE[name] ? FORCE[name](k) : 1); };
-  window.Sfx = { cue, play, buzz, rig, SOUNDS, settings, save, level };
+  window.Sfx = { cue, play, buzz, rig, SOUNDS, settings, save, level, theme: (done) => { unlock(); theme(done); }, music: () => { wanted = true; music(); } };
 })();

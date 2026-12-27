@@ -49,6 +49,7 @@
     return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
   const BOX = wheel(false);
   const NOTES = [
+    { v: '1.7.0', date: 'Dec 27, 2026', notes: ['A calm theme tune plays in the background.', 'Settings has separate sliders for sound effects and music.'] },
     { v: '1.6.0', date: 'Dec 27, 2026', notes: ['Eight new charms that add points: Gold Brick, Odd Socks, Ladder, Safety Net, Abacus, Treasure Chest, Mountain and Crystal Ball.', 'Later rounds have higher targets to match.'] },
     { v: '1.5.1', date: 'Dec 27, 2026', notes: ['The ad no longer covers the message that your charm slots are full.'] },
     { v: '1.5.0', date: 'Dec 27, 2026', notes: ['Rainbow Ribbon now rewards scoring different hands in a round.', 'Six new charms that keep growing all run long.', 'Four new charms that change how many dice you throw: Juggling Pins, Octopus, Paper Plane and Cactus.', 'You get 3 rerolls a round now, and round targets are retuned to match.', 'Pull a panel down to close it.', 'Seven new house rules: Lost Die, No Sixes, Picky Table, No Repeats, Half Strength, Toll and Nap Time.', 'The Mystery Box is now the Lucky Wheel. Spin it, and what it lands on is yours.'] },
@@ -75,7 +76,7 @@
       return Object.assign({ wheel }, f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : 'Next round only' });
     },
     more: () => `<h3>Hand upgrades</h3><div class="item"><span class="art">${row([6, 6])}</span><p><b>Level up a hand</b>It gives more mult for the rest of the run</p></div><h3>Lucky Wheel</h3><div class="item"><span class="art box1">${BOX}</span><p><b>One of these, all equally likely</b>${Object.values(R.BOX).map((b) => b.name).join('<br>')}</p></div>`,
-    wheel: () => wheel(true), slices: KEYS.length,
+    music: true, wheel: () => wheel(true), slices: KEYS.length,
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
