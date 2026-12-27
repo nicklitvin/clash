@@ -43,6 +43,8 @@ for (const which of ['dice', 'slots']) {
     const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].kind = 'six'; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
     const l = h('lost', []); l.roll(); assert.equal(l.vals.length, 4);
     const z = h('sleep', [1, 2, 4, 6, 6], { charms: [{ id: 'trophy', n: 0, off: true }], target: 1 }); assert.equal(z.finish().filter((q) => q.t === 'x').length, 0); assert(!z.charms[0].off, 'the charm stayed asleep');
+    const w = h('', [6, 6, 1, 2, 4], { charms: [{ id: 'ribbon', n: 0 }], target: 1e9 }), xs = () => w.finish().filter((q) => q.t === 'x').map((q) => q.v);
+    assert.deepEqual(xs(), []); w.vals = [5, 5, 1, 2, 6]; assert.deepEqual(xs(), [2], 'one hand so far'); w.vals = [4, 4, 4, 1, 6]; assert.deepEqual(xs(), [2], 'a repeated hand adds nothing'); w.vals = [1, 2, 3, 6, 6]; assert.deepEqual(xs(), [3]);
     const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then

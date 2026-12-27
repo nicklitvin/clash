@@ -38,7 +38,7 @@
     cat: { name: 'Lucky Cat', rar: 1, text: '+4 mult for each reroll you have left', add: (a, e) => a.mult(4 * e.left) },
     teapot: { name: 'Teapot', rar: 1, text: '+2 rerolls every round', rolls: 2 },
     snowball: { name: 'Snowball', rar: 1, text: 'Grows by +2 mult each time 3 or more dice match', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.same >= 3) a.grow(2); a.mult(e.n()); } },
-    ribbon: { name: 'Rainbow Ribbon', rar: 1, text: 'No two dice the same: ×3.5', times: (a, e) => e.same < 2 && a.x(3.5) },
+    ribbon: { name: 'Rainbow Ribbon', rar: 1, text: '×1 more for each different hand you already scored this round', now: (n, run) => `×${1 + run.variety}`, times: (a, e) => e.run.variety && a.x(1 + e.run.variety) },
     candle: { name: 'Candle', rar: 1, text: 'All your dice add up to exactly 17: ×4', times: (a, e) => e.total === 17 && a.x(4) },
     centipede: { name: 'Centipede', rar: 1, text: 'A run of 4 or more: ×2.5', times: (a, e) => e.row >= 4 && a.x(2.5) },
     mirror: { name: 'Hand Mirror', rar: 1, text: 'Your 2 highest scoring dice score twice', passive: true, twice: true },
@@ -130,6 +130,7 @@
     level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
     multOf(id) { const m = HANDS[id].mult + HANDS[id].up * (this.level(id) - 1); return this.rule === 'flat' && this.phase === 'play' ? Math.ceil(m / 2) : m; }
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
+    get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
     pickHand() { const pool = Object.keys(HANDS).filter((k) => !HANDS[k].rare || this.count > 5); return pool[Math.floor(this.rnd() * pool.length)]; }
     smallOffers() { return super.smallOffers().slice(0, 1).concat({ kind: 'hand', id: this.pickHand(), price: HAND_PRICE }, { kind: 'box', id: 'box', price: BOX_PRICE }); }
