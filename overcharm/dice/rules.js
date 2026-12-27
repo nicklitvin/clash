@@ -4,24 +4,24 @@
 (function (root) {
   'use strict';
   const { Run, COMMON, r1 } = typeof require !== 'undefined' ? require('../shared/run.js') : root.RunKit;
-  const REROLLS = 5;
+  const REROLLS = 5, HAND_PRICE = 3, BOX_PRICE = 4;
   // every hand: its mult and dice that show it. rare: needs more than five dice, so only the Magnet makes it possible
   const HANDS = {
-    pair: { name: 'Pair', mult: 3, eg: [6, 6] },
-    row3: { name: 'Run of 3', mult: 5, eg: [2, 3, 4] },
-    pairs: { name: 'Two pair', mult: 7, eg: [5, 5, 3, 3] },
-    three: { name: 'Three of a kind', mult: 9, eg: [4, 4, 4] },
-    row4: { name: 'Run of 4', mult: 12, eg: [2, 3, 4, 5] },
-    full: { name: 'Full house', mult: 16, eg: [6, 6, 6, 2, 2] },
-    four: { name: 'Four of a kind', mult: 20, eg: [5, 5, 5, 5] },
-    row5: { name: 'Run of 5', mult: 24, eg: [2, 3, 4, 5, 6] },
-    five: { name: 'Five of a kind', mult: 40, eg: [6, 6, 6, 6, 6] },
-    pairs3: { name: 'Three pair', mult: 14, eg: [6, 6, 4, 4, 1, 1], rare: true },
-    trips: { name: 'Two triples', mult: 28, eg: [5, 5, 5, 2, 2, 2], rare: true },
-    row6: { name: 'Run of 6', mult: 34, eg: [1, 2, 3, 4, 5, 6], rare: true },
-    six: { name: 'Six of a kind', mult: 60, eg: [6, 6, 6, 6, 6, 6], rare: true },
+    pair: { name: 'Pair', mult: 3, up: 6, eg: [6, 6] },
+    row3: { name: 'Run of 3', mult: 5, up: 7, eg: [2, 3, 4] },
+    pairs: { name: 'Two pair', mult: 7, up: 8, eg: [5, 5, 3, 3] },
+    three: { name: 'Three of a kind', mult: 9, up: 9, eg: [4, 4, 4] },
+    row4: { name: 'Run of 4', mult: 12, up: 10, eg: [2, 3, 4, 5] },
+    full: { name: 'Full house', mult: 16, up: 12, eg: [6, 6, 6, 2, 2] },
+    four: { name: 'Four of a kind', mult: 20, up: 14, eg: [5, 5, 5, 5] },
+    row5: { name: 'Run of 5', mult: 24, up: 16, eg: [2, 3, 4, 5, 6] },
+    five: { name: 'Five of a kind', mult: 40, up: 25, eg: [6, 6, 6, 6, 6] },
+    pairs3: { name: 'Three pair', mult: 14, up: 12, eg: [6, 6, 4, 4, 1, 1], rare: true },
+    trips: { name: 'Two triples', mult: 28, up: 18, eg: [5, 5, 5, 2, 2, 2], rare: true },
+    row6: { name: 'Run of 6', mult: 34, up: 20, eg: [1, 2, 3, 4, 5, 6], rare: true },
+    six: { name: 'Six of a kind', mult: 60, up: 35, eg: [6, 6, 6, 6, 6, 6], rare: true },
   };
-  const TARGETS = [250, 450, 750, 1200, 1800, 2700, 4000, 5500, 7500, 10000, 14000, 19000];
+  const TARGETS = [250, 450, 750, 1200, 1750, 2600, 3700, 5000, 6700, 8800, 12000, 16000];
 
   // die: runs for each die as it scores. passive: changes what counts, so the preview shows it too.
   // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total }
@@ -56,6 +56,15 @@
     six: { name: 'Loaded Die', text: 'Rolls a 6 half of the time', price: 5, faces: [1, 2, 3, 4, 5, 6, 6, 6, 6, 6] },
     echo: { name: 'Copycat', text: 'Half of the time, copies the die before it', price: 5, echo: true },
   };
+  // the mystery box: one of these at random, all equally likely
+  const BOX = {
+    hand: { name: 'Two free levels for a random hand' },
+    die: { name: 'A random upgrade on a random die' },
+    coins: { name: '9 coins', n: 9 },
+    rolls: { name: '+3 rerolls next round' },
+    hands: { name: '+1 throw next round' },
+    target: { name: 'Next target is 25% lower' },
+  };
   const RULES = {
     three: { name: 'Short Shift', text: 'One throw fewer this round' },
     stiff: { name: 'Stiff Wrist', text: 'Two rerolls fewer this round' },
@@ -66,11 +75,30 @@
 
   class Clatter extends Run {
     get D() { return api; }
-    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); }
+    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; }
     get count() { return 5 + this.sum('dice'); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
     newHand() { this.vals = []; this.sel = []; }
-    startRound() { super.startRound(); this.rolls = this.rollsMax = REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 2 : 0); }
+    startRound() {
+      const b = this.next || {}; this.next = null; super.startRound();
+      this.rolls = this.rollsMax = REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 2 : 0) + (b.rolls ? 3 : 0);
+      if (b.hands) this.handsMax = ++this.hands;
+      if (b.target) this.target = Math.round(this.target * 0.75 / 10) * 10;
+    }
+    // hands level up in the shop; each level adds the same mult again
+    level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
+    multOf(id) { return HANDS[id].mult + HANDS[id].up * (this.level(id) - 1); }
+    levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
+    pickHand() { const pool = Object.keys(HANDS).filter((k) => !HANDS[k].rare || this.count > 5); return pool[Math.floor(this.rnd() * pool.length)]; }
+    smallOffers() { return super.smallOffers().slice(0, 1).concat({ kind: 'hand', id: this.pickHand(), price: HAND_PRICE }, { kind: 'box', id: 'box', price: BOX_PRICE }); }
+    gain(o) {   // sets gift, which the screen shows and clears
+      if (o.kind === 'hand') { this.levelUp(o.id); this.gift = { hand: o.id }; return; }
+      const k = Object.keys(BOX), what = k[Math.floor(this.rnd() * k.length)], g = this.gift = { box: what };
+      if (what === 'hand') { g.hand = this.pickHand(); this.levelUp(g.hand, 2); }
+      else if (what === 'die') { const t = Object.keys(TWEAKS); let from; do { g.tweak = t[Math.floor(this.rnd() * t.length)]; from = this.choices(g.tweak); } while (!from.length); g.die = from[Math.floor(this.rnd() * from.length)]; this.apply(g.tweak, g.die); }
+      else if (what === 'coins') this.coins += BOX.coins.n;
+      else this.next = Object.assign({}, this.next, { [what]: true });
+    }
     get ready() { return this.vals.length > 0; }
     face(i) {
       const k = this.die(i).kind, t = k && TWEAKS[k];
@@ -99,7 +127,7 @@
     }
     // the best hand on the table: { id, name, mult, on: its dice }
     hand() {
-      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], add = (id, on) => all.push({ id, name: HANDS[id].name, mult: HANDS[id].mult, on });
+      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], add = (id, on) => all.push({ id, name: HANDS[id].name, mult: this.multOf(id), on });
       const [a, b, c] = top;
       if (a) { add(['pair', 'three', 'four', 'five', 'six', 'six'][Math.min(a.length, 7) - 2], a); if (b) { add('pairs', a.slice(0, 2).concat(b.slice(0, 2))); if (a.length >= 3) add('full', a.slice(0, 3).concat(b.slice(0, 2))); if (b.length >= 3) add('trips', a.slice(0, 3).concat(b.slice(0, 3))); if (c) add('pairs3', a.slice(0, 2).concat(b.slice(0, 2), c.slice(0, 2))); } }
       if (row.length) add('row' + row.length, row);
@@ -123,6 +151,6 @@
     choices(id) { const t = TWEAKS[id]; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
     apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
   }
-  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw', HANDS, REROLLS };
+  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(this);

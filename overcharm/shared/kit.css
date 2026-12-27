@@ -26,3 +26,19 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 .item { display: flex; align-items: center; gap: calc(var(--u) * 3.5); min-height: calc(var(--u) * 14); } .item > .charm { width: calc(var(--u) * 14); flex: none; } .item > .art { width: calc(var(--u) * 14); flex: none; display: grid; place-items: center; }
 .panel .item p { line-height: 1.2; font-size: calc(var(--u) * 3.9); } .panel .item p b { display: block; color: #fff; font: 400 calc(var(--u) * 4.9)/1.15 "Lilita One", sans-serif; }
 .panel .stick { box-shadow: 0 calc(var(--u) * 1.2) 0 rgba(20, 8, 32, .5), 0 0 0 calc(var(--bot) + var(--u) * 10) #35204d; clip-path: inset(calc(var(--u) * -2.5) -100vw -100vh); }
+#shop .swap .price { width: auto; }
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 3); }
+.ver { text-align: center; opacity: .6; font-size: calc(var(--u) * 3.5); }
+.patch { display: grid; gap: calc(var(--u) * 1.5); } .patch h3 { display: flex; justify-content: space-between; align-items: baseline; color: var(--gold); } .patch small { font: 800 calc(var(--u) * 3.6)/1 Nunito, sans-serif; color: #d9c7f0; } .patch ul { margin: 0; padding-left: calc(var(--u) * 5); line-height: 1.35; }
+.ad { height: 50px; margin: 0 auto; width: 320px; display: grid; place-items: center; border-radius: 6px; background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .6); }
+#big.gift { background: rgba(28, 10, 42, .8); } #big.gift b { font-size: calc(var(--u) * 15); } #big.gift span { font-size: calc(var(--u) * 6); margin-top: calc(var(--u) * 4); max-width: calc(var(--u) * 86); }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 2.4); }
+.three .offer { position: relative; flex-direction: column; justify-content: flex-start; text-align: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 3) calc(var(--u) * 1.4) calc(var(--u) * 2); min-height: calc(var(--u) * 30); }
+.three .offer .art { width: 100%; height: calc(var(--u) * 11); } .three .offer .art > svg { width: auto; height: 100%; }
+.three .offer p { font-size: calc(var(--u) * 3.1); } .three .offer p b { font-size: calc(var(--u) * 4.1); } .three em { font: 400 calc(var(--u) * 4)/1 "Lilita One", sans-serif; color: #d2261a; }
+.three .price { position: absolute; right: calc(var(--u) * 1.2); top: calc(var(--u) * -1.8); background: var(--ink); color: #fff; border-radius: 99px; padding: 2px 8px; font-size: calc(var(--u) * 4.4); } .three .price span { width: calc(var(--u) * 4.2); } .three .poor .price { color: #ff9c8f; }
+@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 52/100) {   /* short phones: tighter, so the shop with an ad never covers your charms */
+  #shop:has(.ad) { gap: calc(var(--u) * 1.8); padding-top: calc(var(--u) * 2.5); padding-bottom: calc(var(--bot) + var(--u) * 2.2); }
+  #shop:has(.ad) > .offer { padding-block: calc(var(--u) * .8); min-height: calc(var(--u) * 15); } #shop:has(.ad) > .offer p { font-size: calc(var(--u) * 3.4); line-height: 1.12; } #shop:has(.ad) > .offer .art { height: calc(var(--u) * 11); }
+  #shop:has(.ad) .three .offer { min-height: calc(var(--u) * 28); padding-top: calc(var(--u) * 2); }
+}

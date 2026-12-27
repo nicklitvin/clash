@@ -1,4 +1,5 @@
 import SwiftUI
+import GoogleMobileAds
 
 /// Clatter for iOS: a native shell around the web game.
 /// The game itself (overcharm/dice and the files it shares) is copied into the app bundle at build time
@@ -7,6 +8,8 @@ import SwiftUI
 struct ClatterApp: App {
     init() {
         _ = Haptics.shared   // starts the haptic engine early
+        // Ads only show in one small slot in the shop (see AdSlot in GameView.swift).
+        MobileAds.shared.start(completionHandler: nil)
     }
 
     var body: some Scene {

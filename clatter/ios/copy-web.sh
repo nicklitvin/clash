@@ -11,4 +11,8 @@ for d in dice shared game; do mkdir -p "$DEST/$d"; cp "$SRC/$d"/*.js "$SRC/$d"/*
 cp "$HERE"/fonts/*.woff2 "$HERE/fonts/fonts.css" "$DEST/fonts/"
 sed -e '/rel="preconnect"/d' -e 's#https://fonts.googleapis.com[^"]*#../fonts/fonts.css#' "$SRC/dice/index.html" > "$DEST/dice/index.html"
 if grep -q 'https://' "$DEST/dice/index.html"; then echo "error: the page still loads something from the web"; exit 1; fi
+# The newest patch note must be for the version being built.
+want=$(sed -n 's/.*MARKETING_VERSION: "\([^"]*\)".*/\1/p' "$HERE/ios/project.yml")
+have=$(sed -n "s/.*{ v: '\([^']*\)'.*/\1/p" "$SRC/dice/ui.js" | head -n 1)
+[ "$want" = "$have" ] || { echo "error: project.yml says $want but the newest patch note is $have"; exit 1; }
 echo "Copied Clatter into $DEST"

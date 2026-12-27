@@ -34,3 +34,7 @@ html, body { background: #14305e; }
 .hands .mini { justify-content: flex-start; gap: calc(var(--u) * 1); } .hands .dieb { --d: calc(var(--u) * 6); } .hands small { display: block; font-size: calc(var(--u) * 3); opacity: .75; } .hands b { font: 400 calc(var(--u) * 6)/1 "Lilita One", sans-serif; color: #ff9c8f; }
 .step p { text-wrap: balance; } .step h3 + .mini:has(.sel) { margin-top: calc(var(--u) * 3); }
 .hands > div { grid-template-columns: calc(var(--u) * 37) 1fr auto; } .hands .dieb { --d: calc(var(--u) * 5.3); }
+.chips { cursor: pointer; } .chips .ask { font-size: calc(var(--u) * 3.7); opacity: .85; }
+.hands .lv { color: var(--gold); opacity: 1; }
+.three .mini { gap: calc(var(--u) * .7); } .three .mini .dieb { --d: calc(var(--u) * 5); } .item .mini { gap: calc(var(--u) * 1); } .item .mini .dieb { --d: calc(var(--u) * 6.5); } .item .mini .dieb .die { --d: inherit; }
+.box1 svg { width: calc(var(--u) * 12); }

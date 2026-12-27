@@ -99,14 +99,17 @@
         const x = this.rnd(), rar = x < 0.56 ? 0 : x < 0.88 ? 1 : 2, pool = Object.keys(C).filter((k) => C[k].rar === rar && !own.has(k) && !out.some((o) => o.id === k));
         if (pool.length) out.push({ kind: 'charm', id: pool[Math.floor(this.rnd() * pool.length)] });
       }
-      for (const id of shuffle(Object.keys(this.D.TWEAKS), this.rnd).slice(0, 2)) out.push({ kind: 'tweak', id });
-      for (const o of out) o.price = o.kind === 'charm' ? PRICE[C[o.id].rar] : this.D.TWEAKS[o.id].price;
+      out.push(...this.smallOffers());
+      for (const o of out) if (!o.price) o.price = o.kind === 'charm' ? PRICE[C[o.id].rar] : this.D.TWEAKS[o.id].price;
       return out;
     }
+    // what sits below the charms. A game can add its own kinds, which gain() then handles
+    smallOffers() { return shuffle(Object.keys(this.D.TWEAKS), this.rnd).slice(0, 2).map((id) => ({ kind: 'tweak', id })); }
     canBuy(o) { return o && !o.sold && this.coins >= o.price && (o.kind !== 'charm' || this.charms.length < MAX_CHARMS); }
     buy(i) {
       const o = this.offers[i]; if (!this.canBuy(o) || this.pick) return false;
       if (o.kind === 'charm') this.charms.push({ id: o.id, n: this.D.CHARMS[o.id].n || 0 });
+      else if (o.kind !== 'tweak') this.gain(o);
       else { const from = this.choices(o.id); if (from) { if (!from.length) return false; this.pick = { id: o.id, from }; } else this.apply(o.id); }
       this.coins -= o.price; o.sold = true; return true;
     }

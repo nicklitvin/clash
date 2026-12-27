@@ -38,7 +38,22 @@
   }
   const row = (vals, sel = [], cls = '') => `<div class="mini ${cls}">${vals.map((v, i) => `<span class="dieb${sel.includes(i) ? ' sel' : ''}">${die(v)}</span>`).join('')}</div>`;
   const step = (n, title, html) => `<div class="step"><h3><i>${n}</i>${title}</h3>${html}</div>`;
+  const HAND_IDS = Object.keys(R.HANDS).sort((x, y) => R.HANDS[x].mult - R.HANDS[y].mult);
+  const lvl = (id) => (K.g && K.g.level(id) > 1 ? `<small class="lv">Level ${K.g.level(id)}</small>` : '');
+  const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${h.rare ? '<small>Needs the Magnet</small>' : ''}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
+  const BOX = '<svg viewBox="0 0 64 64"><rect x="9" y="26" width="46" height="32" rx="5" fill="#9a5cff" stroke="#231433" stroke-width="4"/><rect x="5" y="15" width="54" height="14" rx="5" fill="#b98aff" stroke="#231433" stroke-width="4"/><path d="M32 15v43" stroke="#ffc93c" stroke-width="8"/><path d="M32 14C24 0 12 6 20 14ZM32 14C40 0 52 6 44 14Z" fill="#ffc93c" stroke="#231433" stroke-width="4" stroke-linejoin="round"/></svg>';
+  const NOTES = [
+    { v: '1.1.0', date: 'Dec 27, 2026', notes: ['Hands can level up in the shop. Tap the hand under your dice to see what each one is worth.', 'New in the shop: the Mystery Box, with a random buff inside.', 'Poker hands: two pair and full house count now.', 'Rerolls are shared by the whole round, and one covers any number of dice.', 'The home screen has a list of every charm.', 'How to play is now in pictures.'] },
+    { v: '1.0.0', date: 'Dec 27, 2026', notes: ['The first version: five dice, 25 charms and 12 rounds.'] },
+  ];
   K = Kit({
+    app: window.App, notes: NOTES, hands, noChips: '<span class="ask">See all hands</span>',
+    offer: (o, g) => (o.kind === 'hand' ? { name: R.HANDS[o.id].name, text: `<em>+${g.multOf(o.id) - (o.sold ? R.HANDS[o.id].up : 0)}</em> to <em>+${g.multOf(o.id) + (o.sold ? 0 : R.HANDS[o.id].up)}</em> mult`, art: row(R.HANDS[o.id].eg) } : o.kind === 'box' ? { name: 'Mystery Box', text: 'A random buff', art: BOX } : null),
+    gift(f, g) {
+      const h = f.hand && R.HANDS[f.hand].name; if (!f.box) return { sub: `${h}<small>Now +${g.multOf(f.hand)} mult</small>` };
+      return f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : 'Next round only' };
+    },
+    more: () => `<h3>Hand upgrades</h3><div class="item"><span class="art">${row([6, 6])}</span><p><b>Level up a hand</b>It gives more mult for the rest of the run</p></div><h3>Mystery Box</h3><div class="item"><span class="art box1">${BOX}</span><p><b>One of these, all equally likely</b>${Object.values(R.BOX).map((b) => b.name).join('<br>')}</p></div>`,
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
@@ -55,6 +70,6 @@
       step(3, 'Score', `<div class="sum"><div class="box pts"><b>27</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${27 * (1 + R.HANDS.four.mult)}</b></div>`) +
       step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
       step(5, 'Buy charms to score more', `<div class="mini charmrow">${['boat', 'cherries', 'cat', 'bullseye', 'crown'].map((id) => `<span class="charm r${R.CHARMS[id].rar}">${Art.charm(id)}</span>`).join('')}</div>`) +
-      `<h2>Hands</h2><p>Your best hand counts.</p><div class="hands">${Object.values(R.HANDS).sort((x, y) => x.mult - y.mult).map((h) => `<div>${row(h.eg)}<span>${h.name}${h.rare ? '<small>Needs the Magnet</small>' : ''}</span><b>+${h.mult}</b></div>`).join('')}</div>`,
+      `<h2>Hands</h2><p>Your best hand counts. Level hands up in the shop.</p>${hands()}`,
   });
 })();

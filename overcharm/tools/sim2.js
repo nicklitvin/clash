@@ -1,7 +1,7 @@
 // Balance check for the dice and slot grid games: node tools/sim2.js dice|slots [runs]
 // A casual player and a careful one play full runs; prints how far each gets.
 const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, D = require(`../${which}/rules.js`), K = require('../shared/run.js');
-const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'sel', 'grid']) if (g[k]) o[k] = g[k].slice(); o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
+const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'sel', 'grid']) if (g[k]) o[k] = g[k].slice(); o.levels = { ...g.levels }; o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
 const now = (g) => { const h = copy(g), s = h.score; h.hands = Math.max(2, h.hands); h.handsMax = g.hands === g.handsMax ? h.hands : 9; h.finish(); return h.score - s; };
 const play = {
   dice: {
@@ -30,7 +30,7 @@ if (which === 'slots') Object.assign(WORTH, { pcherry: 7, cat: 3 });
 const W = (id) => WORTH[id] || 4.5;
 function shop(g, smart) {
   for (let k = 0; k < 7; k++) {
-    const o = g.offers.map((x, i) => [x, i]).filter(([x]) => g.canBuy(x)).map(([x, i]) => [x.kind === 'charm' ? (smart ? W(x.id) : 2 + Math.random() * 3) : ({ prism: 6, star: 6, charged: 4, bee: 4, clover: 4, wild: 4, six: 4, high: 4, plant: smart ? 5 : 2, ripen: smart ? 5 : 2, pluck: smart ? 4 : 2 }[x.id] || 2), i]).sort((a, b) => b[0] - a[0]);
+    const o = g.offers.map((x, i) => [x, i]).filter(([x]) => g.canBuy(x)).map(([x, i]) => [x.kind === 'charm' ? (smart ? W(x.id) : 2 + Math.random() * 3) : x.kind === 'hand' ? (smart ? ({ three: 5, pairs: 5, full: 5, four: 5, pair: 4.6, row4: 4 }[x.id] || 3) - (g.charms.length < 4 ? 0.6 : 0) + 0.5 * (g.level(x.id) - 1) : 2 + Math.random() * 2) : x.kind === 'box' ? (smart ? 4.2 : 2 + Math.random() * 2) : ({ prism: 6, star: 6, charged: 4, bee: 4, clover: 4, wild: 4, six: 4, high: 4, plant: smart ? 5 : 2, ripen: smart ? 5 : 2, pluck: smart ? 4 : 2 }[x.id] || 2), i]).sort((a, b) => b[0] - a[0]);
     if (o.length && (!smart || o[0][0] >= 4)) { if (g.buy(o[0][1])) { if (g.pick) { const f = g.pick.from; if (!smart) { g.applyPick(f[Math.floor(Math.random() * f.length)]); continue; } if (g.pick.id === 'pluck') { g.applyPick(f[f.length - 1]); continue; } g.applyPick(smart && which === 'dice' ? (f.find((i) => !g.set[i][D.TWEAKS[g.pick.id].mod ? 'mod' : 'kind']) ?? f[0]) : f[0]); } continue; } }
     if (smart && g.charms.length >= 5) { let w = 0; g.charms.forEach((c, i) => { if (W(c.id) < W(g.charms[w].id)) w = i; }); const up = g.offers.find((x) => !x.sold && x.kind === 'charm' && W(x.id) > W(g.charms[w].id) && g.coins + g.sellPrice(w) >= x.price); if (up) { g.sell(w); g.buy(g.offers.indexOf(up)); continue; } }
     if (smart && g.coins >= g.rerollCost + 6) { g.reroll(); continue; } break;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Apple's privacy manifest: what the app collects (nothing) and why it uses UserDefaults. -->
+<!-- Apple's privacy manifest: what the app collects (nothing by itself; Google Mobile Ads ships its own manifest) and why it uses UserDefaults. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>

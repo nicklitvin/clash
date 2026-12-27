@@ -6,7 +6,7 @@ for (const which of ['dice', 'slots']) {
     let g = new D.Game(null, run);
     for (let step = 0; step < 60 && g.phase !== 'over'; step++) {
       if (g.phase !== 'play') {
-        g.coins += 12; const o = pick(g.offers), i = g.offers.indexOf(o), c0 = g.coins; if (g.buy(i)) { assert.equal(g.coins, c0 - o.price); if (g.pick) { used.add(g.pick.id); assert(g.applyPick(pick(g.pick.from))); } else if (o.kind === 'tweak') used.add(o.id); }
+        g.coins += 12; const o = pick(g.offers), i = g.offers.indexOf(o), c0 = g.coins; if (g.buy(i)) { assert.equal(g.coins, c0 - o.price + (g.gift && g.gift.box === 'coins' ? D.BOX.coins.n : 0)); if (g.pick) { used.add(g.pick.id); assert(g.applyPick(pick(g.pick.from))); } else if (o.kind === 'tweak') used.add(o.id); else if (o.kind !== 'charm') { used.add(o.kind + (g.gift.box || '')); assert(g.gift); delete g.gift; } }
         if (Math.random() < 0.5) { g.charms = C.slice().sort(() => Math.random() - 0.5).slice(0, 5).map((id) => ({ id, n: D.CHARMS[id].n || 0 })); g.leaveShop(); } continue;
       }
       rules.add(g.rule);
@@ -20,7 +20,7 @@ for (const which of ['dice', 'slots']) {
     }
   }
   const quiet = C.filter((c) => !fired.has(c));
-  console.log(`${which}: ${n} hands fine. upgrades used ${used.size}/${Object.keys(D.TWEAKS).length}, house rules ${rules.size - 1}/${Object.keys(D.RULES).length}. charms with no event of their own: ${quiet.join(', ')}`);
+  console.log(`${which}: ${n} hands fine. upgrades used ${used.size}/${Object.keys(D.TWEAKS).length + (D.BOX ? 1 + Object.keys(D.BOX).length : 0)}, house rules ${rules.size - 1}/${Object.keys(D.RULES).length}. charms with no event of their own: ${quiet.join(', ')}`);
 }
 { // every hand is named right, and rerolls are shared by the round
   const D = require('../dice/rules.js'), g = new D.Game(null, 1), id = (v, rule = null) => { g.vals = v; g.rule = rule; const h = g.hand(); if (h) assert.equal(new Set(h.on).size, h.on.length); return h && h.id; };
@@ -31,5 +31,8 @@ for (const which of ['dice', 'slots']) {
   const r = new D.Game(null, 5); r.target = 1e9; r.roll(); assert.equal(r.rolls, D.REROLLS); assert.deepEqual(r.roll(), []);
   r.toggle(0); r.toggle(3); r.roll(); assert.equal(r.rolls, D.REROLLS - 1); r.finish(); r.roll(); assert.equal(r.rolls, D.REROLLS - 1);
   while (r.rolls) { r.toggle(1); assert(r.roll().length); } r.finish(); assert.equal(r.roll().length, 1, 'the first roll of a throw is always free'); assert(!r.toggle(0));
-  console.log('dice hands and shared rerolls fine');
+  const u = new D.Game(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(u.hand().mult, D.HANDS.pair.mult + D.HANDS.pair.up);
+  u.phase = 'shop'; u.next = { rolls: true, hands: true, target: true }; u.leaveShop(); assert.equal(u.rolls, D.REROLLS + 3); assert.equal(u.hands, 5); assert.equal(u.target, Math.round(t0 * 0.75 / 10) * 10);
+  u.phase = 'shop'; u.leaveShop(); assert(u.rolls <= D.REROLLS && u.hands <= 4, 'a box buff lasted two rounds');
+  console.log('dice hands, levels, box and shared rerolls fine');
 }
