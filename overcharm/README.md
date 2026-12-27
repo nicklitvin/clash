@@ -8,7 +8,8 @@ target, and spend coins on charms and card upgrades. Clear round 12 to win, then
 - `game/art.js`, `game/sfx.js`, `game/style.css`: pictures, sound and vibration, look.
 - `node tools/sim.js 150`: plays runs with a casual and a careful bot, to check the balance after changing numbers.
 
-No build step: serve this folder and open `index.html`. It is not in any app yet, so pushing it uploads nothing.
+No build step: serve this folder and open `index.html`. Only `dice/` (Clatter) is in an app: see `../clatter`.
+Pushing a change to `dice/`, `shared/` or `game/` uploads a Clatter TestFlight build.
 
 ## Two more versions of the idea
 

@@ -38,7 +38,7 @@ window.Kit = function (def) {
   const FX = (() => {
     const cv = document.createElement('canvas'), cx = cv.getContext('2d'); let ps = [], on = false, last = 0, W = 0, H = 0;
     cv.id = 'fx';
-    const size = () => { const d = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+    const size = () => { const d = Math.min(3, window.NATIVE_SCALE || devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); };
     size(); document.body.append(cv); addEventListener('resize', size);
     function frame(t) {
       const dt = Math.min(0.04, (t - last) / 1000); last = t; cx.clearRect(0, 0, W, H);

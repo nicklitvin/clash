@@ -91,7 +91,7 @@ def app_record():
         msg = ('App record: **not made yet.** Apple does not let tools create it, so do this once by hand:\n'
                '1. Open https://appstoreconnect.apple.com/apps and click **+** > **New App**.\n'
                f'2. Platform iOS, name **{APP_NAME}** (any free name works), language English (U.S.), '
-               f'bundle ID **{APP_NAME} - {BUNDLE_ID}**, SKU `orbithop`, Full Access.\n'
+               f'bundle ID **{APP_NAME} - {BUNDLE_ID}**, SKU `{BUNDLE_ID.split('.')[-1]}`, Full Access.\n'
                '3. Then run the TestFlight workflow (or push a change).')
     print(msg)
     if summary:
