@@ -102,7 +102,9 @@ window.Kit = function (def) {
   // ---- playing events ----
   function pop(at, cls, html, lift = 60) {
     const el = document.createElement('div'); el.className = 'pop ' + cls; el.innerHTML = html; document.body.append(el);
-    const w = el.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, at.x - w / 2)), y = at.y - el.offsetHeight / 2; el.style.left = x + 'px'; el.style.top = y + 'px';
+    const w = el.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, at.x - w / 2)), ad = $('shop').classList.contains('in') && $('ad'); let y = at.y - el.offsetHeight / 2;
+    if (ad) { const r = ad.getBoundingClientRect(), more = el.offsetHeight * 0.15 + 4; if (y - lift - more < r.bottom && y + el.offsetHeight + more > r.top) y = r.bottom + lift + more; }   // the ad lies on top of the page, so stay below it
+    el.style.left = x + 'px'; el.style.top = y + 'px';
     el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translateY(${-lift * 0.5}px) scale(1.25)`, opacity: 1, offset: 0.18 }, { transform: `translateY(${-lift * 0.7}px) scale(1)`, opacity: 1, offset: 0.7 }, { transform: `translateY(${-lift}px) scale(.8)`, opacity: 0 }], { duration: 1150 / Math.min(1.5, fast), easing: 'ease-out' }).onfinish = () => el.remove();
   }
   // the middle of a group of dice or tiles
