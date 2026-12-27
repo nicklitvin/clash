@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Overcharm</title>
+<meta name="claude:search" content="Overcharm is a portrait card game for phones, a simpler roguelike in the spirit of Balatro built on blackjack. Stack cards as close to 21 as you dare, cash in points times mult, and buy lucky charms between rounds to push the multiplier sky high. Bright sticker-style cards and flashy scoring.">
+<meta name="theme-color" content="#0f5a5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+<div id="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="rays"></i></div>
+<main id="app">
+  <header class="top">
+    <div class="pill" id="round"></div>
+    <div class="rule" id="rule" hidden></div>
+    <div class="pill coins"><span id="coinIco"></span><b id="coins">0</b></div>
+  </header>
+  <section class="goal">
+    <div class="nums"><b id="score">0</b><span id="target"></span></div>
+    <div class="bar"><i id="fill"></i></div>
+  </section>
+  <section class="charms" id="charms" aria-label="Your charms"></section>
+  <section class="table" id="table">
+    <div class="pips" id="pips" aria-label="Stacks left"></div>
+    <div class="total" id="total"><b>0</b><span></span></div>
+    <div class="tip" id="tip"></div>
+    <div class="pile" id="stack"></div>
+  </section>
+  <section class="calc" id="calc">
+    <div class="box pts" id="ptsBox"><b id="pts">0</b><span>points</span></div>
+    <em>×</em>
+    <div class="box mult" id="multBox"><b id="mult">1</b><span>mult</span></div>
+  </section>
+  <section class="hand" id="hand"></section>
+  <footer class="acts">
+    <button class="btn gear" id="gear" aria-label="Settings"></button>
+    <button class="btn swap" id="swap"><span id="swapIco"></span><b>Swap</b><i id="swaps">3</i></button>
+    <button class="btn cash" id="cash"><b>Cash in</b></button>
+  </footer>
+</main>
+<section id="shop" aria-label="Shop"></section>
+<div id="big"></div>
+<div id="cover"></div>
+<div id="sheet"></div>
+<script src="game/engine.js"></script>
+<script src="game/art.js"></script>
+<script src="game/sfx.js"></script>
+<script src="game/ui.js"></script>
+</body>
+</html>

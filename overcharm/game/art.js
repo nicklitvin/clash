@@ -1,0 +1,56 @@
+// Every picture in the game, as inline SVG: the four suits and the charms (48x48 stickers with a dark outline).
+(function () {
+  'use strict';
+  const INK = '#231433';
+  const SUIT = {
+    sun: { col: '#f09a00', svg: '<path d="M24 2l5 8 9-4 0 10 9 3-6 7 6 7-9 3 0 10-9-4-5 8-5-8-9 4 0-10-9-3 6-7-6-7 9-3 0-10 9 4z" transform="translate(3 -.6) scale(.875)"/><circle cx="24" cy="22" r="7.5" fill="#fff" fill-opacity=".45"/>' },
+    moon: { col: '#3b6be0', svg: '<path d="M31 4A20 20 0 1 0 44 32 17 17 0 0 1 31 4z"/><circle cx="37" cy="15" r="3"/>' },
+    leaf: { col: '#1f9d57', svg: '<path d="M43 5C18 4 4 15 6 33c.3 3 1 5 2 7L5 45l4 1 4-5c18 4 31-9 30-36z"/><path d="M13 40C18 28 25 20 35 13" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>' },
+    fire: { col: '#e63f2b', svg: '<path d="M25 2c2 9 15 14 15 28a16 16 0 0 1-32 1c0-8 5-11 6-18 4 2 5 5 5 8 4-4 7-10 6-19z"/><path d="M24 26c1 5 6 6 6 12a6 6 0 0 1-12 0c0-5 5-6 6-12z" fill="#fff" fill-opacity=".45"/>' },
+  };
+  const suit = (s) => `<svg viewBox="0 0 48 48" fill="${SUIT[s].col}">${SUIT[s].svg}</svg>`;
+
+  const p = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, c = (x, y, r, f, e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+  const r = (x, y, w, h, q, f, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${e}/>`;
+  const line = (d, e = '') => `<path d="${d}" fill="none" ${e}/>`, dot = (x, y, q = 1.6) => c(x, y, q, INK, 'stroke="none"');
+  const pin = (s) => c(24, 24, 19, '#fff6df') + `<g stroke="none" fill="${SUIT[s].col}" transform="translate(12 12) scale(.5)">${SUIT[s].svg}</g>`;
+  const R = '#ef4a3a', Y = '#ffc93c', B = '#4aa8ff', G = '#3fbf74', W = '#fff6df', P = '#ff8fb3', O = '#ff9340', V = '#a879f0', N = '#a8663a', S = '#c9d3e6';
+  const CHARM = {
+    ladybug: c(24, 12, 7, INK) + c(24, 27, 15, R) + line('M24 12v30') + dot(17, 22, 2.6) + dot(31, 22, 2.6) + dot(17, 32, 2.6) + dot(31, 32, 2.6) + line('M20 6l-3-3M28 6l3-3'),
+    boat: p('M24 5L10 29h28z', '#fff') + line('M24 5v24') + p('M4 27l9 14h22l9-14-20 4z', B),
+    sun: pin('sun'), moon: pin('moon'), leaf: pin('leaf'), fire: pin('fire'),
+    cherries: line('M15 30C16 18 22 10 32 6M33 32C33 20 31 12 32 6') + p('M32 6c6-3 11-1 13 4-5 2-10 1-13-4z', G) + c(14, 33, 9, R) + c(34, 35, 9, R) + p('M9 31q1-4 5-4', 'none', 'stroke="#fff"') + p('M29 33q1-4 5-4', 'none', 'stroke="#fff"'),
+    bell: c(24, 40, 5, O) + p('M24 5c-10 0-12 9-12 16 0 8-3 11-6 15h36c-3-4-6-7-6-15 0-7-2-16-12-16z', Y) + p('M17 14q2-5 6-5', 'none', 'stroke="#fff"'),
+    fish: p('M31 24l13-11c1 8 1 15 0 22z', O) + p('M4 24C9 11 25 9 35 24 25 39 9 37 4 24z', O) + p('M20 14q6 10 0 20', 'none') + dot(12, 21, 2.4) + p('M20 13q5-8 9-4l-1 7z', Y),
+    acorn: p('M10 21c0 14 8 19 14 23 6-4 14-9 14-23z', '#d9924e') + p('M6 20c0-8 8-12 18-12s18 4 18 12c-6 4-30 4-36 0z', N) + line('M24 8V3') + p('M17 27q0 6 4 10', 'none', 'stroke="#fff" stroke-opacity=".6"'),
+    dice: line('M15 20C18 6 30 4 34 25') + r(4, 18, 20, 20, 5, R, 'transform="rotate(-10 14 28)"') + r(24, 24, 19, 19, 5, W, 'transform="rotate(9 34 34)"') + c(10, 25, 2, W, 'stroke="none"') + c(18, 32, 2, W, 'stroke="none"') + dot(30, 30, 2) + dot(34, 34, 2) + dot(38, 38, 2),
+    teapot: p('M36 20c9-2 9 14-1 14', 'none') + p('M13 23C6 23 8 15 2 15l2 9 8 8z', B) + p('M10 26c0-8 6-12 14-12s14 4 14 12c0 9-5 15-14 15S10 35 10 26z', B) + p('M15 15q9-6 18 0z', W) + c(24, 9, 3, Y) + p('M20 26l4-4 4 4-4 5z', W, 'stroke="none"'),
+    piggy: r(12, 34, 6, 9, 2, P) + r(29, 34, 6, 9, 2, P) + p('M5 25C5 15 14 11 24 11s19 5 19 15-8 13-19 13S5 35 5 25z', P) + p('M12 14l0-8 8 5z', P) + r(3, 22, 8, 9, 3, '#ffb7ce') + dot(15, 21, 2) + p('M21 14h9', 'none') + c(27, 6, 4, Y),
+    cat: p('M10 8l8 6h12l8-6v12c4 8 2 23-14 23S6 28 10 20z', W) + p('M36 27c6-1 9-9 7-14-4-2-7 1-7 5z', W) + dot(18, 23, 2) + dot(30, 23, 2) + p('M22 27h4l-2 3z', P) + p('M14 34q10 6 20 0', 'none', `stroke="${R}" stroke-width="4"`) + c(24, 38, 3.6, Y),
+    cookie: p('M4 28C6 12 20 6 31 9c10 3 14 12 12 20-6 0-9 4-11 9-7-5-13-3-18 0C12 32 8 30 4 28z', '#f1b45c') + p('M22 25L9 42l5 4 15-17z', '#fff') + p('M14 20q6-6 14-5', 'none', 'stroke="#fff" stroke-opacity=".7"'),
+    snowball: c(24, 25, 18, '#e8f5ff') + p('M10 28c4 12 18 15 26 8-9 1-18 0-26-8z', '#b5d8f5', 'stroke="none"') + line('M24 15v14M18 18l12 8M30 18l-12 8', `stroke="${B}"`),
+    ribbon: p('M4 36a20 20 0 0 1 40 0h-6a14 14 0 0 0-28 0z', R) + p('M10 36a14 14 0 0 1 28 0h-5a9 9 0 0 0-18 0z', Y) + p('M15 36a9 9 0 0 1 18 0h-4a5 5 0 0 0-10 0z', B) + c(8, 37, 6, '#fff') + c(40, 37, 6, '#fff'),
+    candle: r(16, 21, 16, 23, 3, W) + p('M16 26q4 8 5 0t6 1 5-1v-5H16z', P) + line('M24 21v-4') + p('M24 2c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11z', O) + c(24, 14, 2.4, Y, 'stroke="none"'),
+    centipede: [0, 1, 2, 3, 4].map((i) => line(`M${8 + i * 8} ${34 - Math.sin(i * 1.3) * 9}v9`) + c(8 + i * 8, 30 - Math.sin(i * 1.3) * 9, 6.5, i % 2 ? G : '#7ddb9b')).join('') + dot(39, 36, 1.8) + dot(43, 36, 1.8) + line('M40 27l2-6'),
+    rooster: p('M8 40c-6-14 2-22 6-20 4 8 10 8 14 0V14c0-8 13-8 13 1v11c0 12-10 18-19 18-6 0-11-1-14-4z', W) + p('M29 9c-2-6 3-6 4-3 1-4 6-3 5 0 4-1 5 3 2 5z', R) + p('M41 16l6 3-6 3z', Y) + dot(36, 16, 2) + p('M38 23q4 2 1 7-4-2-1-7z', R) + p('M17 33q6 4 11-3', 'none'),
+    hourglass: p('M12 7h24c0 9-4 13-8 17 4 4 8 8 8 17H12c0-9 4-13 8-17-4-4-8-8-8-17z', '#dff3ff') + p('M16 13h16q-3 6-8 10-5-4-8-10zM15 40q3-8 9-9 6 1 9 9z', Y, 'stroke="none"') + r(8, 3, 32, 6, 2, N) + r(8, 39, 32, 6, 2, N),
+    mirror: r(20, 30, 8, 16, 3, P) + c(24, 18, 15, P) + c(24, 18, 10, '#cfeeff') + line('M18 20l7-8M22 23l8-9', 'stroke="#fff"'),
+    umbrella: p('M4 25a20 20 0 0 1 40 0q-5-5-10 0-5-5-10 0-5-5-10 0-5-5-10 0z', V) + p('M14 25Q15 10 24 5q9 5 10 20-5-5-10 0-5-5-10 0z', '#cfb0ff') + line('M24 25v14q0 5 5 5 4 0 4-4M24 5V2'),
+    bullseye: c(24, 24, 20, R) + c(24, 24, 13, W) + c(24, 24, 6, R) + line('M25 23L42 6') + p('M37 11l1-7 6-2-1 5 4 1-3 5z', Y),
+    magnet: p('M7 8h10v17a7 7 0 0 0 14 0V8h10v17a17 17 0 0 1-34 0z', R) + p('M7 8h10v8H7zM31 8h10v8H31z', S) + line('M12 3v0M36 3v0'),
+    elastic: p('M24 8c14 0 20 7 20 16s-6 16-20 16S4 33 4 24 10 8 24 8zm0 7c-9 0-13 4-13 9s4 9 13 9 13-4 13-9-4-9-13-9z', G, 'fill-rule="evenodd"') + p('M12 14q6-3 12-3', 'none', 'stroke="#fff" stroke-opacity=".7"'),
+    starjar: r(13, 4, 22, 7, 2, N) + p('M12 11h24q6 5 6 13v14q0 6-6 6H12q-6 0-6-6V24q0-8 6-13z', '#cfeeff') + p('M24 19l3.5 7 7.5 1-5.500 5.300 1.300 7.700-6.800-3.600-6.800 3.600 1.300-7.700L13 27l7.500-1z', Y),
+    crown: p('M5 13l10 9 9-16 9 16 10-9-4 27H9z', Y) + c(24, 31, 4, R) + c(14, 32, 2.6, B) + c(34, 32, 2.6, B) + c(24, 6, 3, W) + c(5, 13, 3, W) + c(43, 13, 3, W),
+    phoenix: p('M8 45C6 24 16 6 40 3c3 18-8 32-26 34z', O) + p('M14 37c4-14 12-20 20-25-1 13-8 22-20 25z', Y, 'stroke="none"') + line('M8 45C14 30 24 17 35 8') + line('M20 27l-3-8M27 18l-2-7M18 30l9 1M25 22l9-1'),
+  };
+  const charm = (id) => `<svg viewBox="-1 -1 50 50" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${CHARM[id]}</svg>`;
+  const svg = (d, vb = 24) => `<svg viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICON = {
+    gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M10.200 2.800h3.600l.6 2.700 2 1.200 2.700-.9 1.800 3.100-2.100 1.900v2.400l2.100 1.900-1.800 3.100-2.700-.9-2 1.200-.6 2.700h-3.600l-.6-2.700-2-1.200-2.700.9-1.800-3.100 2.100-1.900v-2.400L3.100 8.900l1.800-3.100 2.700.9 2-1.200z"/>'),
+    swap: svg('<path d="M4 9h14l-4-4M20 15H6l4 4"/>'),
+    scissors: svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/>'),
+    clone: svg('<rect x="3.500" y="3.500" width="11" height="14" rx="2"/><path d="M18 7.500a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6.500"/>'),
+    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c" stroke="#231433" stroke-width="2.200"/><circle cx="12" cy="12" r="5.500" fill="none" stroke="#c98500" stroke-width="2"/></svg>',
+  };
+  window.Art = { suit, SUIT, charm, ICON, INK };
+})();
