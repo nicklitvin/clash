@@ -26,16 +26,19 @@
   // A charm with locked: true only shows up in the shop once its id is in run.unlocked, which the screen fills in.
   // D, set by each game: { CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw' }
   class Run {
-    constructor(saved, seed) {
+    constructor(saved, seed, mode) {
       if (saved) { Object.assign(this, JSON.parse(JSON.stringify(saved))); this.rnd = rng(this.rngState); delete this.rngState; return; }
       this.rnd = rng(seed == null ? Math.floor(Math.random() * 4294967296) : seed);
-      this.round = 0; this.coins = 4; this.charms = []; this.stats = { best: 0, hands: 0, a: 0, b: 0 }; this.lastRule = null;
+      this.mode = mode || null;   // a challenge: one of D.MODES, which changes the whole run
+      this.round = 0; this.coins = this.M.coins || 4; this.charms = []; this.stats = { best: 0, hands: 0, a: 0, b: 0 }; this.lastRule = null;
       this.setup(); this.startRound();
     }
     save() { const o = Object.assign({}, this); delete o.rnd; o.rngState = this.rnd.state(); return o; }
     has(k) { return this.charms.some((c) => !c.off && this.D.CHARMS[c.id][k]); }
     sum(k) { return this.charms.reduce((n, c) => n + (c.off ? 0 : this.D.CHARMS[c.id][k] || 0), 0); }
-    get isRule() { return this.round % 3 === 0; }
+    get M() { return (this.D.MODES && this.D.MODES[this.mode]) || {}; }
+    get slots() { return this.M.slots || MAX_CHARMS; }
+    get isRule() { return !!this.M.everyRule || this.round % 3 === 0; }
     targetFor(r) {
       const T = this.D.TARGETS; if (r <= ROUNDS) return T[r - 1];
       const k = r - ROUNDS, v = T[ROUNDS - 1] * Math.pow(1.7, k) * Math.pow(1.06, k * k), m = Math.pow(10, Math.floor(Math.log10(v)) - 1);
@@ -44,8 +47,8 @@
     startRound() {
       this.round++; this.phase = 'play'; this.rule = null; for (const c of this.charms) delete c.off;
       if (this.isRule) { const pool = Object.keys(this.D.RULES).filter((k) => k !== this.lastRule && (!this.D.RULES[k].ok || this.D.RULES[k].ok(this))); this.rule = pool[Math.floor(this.rnd() * pool.length)]; this.lastRule = this.rule; if (this.rule === 'sleep') this.charms[0].off = true; }
-      const t = this.targetFor(this.round); this.target = this.rule === 'tall' ? Math.round(t * 1.3 / 10) * 10 : t;
-      this.score = 0; this.handsMax = this.hands = this.rule === 'three' ? 3 : 4;
+      const t = this.M.target ? Math.round(this.targetFor(this.round) * this.M.target / 10) * 10 : this.targetFor(this.round); this.target = this.rule === 'tall' ? Math.round(t * 1.3 / 10) * 10 : t;
+      this.score = 0; this.handsMax = this.hands = (this.M.throws || 4) - (this.rule === 'three' ? 1 : 0);
       this.newHand();
     }
     api(ev, src) {
@@ -91,6 +94,7 @@
       this.fire(ev, 'clear', {});
       const h = this.D.hand, pay = [['Round cleared', this.isRule ? 7 : 4]];
       if (this.hands) pay.push([this.hands === 1 ? `1 ${h} left over` : `${this.hands} ${h}s left over`, this.hands]);
+      if (this.M.nopay) pay.splice(0, 9, ['This challenge pays nothing', 0]);
       const sum = pay.reduce((n, p) => n + p[1], 0);
       this.coins += sum; this.phase = this.round === ROUNDS ? 'won' : 'shop'; ev.push({ t: 'clear', pay, sum }); this.openShop();
     }
@@ -116,7 +120,7 @@
     }
     // what sits below the charms. A game can add its own kinds, which gain() then handles
     smallOffers() { return shuffle(Object.keys(this.D.TWEAKS), this.rnd).slice(0, 2).map((id) => ({ kind: 'tweak', id })); }
-    canBuy(o) { return o && !o.sold && this.coins >= o.price && (o.kind !== 'charm' || this.charms.length < MAX_CHARMS); }
+    canBuy(o) { return o && !o.sold && this.coins >= o.price && (o.kind !== 'charm' || this.charms.length < this.slots); }
     buy(i) {
       const o = this.offers[i]; if (!this.canBuy(o) || this.pick) return false;
       if (o.kind === 'charm') this.charms.push({ id: o.id, n: this.D.CHARMS[o.id].n || 0 });

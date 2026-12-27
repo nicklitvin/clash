@@ -83,3 +83,8 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 /* the bottom row of the shop: icon, name and price only */
 #shop .three .offer { min-height: calc(var(--u) * 21); padding: calc(var(--u) * 2.6) calc(var(--u) * 1) calc(var(--u) * 1.4); gap: calc(var(--u) * .6); } #shop .three .offer .art { height: calc(var(--u) * 9.4); } #shop .three .offer .art > svg { width: calc(var(--u) * 9.4); height: calc(var(--u) * 9.4); }
 #shop .three .offer p b { font-size: calc(var(--u) * 3.8); }
+/* challenges */
+.mode { width: 100%; text-align: left; background: rgba(0, 0, 0, .22); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 2.6) calc(var(--u) * 3); } .mode:active { transform: translateY(2px); }
+.panel .mode p { flex: 1; line-height: 1.2; font-size: calc(var(--u) * 3.8); } .panel .mode p b { display: block; color: #fff; font: 400 calc(var(--u) * 5)/1.15 "Lilita One", sans-serif; } .mode[data-sure] span { color: var(--gold); }
+.shutslot { background: rgba(20, 8, 32, .35); }
+#cover .pair { width: calc(var(--u) * 66); gap: calc(var(--u) * 2.4); } #cover .pair .btn.alt { width: auto; font-size: calc(var(--u) * 4.4); }

@@ -54,6 +54,14 @@ for (const which of ['dice', 'slots']) {
     const q = h('', [6, 6, 6, 1, 2], { charms: [{ id: 'brick', n: 0 }, { id: 'plane', n: 0 }], target: 1e9, used: 2 }); assert.equal(q.recap().hand, undefined); q.finish(); q.vals = [5, 5, 1, 2, 4]; q.finish(); q.vals = [6, 6, 6, 1, 3]; const top = q.stats.best; q.finish(); const rc = q.recap();
     assert.deepEqual([rc.hand.id, rc.hand.n, rc.best.id, rc.best.v, rc.face.v, rc.face.n], ['three', 2, 'three', top, 6, 6]); assert.deepEqual(rc.best.vals, [6, 6, 6]); assert.equal(rc.best.pts * rc.best.mult, top); assert.equal(rc.charm.id, 'plane' in q.stats.worth && q.stats.worth.plane > q.stats.worth.brick ? 'plane' : 'brick'); assert.equal(q.stats.worth.brick, 15 * 2 * (2 * (1 + D.HANDS.three.mult) + 1 + D.HANDS.pair.mult));
     JSON.parse(JSON.stringify(q.save()));
+    for (const id in D.MODES) for (let i = 0; i < 25; i++) {   // random play of every challenge, saved and loaded on the way
+      let m = new D.Game(null, 50 + i, id); const M = D.MODES[id]; assert.equal(m.coins, M.coins || 4);
+      while (m.phase !== 'over' && m.round < 9) {
+        if (m.phase === 'shop') { const c0 = m.coins; if (M.nopay) assert(m.score < m.target || c0 <= 200); for (let j = 0; j < 6; j++) { if (m.buy(j) && m.pick) m.applyPick(m.pick.from[0]); delete m.gift; } assert(m.charms.length <= (M.slots || 5)); m = new D.Game(m.save()); assert.equal(m.mode, id); m.leaveShop(); continue; }
+        assert(m.hands <= 5); if (M.everyRule) assert(m.rule); m.target = Math.min(m.target, 60); m.roll(); assert(m.vals.length <= 10); if (M.max) assert(m.vals.every((v) => v <= M.max)); if (m.canReroll) { m.toggle(0); m.roll(); }
+        const b = m.hand(); if (M.runs && b) assert(b.id.startsWith('row')); const c0 = m.coins, e = m.finish(); if (M.nopay && m.phase === 'shop') assert.equal(m.coins, c0 + e.filter((q) => q.t === 'coin').length);
+      }
+    }
     const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then

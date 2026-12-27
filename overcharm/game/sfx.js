@@ -108,22 +108,25 @@
   ];
   function theme(done) {
     const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return;
-    const sr = 24000, n = LOOP * sr, oc = new O(2, n + TAIL * sr, sr), r = rig(oc, oc.destination);
-    SONG.forEach(([[bass, chord], ...tune], i) => {
-      const at = (b) => (i * 4 + b) * BEAT;
+    // bar by bar: a short piece with a few notes is far less work than the whole tune at once.
+    // Each bar is added where it belongs, and what rings on past the end lands on the start, so the loop has no seam
+    const sr = 24000, n = LOOP * sr, buf = ac.createBuffer(2, n, sr), len = (BEAT * 4 + TAIL) * sr;
+    const bar = (i) => {
+      if (i === BARS) { done(buf); return; }
+      const oc = new O(2, len, sr), r = rig(oc, oc.destination), [[bass, chord], ...tune] = SONG[i], at = (b) => b * BEAT;
       chord.forEach((m) => r.glide(hz(m), hz(m), 3.1, 0.022, at(0), { type: 'triangle', cut: 900, send: 0.5 }));
       r.glide(hz(bass + 12), hz(bass + 12), 1.5, 0.11, at(0), { type: 'triangle', cut: 420, send: 0 }); r.glide(hz(bass + 12), hz(bass + 12), 0.8, 0.07, at(2.5), { type: 'triangle', cut: 420, send: 0 });
       [0, 2, 1, 3].forEach((c, k) => r.pluck(hz(chord[c]), 0.035, 0.5, at(k + 0.5), 0.5));
       tune.forEach(([b, m]) => r.pluck(hz(m), 0.085, 1.1, at(b), 0.6));
       [1, 3].forEach((b) => r.air(0.07, 5200, 4200, 0.03, at(b), { rise: 0.2, send: 0.1 }));
-    });
-    // what rings on past the end is laid over the start, so the loop has no seam
-    oc.oncomplete = (e) => {
-      const from = e.renderedBuffer, buf = ac.createBuffer(2, n, sr);
-      for (let c = 0; c < 2; c++) { const a = from.getChannelData(c), b = buf.getChannelData(c); b.set(a.subarray(0, n)); for (let i = 0; i < TAIL * sr; i++) b[i] += a[n + i]; }
-      done(buf);
+      oc.oncomplete = (e) => {
+        const from = i * BEAT * 4 * sr;
+        for (let c = 0; c < 2; c++) { const a = e.renderedBuffer.getChannelData(c), b = buf.getChannelData(c); for (let k = 0, q = from; k < len; k++) { b[q] += a[k]; if (++q === n) q = 0; } }
+        setTimeout(() => bar(i + 1), 30);
+      };
+      oc.startRendering();
     };
-    oc.startRendering();
+    bar(0);
   }
 
   // Which vibration goes with each sound: the names in ios/OrbitHop/Haptics.swift. No entry: sound only.

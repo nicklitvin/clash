@@ -115,38 +115,50 @@
   };
   const RULES = {
     three: { name: 'Short Shift', text: 'One throw fewer this round' },
-    stiff: { name: 'Stiff Wrist', text: 'One reroll fewer this round' },
+    stiff: { name: 'Stiff Wrist', text: 'One reroll fewer this round', ok: (run) => !run.M.norolls },
     ones: { name: 'Lone Ones', text: '1s never match' },
-    norow: { name: 'No Runs', text: 'Runs don\'t count this round' },
+    norow: { name: 'No Runs', text: 'Runs don\'t count this round', ok: (run) => !run.M.runs },
     tall: { name: 'Tall Order', text: 'The target is 30% higher' },
     lost: { name: 'Lost Die', text: 'You throw one die fewer this round' },
-    nosix: { name: 'No Sixes', text: 'Dice can\'t roll a 6 this round' },
-    nopair: { name: 'Picky Table', text: 'Pair and Two pair don\'t count this round' },
+    nosix: { name: 'No Sixes', text: 'Dice can\'t roll a 6 this round', ok: (run) => !run.M.max },
+    nopair: { name: 'Picky Table', text: 'Pair and Two pair don\'t count this round', ok: (run) => !run.M.runs },
     repeat: { name: 'No Repeats', text: 'Each hand only counts once this round' },
     flat: { name: 'Half Strength', text: 'Hands give half their mult this round' },
-    toll: { name: 'Toll', text: 'Every reroll costs 1 coin this round' },
+    toll: { name: 'Toll', text: 'Every reroll costs 1 coin this round', ok: (run) => !run.M.norolls },
     sleep: { name: 'Nap Time', text: 'Your first charm sleeps this round', ok: (run) => run.charms.length > 0 },
+  };
+
+  // challenges: runs with one big change from start to end. target scales every round's target to keep each one fair
+  const MODES = {
+    avalanche: { name: 'Avalanche', text: 'Throw 8 dice, but no rerolls and higher targets', dice: 3, norolls: true, target: 1.6 },
+    party: { name: 'House Party', text: 'A house rule every single round', everyRule: true },
+    trust: { name: 'Trust Fund', text: 'Start with 60 coins, but rounds pay nothing', coins: 60, nopay: true },
+    light: { name: 'Travel Light', text: 'Only 2 charm slots, and lower targets', slots: 2, target: 0.45 },
+    straight: { name: 'Straight Edge', text: 'Only runs count as hands. They give double mult', runs: 2, target: 0.7 },
+    low: { name: 'Low Ball', text: 'Dice only roll 1 to 4, and targets are higher', max: 4, target: 1.4 },
+    duel: { name: 'Two Shots', text: 'Only 2 throws a round, but 6 rerolls and lower targets', throws: 2, rolls: 3, target: 0.6 },
+    steep: { name: 'Steep Climb', text: 'Start with a Dragon Egg, but targets are doubled', charm: 'egg', target: 2 },
   };
 
   class Clatter extends Run {
     get D() { return api; }
-    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; }
-    get count() { return Math.max(2, 5 + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0)); }
+    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; if (this.M.charm) this.charms.push({ id: this.M.charm, n: CHARMS[this.M.charm].n || 0 }); }
+    get count() { return Math.min(10, Math.max(2, 5 + (this.M.dice || 0) + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0))); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
     newHand() { this.vals = []; this.sel = []; this.used = 0; }
     startRound() {
       const b = this.next || {}; this.next = null; this.done = []; super.startRound();
-      this.rolls = this.rollsMax = Math.max(0, REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0) + (b.rolls ? 3 : 0));
+      this.rolls = this.rollsMax = (this.M.norolls ? 0 : Math.max(0, REROLLS + (this.M.rolls || 0) + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0))) + (b.rolls ? 3 : 0);
       if (b.hands) this.handsMax = ++this.hands;
       if (b.target) this.target = Math.round(this.target * 0.75 / 10) * 10;
     }
     // hands level up in the shop; each level adds the same mult again
     level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
-    multOf(id) { const m = HANDS[id].mult + HANDS[id].up * (this.level(id) - 1); return this.rule === 'flat' && this.phase === 'play' ? Math.ceil(m / 2) : m; }
+    multOf(id) { const m = (HANDS[id].mult + HANDS[id].up * (this.level(id) - 1)) * (this.M.runs || 1); return this.rule === 'flat' && this.phase === 'play' ? Math.ceil(m / 2) : m; }
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
-    pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count && !not.includes(k)); return pool[Math.floor(this.rnd() * pool.length)]; }
+    pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count && !not.includes(k) && !(this.M.runs && !k.startsWith('row')) && !(this.M.max && k.startsWith('row') && HANDS[k].eg.length > this.M.max)); return pool[Math.floor(this.rnd() * pool.length)]; }
     // six slots, and any of them can hold anything. Hand level-ups come up more than die upgrades and the wheel
     rollOffers() {
       const out = [], of = (kind) => out.filter((o) => o.kind === kind).map((o) => o.id), lucky = Math.floor(this.rnd() * 6);   // one slot is always a charm
@@ -171,7 +183,7 @@
     face(i) {
       const k = this.die(i).kind, t = k && TWEAKS[k];
       if (t && t.echo && i && this.rnd() < 0.5) return this.vals[i - 1];
-      let f = (t && t.faces) || [1, 2, 3, 4, 5, 6]; if (this.rule === 'nosix') f = f.filter((v) => v < 6);
+      let f = (t && t.faces) || [1, 2, 3, 4, 5, 6]; if (this.rule === 'nosix') f = f.filter((v) => v < 6); if (this.M.max) { f = f.filter((v) => v <= this.M.max); if (!f.length) f = [this.M.max]; }
       return f[Math.floor(this.rnd() * f.length)];
     }
     get canReroll() { return this.rolls > 0 && (this.rule !== 'toll' || this.coins > 0); }
@@ -197,7 +209,7 @@
     }
     // the best hand on the table: { id, name, mult, on: its dice }
     hand() {
-      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], no = this.rule === 'nopair' ? ['pair', 'pairs'] : this.rule === 'repeat' ? this.done || [] : [], add = (id, on) => !no.includes(id) && all.push({ id, name: HANDS[id].name, mult: this.multOf(id), on });
+      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], no = this.rule === 'nopair' ? ['pair', 'pairs'] : this.rule === 'repeat' ? this.done || [] : [], add = (id, on) => !no.includes(id) && !(this.M.runs && !id.startsWith('row')) && all.push({ id, name: HANDS[id].name, mult: this.multOf(id), on });
       const [a, b, c] = top;
       if (a) { const N = ['pair', 'three', 'four', 'five', 'six']; for (let n = 2; n <= Math.min(a.length, 6); n++) add(N[n - 2], n === 6 ? a : a.slice(0, n)); if (b) { add('pairs', a.slice(0, 2).concat(b.slice(0, 2))); if (a.length >= 3) add('full', a.slice(0, 3).concat(b.slice(0, 2))); if (b.length >= 3) add('trips', a.slice(0, 3).concat(b.slice(0, 3))); if (c) add('pairs3', a.slice(0, 2).concat(b.slice(0, 2), c.slice(0, 2))); } }
       for (let n = 3; n <= row.length; n++) add('row' + n, row.slice(-n));
@@ -240,6 +252,6 @@
     choices(id) { const t = TWEAKS[id]; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
     apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
   }
-  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };
+  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, MODES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(this);

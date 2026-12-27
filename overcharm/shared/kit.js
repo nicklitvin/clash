@@ -72,7 +72,7 @@ window.Kit = function (def) {
 
   // ---- the parts around the table ----
   function drawCharms() {
-    $('charms').innerHTML = Array.from({ length: MAX_CHARMS }, (_, i) => {
+    $('charms').innerHTML = Array.from({ length: MAX_CHARMS }, (_, i) => { if (i >= g.slots && !g.charms[i]) return '<div class="charm shutslot"></div>';
       const c = g.charms[i]; if (!c) return '<div class="charm empty"></div>';
       const d = CHARMS[c.id]; return `<button class="charm r${d.rar}${c.off ? ' off' : ''}" data-i="${i}" aria-label="${d.name}">${charmArt(c.id)}</button>`;
     }).join('');
@@ -80,7 +80,7 @@ window.Kit = function (def) {
   }
   function drawPips() { $('pips').innerHTML = `<span>${Hand}s</span>` + Array.from({ length: g.handsMax }, (_, i) => `<i class="${i < g.hands ? 'on' : ''}"></i>`).join(''); if (def.pips) $('pips2').innerHTML = def.pips(g); }
   function drawTop() {
-    $('round').innerHTML = `Round&nbsp;<b>${g.round}</b>${g.round <= ROUNDS ? '/' + ROUNDS : ''}`;
+    $('round').innerHTML = `Round&nbsp;<b>${g.round}</b>${g.round <= ROUNDS ? '/' + ROUNDS : ''}${g.mode ? `&nbsp;· ${g.M.name}` : ''}`;
     $('coins').textContent = g.coins; $('target').textContent = 'of ' + short(g.target);
     $('rule').hidden = !g.rule || g.phase !== 'play'; if (g.rule) $('rule').innerHTML = `<i>!</i><p><b>${RULES[g.rule].name}</b>${RULES[g.rule].text}</p>`;
     drawPips();
@@ -129,12 +129,17 @@ window.Kit = function (def) {
       else if (e.t === 'coin') { Sfx.cue('coin'); pop(center((e.on || []).map(def.el)), 'g', '+1 coin'); $('coins').textContent = +$('coins').textContent + 1; punch($('coins').parentNode); await wait(280); }
       else if (e.t === 'score') await score(e);
       else if (e.t === 'phoenix') { Sfx.cue('saved'); FX.flames($('charms'), 60); big('Reborn!', 'The Phoenix Feather burns up'); await wait(1100); }
-      else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); g.pay = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
+      else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); g.pay = e.pay; if (!g.mode) records.round = Math.max(records.round, g.round); await wait(1000); }
       else if (e.t === 'over') { Sfx.cue('over'); await wait(500); }
     }
+    if (g.mode) {   // a challenge keeps its own score and leaves the other records alone
+      const m = records.modes = records.modes || {}, w = m[g.mode] = m[g.mode] || { round: 0 }; if (ev.some((e) => e.t === 'clear')) { w.round = Math.max(w.round, g.round); if (g.round >= ROUNDS) w.won = 1; }
+    } else {
     records.best = Math.max(records.best, g.stats.best); if (def.track) def.track(ev, records);
     if (g.rule && g.score >= g.target && ev.some((e) => e.t === 'clear')) (records.rules = records.rules || {})[g.rule] = 1;   // beaten by score: a charm that saves the run doesn't count
-    if (g.phase === 'won' && !g.counted) records.wins++; store.set('records', records);
+    if (g.phase === 'won' && !g.counted) records.wins++;
+    }
+    store.set('records', records);
     const had = g.unlocked || [], news = (g.unlocked = open()).filter((id) => !had.includes(id));
     store.set('run', g.phase === 'over' ? null : g.save());
     if (news.length) { fast = 1; Sfx.cue('one'); FX.confetti(); big(news.length > 1 ? 'New charms!' : 'New charm!', `${news.map((id) => CHARMS[id].name).join(', ')}. Look for ${news.length > 1 ? 'them' : 'it'} in the shop`, 2300); await wait(2100); }
@@ -209,8 +214,8 @@ window.Kit = function (def) {
   const saveRun = () => store.set('run', g.save());
   function buy(i, b) {
     if (!g || g.phase !== 'shop') return;   // a tap while the shop slides away
-    const o = g.offers[i], full = o.kind === 'charm' && g.charms.length >= MAX_CHARMS;
-    if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', 'Your 5 slots are full<small>Tap a charm to sell it</small>', 10); return; }
+    const o = g.offers[i], full = o.kind === 'charm' && g.charms.length >= g.slots;
+    if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', `Your ${g.slots} slots are full<small>Tap a charm to sell it</small>`, 10); return; }
     Sfx.cue('buy'); const m = mid(b); FX.burst(m.x, m.y, 22, GOLD, 360);
     if (g.gift && g.gift.box && def.wheel) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); spin(t); return; }
     saveRun(); openShop();
@@ -310,29 +315,40 @@ window.Kit = function (def) {
 
   // ---- title and results ----
   function cover(html, dark) { const c = $('cover'); c.innerHTML = html; c.className = 'in' + (dark ? ' dark' : ''); c.insertAdjacentHTML('beforeend', `<button class="btn gear" id="opts" aria-label="Settings">${Art.ICON.gear}</button>`); c.lastChild.onclick = settings; [...c.children].forEach((e, i) => { e.style.animationDelay = i * 0.07 + 's'; }); return c; }
-  function start(saved) {
-    try { g = new Game(saved || null); } catch (e) { g = new Game(null); }
+  function start(saved, mode) {
+    try { g = new Game(saved || null, null, mode); } catch (e) { g = new Game(null); }
     g.unlocked = open();
     was = records.round; $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
-    if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won();
+    if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (mode && !saved) big(g.M.name, g.M.text, 2600);
+  }
+  // the challenges. Starting one replaces the run in progress, so that asks twice
+  const MODES = def.rules.MODES;
+  function challenges() {
+    const done = records.modes || {}, ids = Object.keys(MODES), old = store.get('run'), going = old && old.round && old.phase !== 'over';
+    const s = sheet(`<h2>Challenges</h2><p>${ids.filter((k) => (done[k] || {}).won).length} of ${ids.length} beaten. Clear round ${ROUNDS} to beat one. They don’t count toward achievements or records.</p>${ids.map((k) => { const d = done[k] || {}; return `<button class="rulerow mode${d.won ? ' won' : ''}" data-m="${k}"><p><b>${MODES[k].name}</b><span>${MODES[k].text}</span>${d.round ? `<em>Best: round ${d.round}</em>` : ''}</p><i role="img" aria-label="${d.won ? 'Beaten' : 'Not beaten yet'}">${d.won ? '✓' : ''}</i></button>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`); s.firstChild.classList.add('list');
+    s.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => {
+      if (going && !b.dataset.sure) { s.querySelectorAll('[data-m]').forEach((o) => { delete o.dataset.sure; o.querySelector('span').textContent = MODES[o.dataset.m].text; }); b.dataset.sure = 1; b.querySelector('span').textContent = 'This ends your current run. Tap again to start'; Sfx.cue('nope'); return; }
+      closeSheet(); Sfx.cue('buy'); start(null, b.dataset.m);
+    }; });
   }
   function title() {
     const saved = store.get('run'), ok = saved && saved.round && saved.phase !== 'over'; $('app').classList.add('off');
     const ch = def.floaters.map(([id, x, y], i) => `<span class="ch" style="left:calc(var(--u)*${x});top:calc(var(--u)*${y});animation-delay:${-i * 0.8}s">${charmArt(id)}</span>`).join('');
-    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button><button class="btn alt" id="new">New run</button>` : '<button class="btn cash" id="new">Play</button>'}<button class="btn alt" id="all">Charms</button><button class="btn alt" id="goals">Achievements</button>`);
+    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button>${MODES ? '<div class="pair">' : ''}<button class="btn alt" id="new">New run</button>${MODES ? '<button class="btn alt" id="modes">Challenges</button></div>' : ''}` : `<button class="btn cash" id="new">Play</button>${MODES ? '<button class="btn alt" id="modes">Challenges</button>' : ''}`}<div class="pair"><button class="btn alt" id="all">Charms</button><button class="btn alt" id="goals">Achievements</button></div>`);
+    if (MODES) c.querySelector('#modes').onclick = () => { Sfx.cue('click'); challenges(); };
     if (ok) c.querySelector('#cont').onclick = () => { Sfx.cue('buy'); start(saved); };
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#all').onclick = () => { Sfx.cue('click'); all(); }; c.querySelector('#goals').onclick = () => { Sfx.cue('click'); goals(); };
   }
   const stats = () => (def.recap && def.recap(g, short)) || `<div class="stats"><div><b>${g.round}</b>round</div><div><b>${short(g.stats.best)}</b>best ${hand}</div><div><b>${g.stats.a}</b>${def.stats[0]}</div><div><b>${g.stats.b}</b>${def.stats[1]}</div></div>`;
   function won() {
     if (!g.counted) { g.counted = true; saveRun(); askReview(true); } FX.confetti();
-    const c = cover(`<h1>You win!</h1><p>All ${ROUNDS} rounds cleared. How far can you go?</p>${stats()}<button class="btn cash" id="on">Keep going</button><button class="btn alt" id="new">New run</button>`, true);
+    const c = cover(`<h1>You win!</h1><p>${g.mode ? `${g.M.name} beaten!` : `All ${ROUNDS} rounds cleared.`} How far can you go?</p>${stats()}<button class="btn cash" id="on">Keep going</button><button class="btn alt" id="new">New run</button>`, true);
     c.querySelector('#on').onclick = () => { Sfx.cue('buy'); g.phase = 'shop'; saveRun(); c.className = ''; openShop(); }; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); };
   }
   function over() {
-    syncAd(); askReview(records.round > was && records.round >= 4);
-    const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}You scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
-    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
+    syncAd(); askReview(records.round > was && records.round >= 4); const mode = g.mode;
+    const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}${g.mode ? `In ${g.M.name}, you` : 'You'} scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
+    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(null, mode); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
   }
 
   $('coinIco').innerHTML = Art.ICON.coin; $('gear').innerHTML = Art.ICON.gear;

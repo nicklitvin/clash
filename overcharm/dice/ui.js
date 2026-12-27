@@ -49,19 +49,19 @@
     return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
   const BOX = wheel(false);
   // the end of a run: who you were at the table
-  const STYLE = { none: 'Lone Wolf', pair: 'The Matchmaker', row3: 'Baby Stepper', pairs: 'Double Dater', three: 'Triple Threat', row4: 'Stair Climber', full: 'Full House Host', four: 'Square Dealer', row5: 'Straight Shooter', five: 'High Fiver', six: 'Sixth Sense' };
+  const STYLE = { none: 'Lone Wolf', pair: 'The Matchmaker', row3: 'Baby Stepper', pairs: 'Double Dater', three: 'Triple Threat', row4: 'Stair Climber', full: 'Full House Host', four: 'Square Dealer', row5: 'Straight Shooter', five: 'High Fiver', six: 'Sixth Sense', row6: 'The Long Hauler', trips: 'Twin Triplets', pairs3: 'The Tripler' };
   const handName = (id) => (R.HANDS[id] ? R.HANDS[id].name : 'Highest die');
   function recap(g, short) {
     const r = g.recap(), line = (art, small, big, sub) => `<div class="fact"><span class="art">${art}</span><p><small>${small}</small><b>${big}</b>${sub}</p></div>`; if (!r.hand) return '';
     const best = r.best, h = r.hand;
-    return `<div class="recap"><div class="style"><small>Your style</small><b>${STYLE[h.id]}</b></div>${
+    return `<div class="recap"><div class="style"><small>Your style</small><b>${STYLE[h.id] || handName(h.id)}</b></div>${
       line(row(R.HANDS[h.id] ? R.HANDS[h.id].eg : [6]), 'Played most', handName(h.id), `${h.n} ${h.n === 1 ? 'time' : 'times'}, ${Math.round(h.share * 100)}% of your throws`)}${
       best ? line(row(best.vals), 'Best throw', short(best.v), `${handName(best.id)}, ${short(best.pts)} × ${short(best.mult)}`) : ''}${
       r.charm ? line(`<span class="charm r${R.CHARMS[r.charm.id].rar}">${Art.charm(r.charm.id)}</span>`, 'Star charm', R.CHARMS[r.charm.id].name, `Earned you ${short(r.charm.v)}`) : ''}<div class="duo">${
       line(die(r.face.v), 'Lucky number', r.face.v, `${r.face.n} ${r.face.n === 1 ? 'time' : 'times'}`)}${line('<i>↻</i>', 'Rerolls', r.rerolls, 'this run')}</div></div>`;
   }
   const NOTES = [
-    { v: '1.9.0', date: 'Dec 27, 2026', notes: ['The end of a run shows how you played: your style, favourite hand, best throw, star charm and lucky number.'] },
+    { v: '1.9.0', date: 'Dec 27, 2026', notes: ['Eight challenges on the main menu. Each one changes the whole run.', 'The music takes far less battery to start.', 'The end of a run shows how you played: your style, favourite hand, best throw, star charm and lucky number.'] },
     { v: '1.8.2', date: 'Dec 27, 2026', notes: ['Tap a charm for a tooltip with what it gives right now. The tag on the charm is gone.', 'Charm icons sit in the middle of their cards.', 'The shop is shorter. Tap one of the three small offers to read about it and buy it.'] },
     { v: '1.8.1', date: 'Dec 27, 2026', notes: ['See the levels of all your hands from the shop.', 'Tap your coins to see what the last round paid.'] },
     { v: '1.8.0', date: 'Dec 27, 2026', notes: ['Any shop slot can now hold a charm, a hand level-up, a die upgrade or the Lucky Wheel. Level-ups show up more often.', 'Later rounds have slightly lower targets.'] },
