@@ -180,8 +180,12 @@ const UNITS = {
 };
 
 // ---------- version and patch notes (newest first) ----------
-const GAME_VERSION = '0.40.0';
+const GAME_VERSION = '0.41.0';
 const PATCH_NOTES = [
+  { v: '0.41.0', date: 'Dec 26, 2026', notes: [
+    'The app is now all about Scrap Hauler: it opens straight into it, and the other games are put away.',
+    'Sharp from the moment it opens on iPhone. Sometimes a game started out blurry and stayed that way.',
+  ] },
   { v: '0.40.0', date: 'Dec 23, 2026', notes: [
     'Scrap Hauler has a new look: ship parts are now detailed metal hardware with glowing engines, shields and cabin lights, flying past painted nebulas and planets.',
     'Burrow Brigade has a new look: painted dusk meadows, a sunset millpond and a glowing warren, with cleaner hero cards, status icons, map and loot wheel.',

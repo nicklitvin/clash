@@ -3,6 +3,9 @@
 (function () {
   const here = document.currentScript ? document.currentScript.src : location.href;
   const url = (p) => new URL(p, here).href;
+  // The games players can see. The rest are hidden but still here: add an id to show it in the menu again
+  // (index.html decides which one opens first).
+  const SHOWN = ['hauler'];
   const GAMES = [
     { id: 'clash', name: 'Clash', sub: 'Build by day, hold off raiders every night', url: url('../index.html'), col: '#35f0ff',
       svg: '<path d="M6 26V12l4 3V9l6-5 6 5v6l4-3v14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 26v-6h6v6" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
@@ -22,7 +25,7 @@
       svg: '<circle cx="11" cy="18" r="7" fill="currentColor"/><path d="M6 13l-2-5 4 3M10 11l0-5 3 4M15 13l3-4 0 5" fill="currentColor"/><path d="M19 26l8-14 2 1-8 14z" fill="currentColor"/>' },
     { id: 'glass', name: 'Emberglass', sub: 'Glassblowing: hold to blow, slide to shape', url: url('glass.html'), col: '#ff9ecb',
       svg: '<path d="M13 3h6v7c0 3 7 5 7 11a7 7 0 0 1-7 7h-6a7 7 0 0 1-7-7c0-6 7-8 7-11z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 20h16c1 4-2 6-5 6h-6c-3 0-6-2-5-6z" fill="currentColor"/>' },
-  ];
+  ].filter((g) => SHOWN.includes(g.id));
 
   const KEY = 'clash-settings-v1';
   const settings = Object.assign({ sound: true, volume: 0.8, haptics: true, lefty: false },
@@ -81,6 +84,19 @@
       window.dispatchEvent(new Event('resize'));
     }
   }, 250);
+
+  // On iPhones WebKit can paint a game's canvas while it is still empty and then keep showing it at 1x, however
+  // sharp the game draws: blurry until relaunch. So the page starts with the canvas hidden (display:none in the
+  // HTML), and it shows here once the game has given it a context and its full size.
+  document.addEventListener('DOMContentLoaded', () => {
+    const cv = document.querySelector('body > canvas');
+    if (!cv) return;
+    (function show() {
+      if (cv.width === 300 && cv.height === 150) { requestAnimationFrame(show); return; }   // not sized yet
+      cv.style.display = '';
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 600);   // sizing it again also clears that blur
+    })();
+  });
 
   // ---- bottom sheet: drag it down (or tap outside) to close ----
   let open = null;
@@ -227,10 +243,10 @@
       <div class="arc-group">${tog('sound', 'Sound')}
         <div class="arc-row arc-vol${settings.sound ? '' : ' off'}" id="arcVolRow">${ico('vol')}<span class="arc-rt"><b>Volume</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
         ${tog('haptics', 'Vibration')}${opts.noLefty ? '' : tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
-      <div class="arc-label">GAMES</div>
+      ${GAMES.length > 1 ? `<div class="arc-label">GAMES</div>
       <div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
         <span class="arc-gi"><svg viewBox="0 0 32 32" width="30" height="30">${g.svg}</svg></span>
-        <span class="arc-gt"><b>${g.name}</b><span>${g.sub}</span></span>${g.id === current ? '<em class="arc-now">PLAYING</em>' : '<em class="arc-go">›</em>'}</button>`).join('')}</div>`, { cls: 'arc-menu' });
+        <span class="arc-gt"><b>${g.name}</b><span>${g.sub}</span></span>${g.id === current ? '<em class="arc-now">PLAYING</em>' : '<em class="arc-go">›</em>'}</button>`).join('')}</div>` : ''}`, { cls: 'arc-menu' });
     s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { buzz('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
     s.el.querySelectorAll('[data-set]').forEach((b) => {
       b.onclick = () => {

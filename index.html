@@ -19,12 +19,13 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="games/arcade.css">
 <script>
-  // The app holds several games and reopens the one you played last.
-  (function () { try { var last = localStorage.getItem('arcade-last'); if (last === 'siege' || last === 'orbit' || last === 'wander' || last === 'muster' || last === 'glass' || last === 'burrow' || last === 'hauler' || last === 'canopy') location.replace('games/' + last + '.html'); } catch (e) { /* ignore */ } })();
+  // The app shows only Scrap Hauler for now. The other games are hidden, not deleted: to bring some back, list them in
+  // SHOWN in games/arcade.js and reopen the last one played here. index.html?clash still opens Clash, for testing.
+  if (!/[?&]clash\b/.test(location.search)) location.replace('games/hauler.html');
 </script>
 </head>
 <body>
-<canvas id="game" aria-label="Your village"></canvas>
+<canvas id="game" style="display:none" aria-label="Your village"></canvas>
 
 <div id="hud">
   <div class="top-left">
