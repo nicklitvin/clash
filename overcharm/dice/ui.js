@@ -45,6 +45,7 @@
   const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
   const BOX = '<svg viewBox="0 0 64 64"><rect x="9" y="26" width="46" height="32" rx="5" fill="#9a5cff" stroke="#231433" stroke-width="4"/><rect x="5" y="15" width="54" height="14" rx="5" fill="#b98aff" stroke="#231433" stroke-width="4"/><path d="M32 15v43" stroke="#ffc93c" stroke-width="8"/><path d="M32 14C24 0 12 6 20 14ZM32 14C40 0 52 6 44 14Z" fill="#ffc93c" stroke="#231433" stroke-width="4" stroke-linejoin="round"/></svg>';
   const NOTES = [
+    { v: '1.4.1', date: 'Dec 27, 2026', notes: ['The run over and win screens are easier to read.'] },
     { v: '1.4.0', date: 'Dec 27, 2026', notes: ['Only the dice in your hand score now: the ones with red dots. With no hand, your highest die scores.', 'Charms and upgrades that work on a die only count when that die scores.', 'Round targets are lower to match.'] },
     { v: '1.3.2', date: 'Dec 27, 2026', notes: ['House rules are easy to spot: a gold bar shows the rule for the whole round.'] },
     { v: '1.3.1', date: 'Dec 27, 2026', notes: ['The ad in the shop has a card like everything else, and never covers a message.', 'The upgrade cards in the shop are centered.'] },
