@@ -323,7 +323,7 @@ window.Kit = function (def) {
     if (ok) c.querySelector('#cont').onclick = () => { Sfx.cue('buy'); start(saved); };
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#all').onclick = () => { Sfx.cue('click'); all(); }; c.querySelector('#goals').onclick = () => { Sfx.cue('click'); goals(); };
   }
-  const stats = () => `<div class="stats"><div><b>${g.round}</b>round</div><div><b>${short(g.stats.best)}</b>best ${hand}</div><div><b>${g.stats.a}</b>${def.stats[0]}</div><div><b>${g.stats.b}</b>${def.stats[1]}</div></div>`;
+  const stats = () => (def.recap && def.recap(g, short)) || `<div class="stats"><div><b>${g.round}</b>round</div><div><b>${short(g.stats.best)}</b>best ${hand}</div><div><b>${g.stats.a}</b>${def.stats[0]}</div><div><b>${g.stats.b}</b>${def.stats[1]}</div></div>`;
   function won() {
     if (!g.counted) { g.counted = true; saveRun(); askReview(true); } FX.confetti();
     const c = cover(`<h1>You win!</h1><p>All ${ROUNDS} rounds cleared. How far can you go?</p>${stats()}<button class="btn cash" id="on">Keep going</button><button class="btn alt" id="new">New run</button>`, true);

@@ -203,7 +203,23 @@
       for (let n = 3; n <= row.length; n++) add('row' + n, row.slice(-n));
       return all.sort((x, y) => y.mult - x.mult)[0] || null;
     }
-    finish() { const h = this.hand(), ev = super.finish(); if (h && ev.length && this.phase === 'play') this.done = (this.done || []).concat(h.id); return ev; }
+    finish() { const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length && this.phase === 'play') this.done = (this.done || []).concat(h.id); return ev; }
+    // remembers how the run was played, for the end screen
+    note(h, was, ev) {
+      const s = this.stats, add = (k, id, n) => { s[k] = Object.assign({}, s[k]); s[k][id] = (s[k][id] || 0) + n; }, end = ev.find((e) => e.t === 'score'), steps = ev.slice(0, ev.indexOf(end));
+      const id = h ? h.id : 'none'; add('hands_', id, 1); s.rerolls = (s.rerolls || 0) + was.used; was.on.forEach((i) => add('faces', was.vals[i], 1));
+      if (end.best) s.top = { id, vals: was.on.map((i) => was.vals[i]), pts: end.pts, mult: end.mult };
+      // a charm is worth what the throw would have lost without it
+      was.charms.forEach((c, slot) => {
+        let p = 0, m = 1, on = false; for (const e of steps) { if (e.slot === slot && 'pts,mult,x'.includes(e.t)) { on = true; continue; } if (e.t === 'pts') p += e.v; else if (e.t === 'mult') m += e.v; else if (e.t === 'x') m *= e.v; }
+        if (on) add('worth', c, end.v - Math.round(p * m));
+      });
+    }
+    // what stood out: the hand played most, the charm worth most and the number that scored most
+    recap() {
+      const s = this.stats, top = (o, tie = () => 0) => Object.keys(o || {}).sort((a, b) => o[b] - o[a] || tie(b) - tie(a))[0], id = top(s.hands_, (k) => (HANDS[k] ? HANDS[k].mult : 0)), charm = top(s.worth), face = top(s.faces, Number);
+      return { hand: id && { id, n: s.hands_[id], share: s.hands_[id] / Object.values(s.hands_).reduce((a, b) => a + b, 0) }, best: s.top && Object.assign({ v: s.best }, s.top), charm: charm && s.worth[charm] > 0 && { id: charm, v: s.worth[charm] }, face: face && { v: +face, n: s.faces[face] }, rerolls: s.rerolls || 0 };
+    }
     // the dice that score, left to right: the hand's, or else the highest one
     scoring() { const h = this.hand(); return h ? h.on.slice().sort((a, b) => a - b) : this.vals.length ? [this.vals.indexOf(Math.max(...this.vals))] : []; }
     tally(ev) {
