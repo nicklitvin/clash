@@ -1,4 +1,4 @@
-// Clatter's rules: roll five dice, keep the ones you like, roll the rest again, then score.
+// Clatter's rules: roll five dice, pick the ones to roll again, then score.
 // Points are the dice added up. Mult comes from dice that match and dice that run in a row.
 (function (root) {
   'use strict';
@@ -52,7 +52,7 @@
     setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); }
     get count() { return 5 + this.sum('dice'); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
-    newHand() { this.vals = []; this.keep = []; this.rolls = 3 + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0); }
+    newHand() { this.vals = []; this.sel = []; this.rolls = 3 + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0); }
     get ready() { return this.vals.length > 0; }
     face(i) {
       const k = this.die(i).kind, t = k && TWEAKS[k];
@@ -61,12 +61,13 @@
     }
     roll() {
       if (this.phase !== 'play' || this.rolls < 1) return [];
-      const n = this.ready ? this.vals.length : this.count, out = []; for (let i = 0; i < n; i++) if (!this.keep[i]) out.push(i);
+      const n = this.ready ? this.vals.length : this.count, out = []; for (let i = 0; i < n; i++) if (!this.ready || (this.sel && this.sel[i])) out.push(i);   // the first roll throws them all
       if (!out.length) return [];
       this.rolls--; for (const i of out) this.vals[i] = this.face(i);
+      this.sel = [];
       return [{ t: 'roll', out, vals: this.vals.slice() }];
     }
-    toggle(i) { if (this.phase !== 'play' || !this.ready || !this.rolls) return false; this.keep[i] = !this.keep[i]; return true; }
+    toggle(i) { if (this.phase !== 'play' || !this.ready || !this.rolls) return false; if (!this.sel) this.sel = []; this.sel[i] = !this.sel[i]; return true; }
     // which dice match and which run
     groups() {
       const at = {}, same = [], blank = this.rule === 'ones'; this.vals.forEach((v, i) => { (at[v] = at[v] || []).push(i); });

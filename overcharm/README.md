@@ -12,7 +12,7 @@ No build step: serve this folder and open `index.html`. It is not in any app yet
 
 ## Two more versions of the idea
 
-- `dice/` is **Clatter**: roll five dice, keep some, roll the rest again. Matches and runs give mult.
+- `dice/` is **Clatter**: roll five dice, tap the ones to roll again. Matches and runs give mult.
 - `slots/` is **Jumbleberry**: spin a 4x4 grid of fruit, nudge columns down, touching fruit gives mult.
 - `shared/run.js` holds the rounds, coins, charms and shop for both; `shared/kit.js` and `shared/kit.css` hold the screen
   and effects. Each game's own `rules.js` has its rules and numbers, and its `ui.js` has its table. Both also use

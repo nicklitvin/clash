@@ -1,21 +1,21 @@
 // Balance check for the dice and slot grid games: node tools/sim2.js dice|slots [runs]
 // A casual player and a careful one play full runs; prints how far each gets.
 const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, D = require(`../${which}/rules.js`), K = require('../shared/run.js');
-const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'keep', 'grid']) if (g[k]) o[k] = g[k].slice(); o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
+const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'sel', 'grid']) if (g[k]) o[k] = g[k].slice(); o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
 const now = (g) => { const h = copy(g), s = h.score; h.hands = Math.max(2, h.hands); h.handsMax = g.hands === g.handsMax ? h.hands : 9; h.finish(); return h.score - s; };
 const play = {
   dice: {
     casual(g) {   // keeps the biggest match, rolls everything else, scores when 3 match or rolls run out
       g.roll();
-      while (g.rolls) { const s = g.groups(), m = s.same[s.same.length - 1]; if (s.row.length >= 4 || (m && m.length >= 3)) break; g.keep = g.vals.map((_, i) => (m ? m.includes(i) : g.vals[i] === 6)); if (!g.roll().length) break; }
+      while (g.rolls) { const s = g.groups(), m = s.same[s.same.length - 1]; if (s.row.length >= 4 || (m && m.length >= 3)) break; g.sel = g.vals.map((_, i) => !(m ? m.includes(i) : g.vals[i] === 6)); if (!g.roll().length) break; }
       g.finish();
     },
     careful(g) {   // tries keeping every set of dice and samples what a reroll brings
       g.roll();
       while (g.rolls) {
         const n = g.vals.length; let best = now(g), keep = null;
-        for (let m = 0; m < (1 << n) - 1; m++) { let s = 0; const T = 14; for (let t = 0; t < T; t++) { const h = copy(g); h.keep = g.vals.map((_, i) => !!(m >> i & 1)); h.roll(); s += now(h); } if (s / T > best * 1.03) { best = s / T; keep = m; } }
-        if (keep == null) break; g.keep = g.vals.map((_, i) => !!(keep >> i & 1)); g.roll();
+        for (let m = 0; m < (1 << n) - 1; m++) { let s = 0; const T = 14; for (let t = 0; t < T; t++) { const h = copy(g); h.sel = g.vals.map((_, i) => !(m >> i & 1)); h.roll(); s += now(h); } if (s / T > best * 1.03) { best = s / T; keep = m; } }
+        if (keep == null) break; g.sel = g.vals.map((_, i) => !(keep >> i & 1)); g.roll();
       }
       g.finish();
     },

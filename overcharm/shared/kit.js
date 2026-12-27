@@ -17,7 +17,7 @@ window.Kit = function (def) {
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(def.id + '-' + k)); } catch (e) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(def.id + '-' + k); else localStorage.setItem(def.id + '-' + k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } } };
   const records = Object.assign({ round: 0, best: 0, wins: 0, hands: 0 }, store.get('records'));
 
-  let g = null, busy = false, fast = 1, payNote = null;
+  let g = null, busy = false, fast = 1, since = 0, payNote = null;
   // what the screen shows right now; it trails the rules while events play. live: showing a preview, not a score being counted
   const V = { pts: 0, mult: 1, score: 0, live: true };
 
@@ -100,15 +100,15 @@ window.Kit = function (def) {
   function pop(at, cls, html, lift = 60) {
     const el = document.createElement('div'); el.className = 'pop ' + cls; el.innerHTML = html; document.body.append(el);
     const w = el.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, at.x - w / 2)), y = at.y - el.offsetHeight / 2; el.style.left = x + 'px'; el.style.top = y + 'px';
-    el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translateY(${-lift * 0.5}px) scale(1.25)`, opacity: 1, offset: 0.18 }, { transform: `translateY(${-lift * 0.7}px) scale(1)`, opacity: 1, offset: 0.7 }, { transform: `translateY(${-lift}px) scale(.8)`, opacity: 0 }], { duration: 750 / Math.min(1.5, fast), easing: 'ease-out' }).onfinish = () => el.remove();
+    el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translateY(${-lift * 0.5}px) scale(1.25)`, opacity: 1, offset: 0.18 }, { transform: `translateY(${-lift * 0.7}px) scale(1)`, opacity: 1, offset: 0.7 }, { transform: `translateY(${-lift}px) scale(.8)`, opacity: 0 }], { duration: 1150 / Math.min(1.5, fast), easing: 'ease-out' }).onfinish = () => el.remove();
   }
   // the middle of a group of dice or tiles
   const center = (els) => { const m = els.map(mid); return { x: m.reduce((s, p) => s + p.x, 0) / m.length, y: m.reduce((s, p) => s + p.y, 0) / m.length, w: m[0].w }; };
   async function run(ev) {
-    busy = true; let chain = 0; $('tip').textContent = '';
+    busy = true; since = performance.now(); let chain = 0; $('tip').textContent = '';
     const charmAt = (e) => (e.slot != null && e.slot >= 0 ? $('charms').children[e.slot] : null);
     for (const e of ev) {
-      const quick = Math.max(0.42, 1 - chain * 0.05);   // long chains speed up
+      const quick = Math.max(0.65, 1 - Math.max(0, chain - 6) * 0.03);   // long chains speed up a little
       if (def.events[e.t]) await def.events[e.t](e, g);
       else if (e.t === 'cash') { V.pts = 0; V.mult = 1; V.live = false; drawCalc(); $('chips').innerHTML = ''; def.scoring(true); Sfx.cue('land'); await wait(120); }
       else if (e.t === 'pts' || e.t === 'mult' || e.t === 'x') {
@@ -119,9 +119,9 @@ window.Kit = function (def) {
         if (src) { punch(src, 1.35); const m = mid(src); FX.burst(m.x, m.y, 6, e.t === 'pts' ? BLUE : RED, 240); }
         punch($(e.t === 'pts' ? 'ptsBox' : 'multBox'), e.t === 'x' ? 1.4 : 1.14, e.t === 'x' ? 380 : 240);
         if (e.t === 'x') { shake(7); const m = mid($('multBox')); FX.burst(m.x, m.y, 24, RED, 460); } else if (e.t === 'mult' && e.v >= 10) { shake(5); const m = mid($('multBox')); FX.burst(m.x, m.y, 14, RED, 380); }
-        chain++; await wait((e.t === 'x' ? 360 : e.label ? 330 : src ? 230 : 150) * quick);
+        chain++; await wait((e.t === 'x' ? 650 : e.label ? 600 : src ? 420 : 260) * quick);
       } else if (e.t === 'grow') { const s = charmAt(e), sm = s && s.querySelector('small'), d = g.charms[e.slot] && CHARMS[g.charms[e.slot].id]; if (sm && d && d.now) { sm.textContent = d.now(e.v, g); punch(s, 1.2); } }
-      else if (e.t === 'coin') { Sfx.cue('coin'); pop(center((e.on || []).map(def.el)), 'g', '+1 coin'); $('coins').textContent = +$('coins').textContent + 1; punch($('coins').parentNode); await wait(130); }
+      else if (e.t === 'coin') { Sfx.cue('coin'); pop(center((e.on || []).map(def.el)), 'g', '+1 coin'); $('coins').textContent = +$('coins').textContent + 1; punch($('coins').parentNode); await wait(280); }
       else if (e.t === 'score') await score(e);
       else if (e.t === 'phoenix') { Sfx.cue('saved'); FX.flames($('charms'), 60); big('Reborn!', 'The Phoenix Feather burns up'); await wait(1100); }
       else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); payNote = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
@@ -138,17 +138,18 @@ window.Kit = function (def) {
     if (!e.v) { V.pts = 0; V.mult = 1; drawCalc(); return; }
     const k = Math.min(1, e.v / g.target), P = $('ptsBox'), M = $('multBox');
     // points and mult wind up, crash together and become the score
+    await wait(450);   // a moment to read points × mult
     Sfx.play('wind', k); const w = P.offsetWidth * 0.52;
     anim(P, [{}, { transform: 'translateX(-10px)', offset: 0.5 }, { transform: `translateX(${w}px) scale(.8)` }], 380, { easing: 'ease-in' }); await anim(M, [{}, { transform: 'translateX(10px)', offset: 0.5 }, { transform: `translateX(${-w}px) scale(.8)` }], 380, { easing: 'ease-in' }).finished;
     const c = mid($('calc')); Sfx.cue('slam', k); shake(6 + 16 * k); FX.burst(c.x, c.y, 24 + 70 * k, GOLD, 380 + 420 * k);
     const el = $('big'); el.innerHTML = '<b>0</b><span></span>'; el.getAnimations().forEach((a) => a.cancel());
     const b = el.firstChild, word = el.lastChild, text = short(e.v); b.style.fontSize = `calc(var(--u) * ${Math.min(26, 110 / Math.max(3.4, text.length))})`;
     anim(b, [{ transform: 'scale(.3)' }, { transform: 'scale(1.3)', offset: 0.4 }, { transform: 'scale(1)' }], 420);
-    const ms = (260 + 520 * k) / fast, t0 = performance.now(), from = V.score; let lastTick = 0;
+    const ms = (450 + 650 * k) / fast, t0 = performance.now(), from = V.score; let lastTick = 0;
     await new Promise((done) => { const step = (t) => { const q = Math.max(0, Math.min(1, (t - t0) / ms)), v = Math.round(e.v * (1 - Math.pow(1 - q, 2.4))); b.textContent = short(v); if (t - lastTick > 48 && q < 1) { lastTick = t; Sfx.play('tick', q); } if (q < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
     word.textContent = e.alone ? def.shout : k >= 0.5 ? 'Huge!' : k >= 0.3 ? 'Great!' : e.best && g.stats.hands > 3 ? 'New best!' : '';
     if (word.textContent) { punch(word, 1.4); if (e.alone) { FX.confetti(); shake(16); Sfx.cue('x', 10); } }
-    await wait(330 + 420 * k);
+    await wait(650 + 450 * k);
     const s = mid($('score')), m = mid(b);
     await anim(b, [{ transform: 'none', opacity: 1 }, { transform: `translate(${s.x - m.x}px,${s.y - m.y}px) scale(.25)`, opacity: 0.6 }], 260, { easing: 'ease-in' }).finished; el.innerHTML = '';
     V.score = from + e.v; V.pts = 0; V.mult = 1; drawScore(); drawCalc(); punch($('score'), 1.35); Sfx.play('coin'); FX.burst(s.x, s.y, 14, GOLD, 260);
@@ -156,7 +157,7 @@ window.Kit = function (def) {
   }
   // one action at a time; tapping while a hand scores speeds it up
   function act(fn) { if (busy || !g || g.phase !== 'play') return; const ev = fn(); if (!ev.length) { Sfx.cue('nope'); return; } run(ev); }
-  addEventListener('pointerdown', () => { if (busy) fast = 2.6; }, true);
+  addEventListener('pointerdown', () => { if (busy && performance.now() - since > 600) fast = 2.2; }, true);   // not from a double tap on Score
 
   // ---- shop ----
   const coin = `<span>${Art.ICON.coin}</span>`;

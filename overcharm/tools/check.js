@@ -10,7 +10,7 @@ for (const which of ['dice', 'slots']) {
         if (Math.random() < 0.5) { g.charms = C.slice().sort(() => Math.random() - 0.5).slice(0, 5).map((id) => ({ id, n: D.CHARMS[id].n || 0 })); g.leaveShop(); } continue;
       }
       rules.add(g.rule);
-      if (which === 'dice') { g.roll(); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); g.roll(); } assert(g.vals.every((v) => v >= 1 && v <= 6)); } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
+      if (which === 'dice') { g.roll(); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); const was = g.vals.slice(), sel = g.vals.map((_, i) => !!g.sel[i]), left = g.rolls, r = g.roll(); assert.deepEqual(r.length ? r[0].out : [], sel.flatMap((s, i) => (s ? [i] : []))); assert(g.vals.every((v, i) => sel[i] || v === was[i]), 'a die that was not picked changed'); assert.equal(g.rolls, left - (r.length ? 1 : 0)); } assert(g.vals.every((v) => v >= 1 && v <= 6)); } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
       if (which === 'slots') assert(g.bag.length >= 16);
       const before = JSON.stringify(g.save()); g.preview(); assert.equal(JSON.stringify(g.save()), before, 'the preview changed something');
       const twin = new D.Game(JSON.parse(before)), a = g.finish(), b = twin.finish(); assert.deepEqual(a, b, 'a saved game played differently');
