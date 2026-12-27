@@ -8,7 +8,7 @@ window.Kit = function (def) {
   <header class="top"><div class="pill" id="round"></div><div class="rule" id="rule" hidden></div><div class="pill coins"><span id="coinIco"></span><b id="coins">0</b></div></header>
   <section class="goal"><div class="nums"><b id="score">0</b><span id="target"></span></div><div class="bar"><i id="fill"></i></div></section>
   <section class="charms" id="charms" aria-label="Your charms"></section>
-  <section class="table" id="table"><div class="line"><div class="pips" id="pips"></div><div class="tip" id="tip"></div></div><div class="board" id="board"></div><div class="chips" id="chips"></div></section>
+  <section class="table" id="table"><div class="line"><div class="pips" id="pips"></div><div class="pips" id="pips2"></div><div class="tip" id="tip"></div></div><div class="board" id="board"></div><div class="chips" id="chips"></div></section>
   <section class="calc" id="calc"><div class="box pts" id="ptsBox"><b id="pts">0</b><span>points</span></div><em>×</em><div class="box mult" id="multBox"><b id="mult">1</b><span>mult</span></div></section>
   <footer class="acts"><button class="btn gear" id="gear" aria-label="Settings"></button><button class="btn swap" id="swap"><b></b><i></i></button><button class="btn cash" id="cash"><b></b></button></footer>
 </main><section id="shop" aria-label="Shop"></section><div id="big"></div><div id="cover"></div><div id="sheet"></div>`);
@@ -77,21 +77,23 @@ window.Kit = function (def) {
     }).join('');
     $('charms').querySelectorAll('button').forEach((b) => { b.onclick = () => { if (!busy) charmInfo(+b.dataset.i); }; });
   }
+  function drawPips() { $('pips').innerHTML = `<span>${Hand}s</span>` + Array.from({ length: g.handsMax }, (_, i) => `<i class="${i < g.hands ? 'on' : ''}"></i>`).join(''); if (def.pips) $('pips2').innerHTML = def.pips(g); }
   function drawTop() {
     $('round').innerHTML = `Round&nbsp;<b>${g.round}</b>${g.round <= ROUNDS ? '/' + ROUNDS : ''}`;
     $('coins').textContent = g.coins; $('target').textContent = 'of ' + short(g.target);
     $('rule').hidden = !g.rule; if (g.rule) $('rule').innerHTML = `<b>${RULES[g.rule].name}</b>${RULES[g.rule].text}`;
-    $('pips').innerHTML = `<span>${Hand}s</span>` + Array.from({ length: g.handsMax }, (_, i) => `<i class="${i < g.hands ? 'on' : ''}"></i>`).join('');
+    drawPips();
   }
   function drawScore() { $('score').textContent = short(V.score); $('fill').style.width = Math.min(100, V.score / g.target * 100) + '%'; }
   function drawCalc() { $('pts').textContent = short(V.pts); $('mult').textContent = short(V.mult); for (const k of ['pts', 'mult']) { const l = $(k).textContent.length; $(k).style.fontSize = l > 6 ? `calc(var(--u) * ${63 / l})` : ''; } $('calc').classList.toggle('live', V.live && V.pts > 0); heat(); }
   // the preview, the chips under the table and the buttons
   function drawHints() {
+    if (g.phase === 'play') drawPips();
     const p = g.phase === 'play' && g.ready ? g.preview() : { pts: 0, mult: 1 }; V.pts = p.pts; V.mult = p.mult; V.live = true; drawCalc();
     $('chips').innerHTML = g.phase === 'play' && g.ready ? def.chips(g).map(([a, b]) => `<span>${a}<b>+${b}</b></span>`).join('') : '';
     $('tip').textContent = g.phase === 'play' ? def.tip(g, records.hands < 6 && g.round <= 2) : '';
     const b = def.buttons(g), s = $('swap'), c = $('cash');
-    s.children[0].textContent = b.side; s.children[1].textContent = b.count; s.classList.toggle('dis', !b.count || !!b.sideOff); s.classList.toggle('ready', !!b.sideReady);
+    s.children[0].textContent = b.side; s.children[1].textContent = b.count; s.children[1].hidden = b.count == null; s.classList.toggle('dis', b.count === 0 || !!b.sideOff); s.classList.toggle('ready', !!b.sideReady);
     c.children[0].textContent = b.main; c.classList.toggle('dis', !!b.mainOff); c.classList.toggle('ready', !!b.mainReady);
   }
   function drawAll() { V.score = g.score; drawTop(); drawCharms(); drawScore(); def.draw(g); drawHints(); }
@@ -173,8 +175,8 @@ window.Kit = function (def) {
       el.innerHTML = `<header><h2>${d.name}</h2><div class="pay">${d.text}</div></header><p style="margin:0;text-align:center">${def.pickText}</p><div class="picks"></div>`;
       g.pick.from.forEach((x) => { const b = document.createElement('button'); b.innerHTML = def.pickHtml(g, x); b.onclick = () => pick(x, b); el.lastChild.append(b); });
     } else {
-      el.innerHTML = `<header><h2>Shop</h2><div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${html.slice(0, 3).join('')}<div class="two">${html.slice(3).join('')}</div><div class="own">${def.own(g)}</div>
-        <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Reroll <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
+      el.innerHTML = `<header><h2>Shop</h2><div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${html.slice(0, 3).join('')}<div class="two">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
+        <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Restock <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
       el.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => buy(+b.dataset.o, b); });
       $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('.offer').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
       $('go').onclick = () => { Sfx.cue('click'); payNote = null; g.leaveShop(); saveRun(); el.classList.remove('in'); drawAll(); if (g.rule) big(RULES[g.rule].name, RULES[g.rule].text); };
@@ -209,10 +211,17 @@ window.Kit = function (def) {
     s.querySelector('#how').onclick = () => { Sfx.cue('click'); how(); };
     const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); };
   }
-  function how() { sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
+  function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
+
+  // every charm, upgrade and house rule in the game
+  function all() {
+    const item = (art, d) => `<div class="item">${art}<p><b>${d.name}</b>${d.text}</p></div>`, cost = (n) => `<span class="price">${coin}${n}</span>`;
+    const charms = ['Common', 'Rare', 'Super rare'].map((n, r) => `<h3>${n} charms ${cost(RunKit.PRICE[r])}</h3>` + Object.keys(CHARMS).filter((id) => CHARMS[id].rar === r).map((id) => item(`<span class="charm r${r}">${charmArt(id)}</span>`, CHARMS[id])).join('')).join('');
+    sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}<h3>House rules, every third round</h3>${Object.values(RULES).map((d) => item('', d)).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
+  }
 
   // ---- title and results ----
-  function cover(html, dark) { const c = $('cover'); c.innerHTML = html; c.className = 'in' + (dark ? ' dark' : ''); [...c.children].forEach((e, i) => { e.style.animationDelay = i * 0.07 + 's'; }); return c; }
+  function cover(html, dark) { const c = $('cover'); c.innerHTML = html; c.className = 'in' + (dark ? ' dark' : ''); c.insertAdjacentHTML('beforeend', `<button class="btn gear" id="opts" aria-label="Settings">${Art.ICON.gear}</button>`); c.lastChild.onclick = settings; [...c.children].forEach((e, i) => { e.style.animationDelay = i * 0.07 + 's'; }); return c; }
   function start(saved) {
     try { g = new Game(saved || null); } catch (e) { g = new Game(null); }
     $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); payNote = null; saveRun(); drawAll();
@@ -221,9 +230,9 @@ window.Kit = function (def) {
   function title() {
     const saved = store.get('run'), ok = saved && saved.round && saved.phase !== 'over'; $('app').classList.add('off');
     const ch = def.floaters.map(([id, x, y], i) => `<span class="ch" style="left:calc(var(--u)*${x});top:calc(var(--u)*${y});animation-delay:${-i * 0.8}s">${charmArt(id)}</span>`).join('');
-    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${records.round ? `Best round ${records.round}, best ${hand} ${short(records.best)}` : def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button><button class="btn alt" id="new">New run</button>` : '<button class="btn cash" id="new">Play</button>'}<button class="btn alt" id="opts">Settings</button>`);
+    const c = cover(`<div class="fan">${def.fan}${ch}</div><h1>${def.name}</h1><p>${records.round ? `Best round ${records.round}, best ${hand} ${short(records.best)}` : def.tagline}</p>${ok ? `<button class="btn cash" id="cont">Continue round ${saved.round}</button><button class="btn alt" id="new">New run</button>` : '<button class="btn cash" id="new">Play</button>'}<button class="btn alt" id="all">Charms</button>`);
     if (ok) c.querySelector('#cont').onclick = () => { Sfx.cue('buy'); start(saved); };
-    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#opts').onclick = settings;
+    c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; c.querySelector('#all').onclick = () => { Sfx.cue('click'); all(); };
   }
   const stats = () => `<div class="stats"><div><b>${g.round}</b>round</div><div><b>${short(g.stats.best)}</b>best ${hand}</div><div><b>${g.stats.a}</b>${def.stats[0]}</div><div><b>${g.stats.b}</b>${def.stats[1]}</div></div>`;
   function won() {

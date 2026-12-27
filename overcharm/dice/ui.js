@@ -33,22 +33,28 @@
       await K.anim(el, [{ transform: from }, { transform: `translate(${K.rand(-16, 16)}px,-34px) rotate(${K.rand(-60, 60)}deg) scale(1.18)`, offset: 0.68 }, { transform: 'none' }], ms, { easing: 'cubic-bezier(.3,.7,.5,1)', fill: 'backwards' }).finished;
       clearInterval(t); face(el, e.vals[i], d); el.setAttribute('aria-label', `Die showing ${e.vals[i]}`); Sfx.cue('land'); K.shake(3); const m = K.mid(el); K.FX.burst(m.x, m.y + m.w * 0.4, 6, ['#fff6df', '#9cc7ff'], 200);
     }));
-    const { same, row } = g.groups(), hot = same.concat(row.length ? [row] : []).sort((a, b) => b.length - a.length)[0];
+    const best = g.hand(), hot = best && best.on;
     if (hot && hot.length >= 3) { hot.forEach((i, n) => setTimeout(() => { K.punch(els[i], 1.22); Sfx.play('pts', n * 2); }, n * 70)); if (hot.length >= 4) { Sfx.cue('one'); hot.forEach((i) => { const m = K.mid(els[i]); K.FX.burst(m.x, m.y, 10, K.GOLD, 380); }); } await K.wait(hot.length * 70 + 60); }
   }
+  const row = (vals, sel = [], cls = '') => `<div class="mini ${cls}">${vals.map((v, i) => `<span class="dieb${sel.includes(i) ? ' sel' : ''}">${die(v)}</span>`).join('')}</div>`;
+  const step = (n, title, html) => `<div class="step"><h3><i>${n}</i>${title}</h3>${html}</div>`;
   K = Kit({
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
-    chips(g) { const { same, row } = g.groups(), out = same.map((s) => [`${s.length} same`, R.SAME[s.length]]); if (row.length) out.push([`Run of ${row.length}`, R.ROW[row.length]]); if (g.rolls) out.push(['Unused', R.SPARE * g.rolls]); return out; },
-    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.rolls ? (learn ? 'Out of rolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
-    buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.rolls, sideReady: !g.ready || (g.rolls && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.rolls }),
+    chips(g) { const h = g.hand(); return h ? [[h.name, h.mult]] : []; },
+    pips: (g) => `<span>Rerolls</span>${Array.from({ length: Math.max(g.rollsMax || 0, g.rolls) }, (_, i) => `<i class="re${i < g.rolls ? ' on' : ''}"></i>`).join('')}`,
+    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.rolls ? (learn ? 'Out of rerolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
+    buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.rolls && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.rolls }),
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
     offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
-    own: (g) => g.set.map((d, i) => die([5, 3, 6, 2, 4][i], d)).join(''),
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
-    how: `<p><b>Roll five dice</b>, then tap the ones you want to change and hit <b>Reroll</b>. Only those dice roll again. You get three rolls each throw, counting the first.</p><p><b>Score</b> gives the dice added up × mult. Mult comes from dice that match and dice that run in a row, like 2 3 4.</p>
-      <div class="tiers" style="grid-template-columns:repeat(4,1fr)">${[2, 3, 4, 5].map((n) => `<div><b>${n}</b>same<br>+${R.SAME[n]}</div>`).join('')}</div><div class="tiers" style="grid-template-columns:repeat(3,1fr)">${[3, 4, 5].map((n) => `<div><b>${n}</b>in a row<br>+${R.ROW[n]}</div>`).join('')}</div><p>Each roll you don’t use gives +${R.SPARE} mult.</p>`,
+    howAll: () => step(1, 'Roll', row([6, 6, 2, 6, 1])) +
+      step(2, 'Tap dice, then reroll them', row([6, 6, 2, 6, 1], [2, 4]) + '<div class="down"></div>' + row([6, 6, 3, 6, 6]) + `<p>${R.REROLLS} rerolls a round. Each one can throw any number of dice.</p>`) +
+      step(3, 'Score', `<div class="sum"><div class="box pts"><b>27</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${27 * (1 + R.HANDS.four.mult)}</b></div>`) +
+      step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
+      step(5, 'Buy charms to score more', `<div class="mini charmrow">${['boat', 'cherries', 'cat', 'bullseye', 'crown'].map((id) => `<span class="charm r${R.CHARMS[id].rar}">${Art.charm(id)}</span>`).join('')}</div>`) +
+      `<h2>Hands</h2><p>Your best hand counts.</p><div class="hands">${Object.values(R.HANDS).sort((x, y) => x.mult - y.mult).map((h) => `<div>${row(h.eg)}<span>${h.name}${h.rare ? '<small>Needs the Magnet</small>' : ''}</span><b>+${h.mult}</b></div>`).join('')}</div>`,
   });
 })();

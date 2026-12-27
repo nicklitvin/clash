@@ -18,3 +18,11 @@
 .picks { flex-wrap: wrap; gap: calc(var(--u) * 3.4); }
 .picks button { display: grid; justify-items: center; gap: 6px; font-size: calc(var(--u) * 3.6); }
 @media (prefers-reduced-motion: reduce) { .swap.ready:not(.dis) { animation: none; } }
+h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
+#cover .gear { position: absolute; left: calc(var(--u) * 3.5); bottom: calc(var(--bot) + var(--u) * 3); width: calc(var(--u) * 14.5); height: calc(var(--u) * 14.5); }
+@media (min-aspect-ratio: 3/5) { #cover .gear { left: calc(50% - var(--u) * 46.5); } }
+.stick { position: sticky; bottom: 0; z-index: 3; }
+.list { gap: calc(var(--u) * 2.2); } .list h3 { display: flex; justify-content: space-between; margin-top: calc(var(--u) * 3); color: var(--gold); } .list h3 .price { font-size: inherit; color: #fff; }
+.item { display: flex; align-items: center; gap: calc(var(--u) * 3.5); min-height: calc(var(--u) * 14); } .item > .charm { width: calc(var(--u) * 14); flex: none; } .item > .art { width: calc(var(--u) * 14); flex: none; display: grid; place-items: center; }
+.panel .item p { line-height: 1.2; font-size: calc(var(--u) * 3.9); } .panel .item p b { display: block; color: #fff; font: 400 calc(var(--u) * 4.9)/1.15 "Lilita One", sans-serif; }
+.panel .stick { box-shadow: 0 calc(var(--u) * 1.2) 0 rgba(20, 8, 32, .5), 0 0 0 calc(var(--bot) + var(--u) * 10) #35204d; clip-path: inset(calc(var(--u) * -2.5) -100vw -100vh); }

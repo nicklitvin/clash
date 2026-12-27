@@ -17,3 +17,20 @@ html, body { background: #14305e; }
 .dieb.sel::after { content: "Reroll"; position: absolute; left: 50%; top: calc(var(--u) * -2.6); transform: translateX(-50%); background: #35a7ff; color: #fff; font: 400 calc(var(--u) * 3.7)/1.3 "Lilita One", sans-serif; padding: 0 calc(var(--u) * 2); border-radius: 99px; z-index: 2; }
 .own .die { --d: calc(var(--u) * 9); } .picks .die { --d: calc(var(--u) * 19); margin-bottom: 8px; } .offer .art .die { --d: calc(var(--u) * 9.4); }
 .fan .die { --d: calc(var(--u) * 27); position: absolute; }
+.line { position: relative; } .line .tip { position: absolute; left: 0; right: 0; top: calc(var(--u) * 7.5); text-align: center; }
+.pips i.re.on { background: #35a7ff; }
+.chips > span { height: calc(var(--u) * 7.4); font-size: calc(var(--u) * 4.4); } .chips b { font-size: calc(var(--u) * 5.2); }
+.item .art .die { --d: calc(var(--u) * 13); }
+/* how to play */
+.step { display: grid; gap: calc(var(--u) * 2.6); background: rgba(0, 0, 0, .22); border-radius: calc(var(--u) * 5); padding: calc(var(--u) * 3.5); }
+.step h3 { display: flex; align-items: center; gap: calc(var(--u) * 2.4); } .step h3 i { flex: none; width: calc(var(--u) * 7); line-height: calc(var(--u) * 7); border-radius: 50%; background: var(--gold); color: var(--ink); text-align: center; font-style: normal; }
+.step p { text-align: center; font-size: calc(var(--u) * 3.8); }
+.mini { display: flex; justify-content: center; gap: calc(var(--u) * 3); } .mini .dieb { position: relative; --d: calc(var(--u) * 13); }
+.charmrow { gap: calc(var(--u) * 2.4); } .charmrow .charm { width: calc(var(--u) * 14); }
+.down { justify-self: center; border: calc(var(--u) * 2.6) solid transparent; border-top-color: #35a7ff; border-bottom: 0; }
+.sum { display: flex; align-items: center; gap: calc(var(--u) * 1.8); font: 400 calc(var(--u) * 6)/1 "Lilita One", sans-serif; } .sum em { font-style: normal; } .sum .box { height: calc(var(--u) * 15); } .sum .box b { font-size: calc(var(--u) * 8); font-weight: 400; } .sum .box span { font: 800 calc(var(--u) * 3)/1.3 Nunito, sans-serif; } .sum .tot { font-size: calc(var(--u) * 9); font-weight: 400; color: var(--gold); }
+.step .bar { margin: 0; height: calc(var(--u) * 5); }
+.hands { display: grid; gap: calc(var(--u) * 1.6); } .hands > div { display: grid; grid-template-columns: calc(var(--u) * 41) 1fr auto; align-items: center; gap: calc(var(--u) * 2.5); background: rgba(0, 0, 0, .22); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 2.2) calc(var(--u) * 3); line-height: 1.15; }
+.hands .mini { justify-content: flex-start; gap: calc(var(--u) * 1); } .hands .dieb { --d: calc(var(--u) * 6); } .hands small { display: block; font-size: calc(var(--u) * 3); opacity: .75; } .hands b { font: 400 calc(var(--u) * 6)/1 "Lilita One", sans-serif; color: #ff9c8f; }
+.step p { text-wrap: balance; } .step h3 + .mini:has(.sel) { margin-top: calc(var(--u) * 3); }
+.hands > div { grid-template-columns: calc(var(--u) * 37) 1fr auto; } .hands .dieb { --d: calc(var(--u) * 5.3); }
