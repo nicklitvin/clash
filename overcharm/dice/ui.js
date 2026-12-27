@@ -9,8 +9,8 @@
   const TILT = [-7, 5, -3, 6, -5, 4, -6];
   let K, els = [];
 
-  // the dice that make up the hand named under the table have red dots, the others black
-  const light = (g) => { const best = g.ready && g.hand(), on = best ? best.on : []; els.forEach((el, i) => el.classList.toggle('hot', on.includes(i))); };
+  // the dice that score (the hand named under the table) have red dots, the others black
+  const light = (g) => { const on = g.ready ? g.scoring() : []; els.forEach((el, i) => el.classList.toggle('hot', on.includes(i))); };
   function place() {   // two rows, as big as the board allows
     const b = K.$('board'), n = els.length, u = K.$('app').offsetWidth / 100, W = b.clientWidth, H = b.clientHeight, top = Math.ceil(n / 2), size = Math.min(W / (top + 0.45), H / 2.45, u * 28), gap = Math.min((H - size * 2) / 3, u * 6), y0 = (H - size * 2 - gap) / 2;
     els.forEach((el, i) => { const row = i < top ? 0 : 1, m = row ? n - top : top, k = i - (row ? top : 0), s = Math.min(size * 1.16, W / m); el.style.setProperty('--d', size + 'px'); el.style.left = W / 2 + (k - (m - 1) / 2) * s - size / 2 + 'px'; el.style.top = y0 + row * (size + gap) + 'px'; el.style.rotate = TILT[i] + 'deg'; });
@@ -45,6 +45,7 @@
   const hands = () => `<div class="hands">${HAND_IDS.map((id) => { const h = R.HANDS[id]; return `<div>${row(h.eg)}<span>${h.name}${lvl(id)}</span><b>+${K.g ? K.g.multOf(id) : h.mult}</b></div>`; }).join('')}</div>`;
   const BOX = '<svg viewBox="0 0 64 64"><rect x="9" y="26" width="46" height="32" rx="5" fill="#9a5cff" stroke="#231433" stroke-width="4"/><rect x="5" y="15" width="54" height="14" rx="5" fill="#b98aff" stroke="#231433" stroke-width="4"/><path d="M32 15v43" stroke="#ffc93c" stroke-width="8"/><path d="M32 14C24 0 12 6 20 14ZM32 14C40 0 52 6 44 14Z" fill="#ffc93c" stroke="#231433" stroke-width="4" stroke-linejoin="round"/></svg>';
   const NOTES = [
+    { v: '1.4.0', date: 'Dec 27, 2026', notes: ['Only the dice in your hand score now: the ones with red dots. With no hand, your highest die scores.', 'Charms and upgrades that work on a die only count when that die scores.', 'Round targets are lower to match.'] },
     { v: '1.3.2', date: 'Dec 27, 2026', notes: ['House rules are easy to spot: a gold bar shows the rule for the whole round.'] },
     { v: '1.3.1', date: 'Dec 27, 2026', notes: ['The ad in the shop has a card like everything else, and never covers a message.', 'The upgrade cards in the shop are centered.'] },
     { v: '1.3.0', date: 'Dec 27, 2026', notes: ['Achievements unlock new charms: 14 of them, one for each. What you have already done counts.'] },
@@ -68,7 +69,7 @@
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
-    chips(g) { const h = g.hand(); return h ? [[h.name, h.mult]] : []; },
+    chips(g) { const h = g.hand(); return [h ? [h.name, h.mult] : ['Highest die only']]; },
     pips: (g) => `<span>Rerolls</span>${Array.from({ length: Math.max(g.rollsMax || 0, g.rolls) }, (_, i) => `<i class="re${i < g.rolls ? ' on' : ''}"></i>`).join('')}`,
     tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.rolls ? (learn ? 'Out of rerolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
     buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.rolls && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.rolls }),
@@ -78,9 +79,9 @@
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
     howAll: () => step(1, 'Roll', row([6, 6, 2, 6, 1], [], [0, 1, 3])) +
       step(2, 'Tap dice, then reroll them', row([6, 6, 2, 6, 1], [2, 4], [0, 1, 3]) + '<div class="down"></div>' + row([6, 6, 3, 6, 6], [], [0, 1, 3, 4]) + `<p>${R.REROLLS} rerolls a round. Each one can throw any number of dice.</p>`) +
-      step(3, 'Score', `<div class="sum"><div class="box pts"><b>27</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${27 * (1 + R.HANDS.four.mult)}</b></div>`) +
+      step(3, 'Score', `<div class="sum"><div class="box pts"><b>24</b><span>red dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${24 * (1 + R.HANDS.four.mult)}</b></div>`) +
       step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
       step(5, 'Buy charms to score more', `<div class="mini charmrow">${['boat', 'cherries', 'cat', 'bullseye', 'crown'].map((id) => `<span class="charm r${R.CHARMS[id].rar}">${Art.charm(id)}</span>`).join('')}</div>`) +
-      `<h2>Hands</h2><p>Your best hand counts. Level hands up in the shop.</p>${hands()}`,
+      `<h2>Hands</h2><p>Only the dice in your best hand score. They have red dots. With no hand, just your highest die scores. Level hands up in the shop.</p>${hands()}`,
   });
 })();

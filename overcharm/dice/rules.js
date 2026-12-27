@@ -1,5 +1,6 @@
 // Clatter's rules: roll five dice, pick the ones to roll again, then score.
-// Points are the dice added up. Mult comes from the best hand the dice make, like in poker.
+// Mult comes from the best hand the dice make, like in poker. Points are the dice in that hand added up; the others don't
+// score, and charms and upgrades that work per die skip them. Without a hand, only the highest die scores.
 // The first roll of a throw is free. Rerolls are shared by the whole round, and one covers any number of dice.
 (function (root) {
   'use strict';
@@ -21,36 +22,36 @@
     row6: { name: 'Run of 6', mult: 34, up: 20, eg: [1, 2, 3, 4, 5, 6], rare: true },
     six: { name: 'Six of a kind', mult: 60, up: 35, eg: [6, 6, 6, 6, 6, 6], rare: true },
   };
-  const TARGETS = [250, 450, 750, 1200, 1750, 2600, 3700, 5000, 6700, 8800, 12000, 16000];
+  const TARGETS = [200, 340, 550, 850, 1250, 1850, 2600, 3500, 4700, 6200, 8400, 11000];
 
-  // die: runs for each die as it scores. passive: changes what counts, so the preview shows it too.
-  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total }
+  // die: runs for each die that scores. passive: changes what counts, so the preview shows it too.
+  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total: all dice, on: the dice that score }
   const CHARMS = Object.assign(COMMON('throw'), {
-    boat: { name: 'Paper Boat', rar: 0, text: 'Every die gives +4 points', die: (a) => a.pts(4) },
-    bell: { name: 'Brass Bell', rar: 0, text: '6s give +8 points and +1 mult', die: (a, e) => { if (e.v === 6) { a.pts(8); a.mult(1); } } },
-    fish: { name: 'Goldfish', rar: 0, text: '1s and 2s give +4 mult', die: (a, e) => e.v <= 2 && a.mult(4) },
-    sun: { name: 'Sun Pin', rar: 0, text: 'Even dice give +2 mult', die: (a, e) => e.v % 2 === 0 && a.mult(2) },
-    moon: { name: 'Moon Pin', rar: 0, text: 'Odd dice give +2 mult', die: (a, e) => e.v % 2 === 1 && a.mult(2) },
+    boat: { name: 'Paper Boat', rar: 0, text: 'Every scoring die gives +4 points', die: (a) => a.pts(4) },
+    bell: { name: 'Brass Bell', rar: 0, text: 'Scoring 6s give +8 points and +1 mult', die: (a, e) => { if (e.v === 6) { a.pts(8); a.mult(1); } } },
+    fish: { name: 'Goldfish', rar: 0, text: 'Scoring 1s and 2s give +4 mult', die: (a, e) => e.v <= 2 && a.mult(4) },
+    sun: { name: 'Sun Pin', rar: 0, text: 'Even scoring dice give +2 mult', die: (a, e) => e.v % 2 === 0 && a.mult(2) },
+    moon: { name: 'Moon Pin', rar: 0, text: 'Odd scoring dice give +2 mult', die: (a, e) => e.v % 2 === 1 && a.mult(2) },
     cherries: { name: 'Twin Cherries', rar: 0, text: 'Any dice that match: +7 mult', add: (a, e) => e.same >= 2 && a.mult(7) },
     leaf: { name: 'Leaf Pin', rar: 0, text: 'Any run of 3 or more: +10 mult', add: (a, e) => e.row >= 3 && a.mult(10) },
     cat: { name: 'Lucky Cat', rar: 1, text: '+4 mult for each reroll you have left', add: (a, e) => a.mult(4 * e.left) },
     teapot: { name: 'Teapot', rar: 1, text: '+2 rerolls every round', rolls: 2 },
     snowball: { name: 'Snowball', rar: 1, text: 'Grows by +2 mult each time 3 or more dice match', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.same >= 3) a.grow(2); a.mult(e.n()); } },
     ribbon: { name: 'Rainbow Ribbon', rar: 1, text: 'No two dice the same: ×3.5', times: (a, e) => e.same < 2 && a.x(3.5) },
-    candle: { name: 'Candle', rar: 1, text: 'Dice add up to exactly 17: ×4', times: (a, e) => e.total === 17 && a.x(4) },
+    candle: { name: 'Candle', rar: 1, text: 'All your dice add up to exactly 17: ×4', times: (a, e) => e.total === 17 && a.x(4) },
     centipede: { name: 'Centipede', rar: 1, text: 'A run of 4 or more: ×2.5', times: (a, e) => e.row >= 4 && a.x(2.5) },
-    mirror: { name: 'Hand Mirror', rar: 1, text: 'Your 2 highest dice score twice', passive: true, twice: true },
+    mirror: { name: 'Hand Mirror', rar: 1, text: 'Your 2 highest scoring dice score twice', passive: true, twice: true },
     elastic: { name: 'Rubber Band', rar: 1, text: 'Runs may skip a number once', passive: true, skip: true },
     bullseye: { name: 'Bullseye', rar: 2, text: '4 or more dice match: ×2.5', times: (a, e) => e.same >= 4 && a.x(2.5) },
     magnet: { name: 'Magnet', rar: 2, text: 'Throw 1 more die', dice: 1 },
     starjar: { name: 'Star Jar', rar: 2, text: 'Grows by ×0.1 each time 3 or more dice match', n: 1, now: (n) => `×${n.toFixed(1)}`, times: (a, e) => { if (e.same >= 3) a.grow(0.1); if (e.n() > 1.01) a.x(r1(e.n())); } },
     // unlocked by achievements (GOALS)
     acorn: { name: 'Acorn', rar: 0, locked: true, text: '+1 mult for every round you have reached', now: (n, run) => `+${run.round} mult`, add: (a, e) => a.mult(e.run.round) },
-    fire: { name: 'Fire Pin', rar: 0, locked: true, text: '5s and 6s give +2 mult', die: (a, e) => e.v >= 5 && a.mult(2) },
-    clover: { name: 'Four-Leaf Clover', rar: 0, locked: true, text: '4s give +5 mult', die: (a, e) => e.v === 4 && a.mult(5) },
-    lantern: { name: 'Lantern', rar: 0, locked: true, text: '1s give +15 points', die: (a, e) => e.v === 1 && a.pts(15) },
+    fire: { name: 'Fire Pin', rar: 0, locked: true, text: 'Scoring 5s and 6s give +2 mult', die: (a, e) => e.v >= 5 && a.mult(2) },
+    clover: { name: 'Four-Leaf Clover', rar: 0, locked: true, text: 'Scoring 4s give +5 mult', die: (a, e) => e.v === 4 && a.mult(5) },
+    lantern: { name: 'Lantern', rar: 0, locked: true, text: 'Scoring 1s give +15 points', die: (a, e) => e.v === 1 && a.pts(15) },
     umbrella: { name: 'Umbrella', rar: 1, locked: true, text: 'Rounds with a house rule: ×3', times: (a, e) => e.run.rule && a.x(3) },
-    drum: { name: 'Drum', rar: 1, locked: true, text: 'Dice add up to 24 or more: ×2.5', times: (a, e) => e.total >= 24 && a.x(2.5) },
+    drum: { name: 'Drum', rar: 1, locked: true, text: 'All your dice add up to 24 or more: ×2.5', times: (a, e) => e.total >= 24 && a.x(2.5) },
     key: { name: 'Golden Key', rar: 1, locked: true, text: 'Score a throw without rerolling: ×2.5', times: (a, e) => !e.used && a.x(2.5) },
     mushroom: { name: 'Mushroom', rar: 1, locked: true, text: 'Two different pairs, or better: ×2.5', times: (a, e) => e.matches >= 2 && a.x(2.5) },
     kite: { name: 'Kite', rar: 1, locked: true, text: 'Each die in a run gives +5 mult', add: (a, e) => a.mult(5 * e.row) },
@@ -58,7 +59,7 @@
     medal: { name: 'Medal', rar: 1, locked: true, text: '+5 mult for every hand level you have gained', now: (n, run) => `+${5 * run.gained} mult`, add: (a, e) => a.mult(5 * e.run.gained) },
     trophy: { name: 'Trophy', rar: 2, locked: true, text: 'Every throw: ×2', times: (a) => a.x(2) },
     anchor: { name: 'Anchor', rar: 2, locked: true, text: 'Grows by +2 mult every throw', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { a.grow(2); a.mult(e.n()); } },
-    gem: { name: 'Diamond', rar: 2, locked: true, text: 'Each 6 gives ×1.3', times: (a, e) => e.vals.forEach((v, i) => v === 6 && a.x(1.3, '', [i])) },
+    gem: { name: 'Diamond', rar: 2, locked: true, text: 'Each scoring 6 gives ×1.3', times: (a, e) => e.on.forEach((i) => e.vals[i] === 6 && a.x(1.3, '', [i])) },
   });
   // achievements: name, text, how far the player's records r are, how far to go, and the charm each one unlocks. None may need the Magnet
   const made = (r, id) => (r.made && r.made[id] ? 1 : 0);
@@ -73,9 +74,9 @@
   // a die can hold one scoring upgrade (mod) and one rolling upgrade (kind)
   const TWEAKS = {
     gold: { name: 'Gilded', text: 'The die gives +1 coin when it scores', price: 4, mod: true },
-    bright: { name: 'Shining', text: 'The die gives +12 points', price: 3, mod: true },
-    charged: { name: 'Charged', text: 'The die gives +5 mult', price: 4, mod: true },
-    prism: { name: 'Prism', text: 'The die gives ×1.4 mult', price: 6, mod: true },
+    bright: { name: 'Shining', text: 'The die gives +12 points when it scores', price: 3, mod: true },
+    charged: { name: 'Charged', text: 'The die gives +5 mult when it scores', price: 4, mod: true },
+    prism: { name: 'Prism', text: 'The die gives ×1.4 mult when it scores', price: 6, mod: true },
     high: { name: 'High Die', text: 'Only rolls 4, 5 or 6', price: 4, faces: [4, 5, 6] },
     low: { name: 'Low Die', text: 'Only rolls 1, 2 or 3', price: 3, faces: [1, 2, 3] },
     six: { name: 'Loaded Die', text: 'Rolls a 6 half of the time', price: 5, faces: [1, 2, 3, 4, 5, 6, 6, 6, 6, 6] },
@@ -147,9 +148,9 @@
       for (const v in at) if (at[v].length > 1 && !(blank && v === '1')) same.push(at[v]);
       let row = [];
       if (this.rule !== 'norow') {
-        for (let s = 1; s <= 6; s++) { if (!at[s]) continue; let skip = this.has('skip') ? 1 : 0; const r = [s]; for (let v = s + 1; v <= 6; v++) { if (at[v]) r.push(v); else if (skip && at[v + 1]) skip = 0; else break; } if (r.length > row.length) row = r; }
+        for (let s = 1; s <= 6; s++) { if (!at[s]) continue; let skip = this.has('skip') ? 1 : 0; const r = [s]; for (let v = s + 1; v <= 6; v++) { if (at[v]) r.push(v); else if (skip && at[v + 1]) skip = 0; else break; } if (r.length >= row.length) row = r; }
       }
-      return { same: same.sort((a, b) => a.length - b.length), row: row.length >= 3 ? row.map((v) => at[v][0]) : [] };
+      return { same: same.sort((a, b) => a.length - b.length), row: row.length >= 3 ? row.map((v) => at[v].find((i) => this.die(i).mod) ?? at[v][0]) : [] };
     }
     // the best hand on the table: { id, name, mult, on: its dice }
     hand() {
@@ -159,10 +160,12 @@
       if (row.length) add('row' + row.length, row);
       return all.sort((x, y) => y.mult - x.mult)[0] || null;
     }
+    // the dice that score, left to right: the hand's, or else the highest one
+    scoring() { const h = this.hand(); return h ? h.on.slice().sort((a, b) => a - b) : this.vals.length ? [this.vals.indexOf(Math.max(...this.vals))] : []; }
     tally(ev) {
       const { same, row } = this.groups(), a = this.api(ev), big = same.length ? same[same.length - 1].length : 1, total = this.vals.reduce((x, y) => x + y, 0);
-      const e = { vals: this.vals, same: big, row: row.length, left: this.rolls, total, used: this.used, matches: same.length };
-      const all = this.vals.map((_, i) => i), again = this.has('twice') ? all.slice().sort((x, y) => this.vals[y] - this.vals[x]).slice(0, 2) : [];
+      const e = { vals: this.vals, same: big, row: row.length, left: this.rolls, total, used: this.used, matches: same.length, on: this.scoring() };
+      const all = e.on, again = this.has('twice') ? all.slice().sort((x, y) => this.vals[y] - this.vals[x]).slice(0, 2) : [];
       all.concat(again).forEach((i, n) => {
         const v = this.vals[i], k = n >= all.length;
         const m = this.die(i).mod, on = [i]; a.pts(v, '', on);
@@ -170,7 +173,7 @@
         this.fire(ev, 'die', Object.assign({ v }, e), on);
       });
       const best = this.hand(); if (best) a.mult(best.mult, best.name, best.on);
-      this.vals.forEach((v, i) => { if (this.die(i).mod === 'prism') a.x(1.4, '', [i]); });
+      all.forEach((i) => { if (this.die(i).mod === 'prism') a.x(1.4, '', [i]); });
       if (big >= 4) this.stats.a++; if (row.length >= 5) this.stats.b++;
       return e;
     }

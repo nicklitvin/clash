@@ -91,7 +91,7 @@ window.Kit = function (def) {
   function drawHints() {
     if (g.phase === 'play') drawPips();
     const p = g.phase === 'play' && g.ready ? g.preview() : { pts: 0, mult: 1 }; V.pts = p.pts; V.mult = p.mult; V.live = true; drawCalc();
-    $('chips').innerHTML = (g.phase === 'play' && g.ready ? def.chips(g).map(([a, b]) => `<span>${a}<b>+${b}</b></span>`).join('') : '') || def.noChips || '';
+    $('chips').innerHTML = (g.phase === 'play' && g.ready ? def.chips(g).map(([a, b]) => `<span>${a}${b == null ? '' : `<b>+${b}</b>`}</span>`).join('') : '') || def.noChips || '';
     $('tip').textContent = g.phase === 'play' ? def.tip(g, records.hands < 6 && g.round <= 2) : '';
     const b = def.buttons(g), s = $('swap'), c = $('cash');
     s.children[0].textContent = b.side; s.children[1].textContent = b.count; s.children[1].hidden = b.count == null; s.classList.toggle('dis', b.count === 0 || !!b.sideOff); s.classList.toggle('ready', !!b.sideReady);
