@@ -1,7 +1,7 @@
 # Run once (Actions > Clatter: Apple setup > Run workflow): registers the bundle ID com.nicklitvin.clatter and makes
 # its App Store provisioning profile ("Clatter App Store CI") with your existing Apple Distribution
 # certificate. It never creates, changes or revokes certificates. Then it checks the App Store Connect app
-# record and, if it is missing, says how to make it (Apple only allows that by hand).
+# record, makes the "Remove ads" purchase ($1.99, clatter/scripts/noads.py) and, if the app record is missing, says how to make it (Apple only allows that by hand).
 # Uses the same five secrets as the TestFlight workflow. Safe to run again: it skips what is already there.
 name: 'Clatter: Apple setup'
 
@@ -33,3 +33,4 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Secret $v is missing (Settings > Secrets and variables > Actions)."; exit 1; }
           done
           python3 orbit-hop/scripts/asc.py ${{ inputs.only_status && 'status' || 'setup' }}
+          python3 clatter/scripts/noads.py ${{ inputs.only_status && 'status' || 'setup' }}

@@ -137,7 +137,7 @@ window.Kit = function (def) {
     if (ev.some((e) => e.t === 'score')) { def.scoring(false); drawAll(); } else drawHints();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (g.phase === 'over') over();
   }
-  function big(a, b, ms = 1050) { const el = $('big'); el.innerHTML = `<b></b><span></span>`; if (ms > 1050) { el.classList.add('gift'); setTimeout(() => el.classList.remove('gift'), ms); } el.children[0].textContent = a; el.children[1].textContent = b; el.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.8 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: ms / fast, fill: 'forwards' }); }
+  function big(a, b, ms = 1050) { popUp++; syncAd(); setTimeout(() => { popUp--; syncAd(); }, ms / fast); const el = $('big'); el.innerHTML = `<b></b><span></span>`; if (ms > 1050) { el.classList.add('gift'); setTimeout(() => el.classList.remove('gift'), ms); } el.children[0].textContent = a; el.children[1].textContent = b; el.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.8 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: ms / fast, fill: 'forwards' }); }
   async function score(e) {
     records.hands++;
     if (!e.v) { V.pts = 0; V.mult = 1; drawCalc(); return; }
@@ -164,9 +164,9 @@ window.Kit = function (def) {
   function act(fn) { if (busy || !g || g.phase !== 'play') return; const ev = fn(); if (!ev.length) { Sfx.cue('nope'); return; } run(ev); }
   addEventListener('pointerdown', () => { if (busy && performance.now() - since > 600) fast = 2.2; }, true);   // not from a double tap on Score
 
-  // ---- the banner ad in the shop (dice/app.js talks to the iPhone app). Nothing may ever cover it, so it hides under sheets ----
-  const App = def.app; let adOn = false;
-  function syncAd() { if (!App) return; const a = $('ad'); if (a && $('shop').classList.contains('in') && !$('sheet').classList.contains('in') && !$('cover').classList.contains('in')) App.showAd(a); else App.hideAd(); }
+  // ---- the banner ad in the shop (dice/app.js talks to the iPhone app). Nothing may ever cover it, so it hides under sheets and big messages ----
+  const App = def.app; let adOn = false, popUp = 0;
+  function syncAd() { if (!App) return; const a = $('ad'); if (a && !popUp && $('shop').classList.contains('in') && !$('sheet').classList.contains('in') && !$('cover').classList.contains('in')) App.showAd(a); else App.hideAd(); }
   if (App) {
     App.onSaid = (t) => pop({ x: innerWidth / 2, y: innerHeight * 0.3 }, 'n said', t);
     App.onNoAds = () => {   // bought, restored or refunded, or the price came in: redraw what shows it
@@ -189,11 +189,11 @@ window.Kit = function (def) {
       el.innerHTML = `<header><h2>${d.name}</h2><div class="pay">${d.text}</div></header><p style="margin:0;text-align:center">${def.pickText}</p><div class="picks"></div>`;
       g.pick.from.forEach((x) => { const b = document.createElement('button'); b.innerHTML = def.pickHtml(g, x); b.onclick = () => pick(x, b); el.lastChild.append(b); });
     } else {
-      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}<div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${adOn ? '<div class="ad" id="ad"></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
+      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}<div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${adOn ? '<div class="offer adbox"><small>Ad</small><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
         <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Restock <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
       el.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => buy(+b.dataset.o, b); });
       if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); App.removeAds(); };
-      $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('.offer').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
+      $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('[data-o]').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
       $('go').onclick = () => { Sfx.cue('click'); payNote = null; g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) big(RULES[g.rule].name, RULES[g.rule].text); };
     }
     el.classList.add('in'); if (fresh) setTimeout(syncAd, 420); else syncAd();
@@ -202,7 +202,7 @@ window.Kit = function (def) {
   function buy(i, b) {
     if (!g || g.phase !== 'shop') return;   // a tap while the shop slides away
     const o = g.offers[i], full = o.kind === 'charm' && g.charms.length >= MAX_CHARMS;
-    if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', 'Your 5 slots are full<small>Tap a charm to sell it</small>'); return; }
+    if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', 'Your 5 slots are full<small>Tap a charm to sell it</small>', 10); return; }
     Sfx.cue('buy'); const m = mid(b); FX.burst(m.x, m.y, 22, GOLD, 360); saveRun(); openShop();
     if (g.gift) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); if (t.big) { Sfx.cue('one'); FX.confetti(); big(t.big, t.sub, 2300); } else pop(m, 'm', t.sub); }
     if (o.kind === 'charm') { const c = $('charms').children[g.charms.length - 1]; punch(c, 1.6, 420); const q = mid(c); FX.burst(q.x, q.y, 14, GOLD, 260); }

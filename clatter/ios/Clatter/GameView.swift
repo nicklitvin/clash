@@ -189,6 +189,8 @@ final class AdSlot: NSObject, BannerViewDelegate {
         b.adUnitID = adUnitID
         b.delegate = self
         b.isHidden = true
+        b.layer.cornerRadius = 8   // like its place on the page (.ad in kit.css)
+        b.clipsToBounds = true
         webView.addSubview(b)
         banner = b
         return b
