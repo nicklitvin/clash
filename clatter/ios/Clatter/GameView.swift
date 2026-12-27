@@ -20,13 +20,14 @@ struct GameView: UIViewRepresentable {
         contentController.add(context.coordinator, name: "haptic")
         contentController.add(context.coordinator, name: "store")
         contentController.add(context.coordinator, name: "ads")      // the banner in the shop (dice/app.js)
+        contentController.add(context.coordinator, name: "noads")    // the "Remove ads" purchase (NoAds.swift)
         contentController.add(context.coordinator, name: "review")   // App Store reviews
         contentController.addUserScript(WKUserScript(source: NativeStore.bootstrapScript(),
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
 
         // The real screen scale, so the canvas never draws at 1x while the web view is still starting.
-        contentController.addUserScript(WKUserScript(source: "window.NATIVE_SCALE = \(UIScreen.main.scale); window.APP_STORE_ID = \"\(Reviews.appStoreID)\";",
+        contentController.addUserScript(WKUserScript(source: "window.NATIVE_SCALE = \(UIScreen.main.scale); window.APP_STORE_ID = \"\(Reviews.appStoreID)\"; window.NO_ADS = \(NoAds.remembered);",
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
 
@@ -62,6 +63,9 @@ struct GameView: UIViewRepresentable {
                 NativeStore.apply(message.body)
             case "ads":
                 if let webView = message.webView { ads.handle(message.body, in: webView) }
+            case "noads":
+                let op = message.body as? String, webView = message.webView
+                Task { @MainActor in NoAds.shared.handle(op, in: webView) }
             case "review":
                 Reviews.handle(message.body, in: message.webView?.window?.windowScene)
             default:
@@ -146,6 +150,7 @@ final class AdSlot: NSObject, BannerViewDelegate {
 
     func handle(_ body: Any, in webView: WKWebView) {
         guard let msg = body as? [String: Any], let op = msg["op"] as? String, !adUnitID.isEmpty else { return }
+        if NoAds.remembered { hide(); return }
         self.webView = webView
         switch op {
         case "load":

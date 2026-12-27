@@ -4,7 +4,8 @@ html, body { background: #14305e; }
 .die { --d: calc(var(--u) * 26); position: relative; display: block; width: var(--d); height: var(--d); border-radius: calc(var(--d) * .22); background: var(--cream); box-shadow: inset 0 calc(var(--d) * -.07) 0 rgba(120, 70, 20, .22), 0 calc(var(--d) * .06) 0 rgba(20, 8, 32, .5), 0 calc(var(--d) * .12) calc(var(--d) * .2) rgba(20, 8, 32, .3); }
 .dieb .die { --d: inherit; width: 100%; height: 100%; }
 .die i { position: absolute; width: 20%; height: 20%; margin: -10%; border-radius: 50%; background: var(--ink); }
-.die.v1 i { width: 28%; height: 28%; margin: -14%; background: #e63f2b; }
+.die.v1 i { width: 28%; height: 28%; margin: -14%; }
+.hot .die i { background: #dc2414; }
 .die.v0 { background: rgba(255, 246, 223, .16); box-shadow: inset 0 0 0 3px rgba(255, 246, 223, .35); }
 .die.m-gold { background: linear-gradient(135deg, #ffe58a, #ffc02e 45%, #fff0b0 55%, #ffb81f); }
 .die.m-bright { background: radial-gradient(circle at 50% 50%, #fff, #a9ddff); }

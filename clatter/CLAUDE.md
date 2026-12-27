@@ -12,3 +12,5 @@ is `../overcharm/dice` plus the files it shares (`../overcharm/shared`, `../over
   and `ShopBannerAdUnitID`) and `AppStoreID`, the app's Apple ID, which turns on the Rate button in Settings.
 - `overcharm/shared` and `overcharm/game` are also used by the blackjack and fruit versions, which are kept but not in any app.
 - Icon source: `icon.svg`.
+- "Remove ads" is the non-consumable in-app purchase `com.nicklitvin.clatter.noads` (`ios/Clatter/NoAds.swift`). It has to exist
+  in App Store Connect, which also sets its price ($1.99); the first one is added to an app version there by hand.

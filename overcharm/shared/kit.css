@@ -42,3 +42,6 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
   #shop:has(.ad) > .offer { padding-block: calc(var(--u) * .8); min-height: calc(var(--u) * 15); } #shop:has(.ad) > .offer p { font-size: calc(var(--u) * 3.4); line-height: 1.12; } #shop:has(.ad) > .offer .art { height: calc(var(--u) * 11); }
   #shop:has(.ad) .three .offer { min-height: calc(var(--u) * 28); padding-top: calc(var(--u) * 2); }
 }
+.noads { margin-left: calc(var(--u) * 3); margin-right: auto; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); border-radius: 99px; background: rgba(255, 255, 255, .14); color: #fff; font-size: calc(var(--u) * 3.6); }
+.panel .pair .btn { font-size: calc(var(--u) * 4.6); }
+.pop.said { z-index: 50; font-size: calc(var(--u) * 4.6); }   /* above the settings sheet */

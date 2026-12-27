@@ -68,7 +68,7 @@
   const RULES = {
     three: { name: 'Short Shift', text: 'One throw fewer this round' },
     stiff: { name: 'Stiff Wrist', text: 'Two rerolls fewer this round' },
-    ones: { name: 'Blank Ones', text: '1s give no points and never match' },
+    ones: { name: 'Lone Ones', text: '1s never match' },
     norow: { name: 'No Runs', text: 'Runs don\'t count this round' },
     tall: { name: 'Tall Order', text: 'The target is 30% higher' },
   };
@@ -139,7 +139,7 @@
       const all = this.vals.map((_, i) => i), again = this.has('twice') ? all.slice().sort((x, y) => this.vals[y] - this.vals[x]).slice(0, 2) : [];
       all.concat(again).forEach((i, n) => {
         const v = this.vals[i], k = n >= all.length;
-        const m = this.die(i).mod, on = [i]; if (!(v === 1 && this.rule === 'ones')) a.pts(v, '', on);
+        const m = this.die(i).mod, on = [i]; a.pts(v, '', on);
         if (m === 'bright') a.pts(12, '', on); if (m === 'charged') a.mult(5, '', on); if (m === 'gold' && !k) a.coin(on);
         this.fire(ev, 'die', Object.assign({ v }, e), on);
       });

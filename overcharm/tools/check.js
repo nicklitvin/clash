@@ -27,7 +27,7 @@ for (const which of ['dice', 'slots']) {
   for (const k in D.HANDS) assert.equal(id(D.HANDS[k].eg), k);
   const seen = {}; for (let n = 0; n < 7776; n++) { const v = [1, 6, 36, 216, 1296].map((p) => 1 + Math.floor(n / p) % 6), h = id(v); seen[h] = (seen[h] || 0) + 1; }
   assert.equal(seen.five, 6); assert.equal(seen.four, 150); assert.equal(seen.full, 300); assert.equal(seen.row5, 240); assert.equal(seen.three, 1200 - 0);
-  assert.equal(id([1, 1, 4, 6, 3], 'ones'), null); assert.equal(id([1, 2, 3, 4, 5], 'norow'), null);
+  assert.equal(id([1, 1, 4, 6, 3], 'ones'), null); assert.equal(g.preview().pts, 15, '1s still give points when they never match'); assert.equal(id([1, 2, 3, 4, 5], 'norow'), null);
   const r = new D.Game(null, 5); r.target = 1e9; r.roll(); assert.equal(r.rolls, D.REROLLS); assert.deepEqual(r.roll(), []);
   r.toggle(0); r.toggle(3); r.roll(); assert.equal(r.rolls, D.REROLLS - 1); r.finish(); r.roll(); assert.equal(r.rolls, D.REROLLS - 1);
   while (r.rolls) { r.toggle(1); assert(r.roll().length); } r.finish(); assert.equal(r.roll().length, 1, 'the first roll of a throw is always free'); assert(!r.toggle(0));
