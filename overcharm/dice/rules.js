@@ -44,7 +44,32 @@
     bullseye: { name: 'Bullseye', rar: 2, text: '4 or more dice match: ×2.5', times: (a, e) => e.same >= 4 && a.x(2.5) },
     magnet: { name: 'Magnet', rar: 2, text: 'Throw 1 more die', dice: 1 },
     starjar: { name: 'Star Jar', rar: 2, text: 'Grows by ×0.1 each time 3 or more dice match', n: 1, now: (n) => `×${n.toFixed(1)}`, times: (a, e) => { if (e.same >= 3) a.grow(0.1); if (e.n() > 1.01) a.x(r1(e.n())); } },
+    // unlocked by achievements (GOALS)
+    acorn: { name: 'Acorn', rar: 0, locked: true, text: '+1 mult for every round you have reached', now: (n, run) => `+${run.round} mult`, add: (a, e) => a.mult(e.run.round) },
+    fire: { name: 'Fire Pin', rar: 0, locked: true, text: '5s and 6s give +2 mult', die: (a, e) => e.v >= 5 && a.mult(2) },
+    clover: { name: 'Four-Leaf Clover', rar: 0, locked: true, text: '4s give +5 mult', die: (a, e) => e.v === 4 && a.mult(5) },
+    lantern: { name: 'Lantern', rar: 0, locked: true, text: '1s give +15 points', die: (a, e) => e.v === 1 && a.pts(15) },
+    umbrella: { name: 'Umbrella', rar: 1, locked: true, text: 'Rounds with a house rule: ×3', times: (a, e) => e.run.rule && a.x(3) },
+    drum: { name: 'Drum', rar: 1, locked: true, text: 'Dice add up to 24 or more: ×2.5', times: (a, e) => e.total >= 24 && a.x(2.5) },
+    key: { name: 'Golden Key', rar: 1, locked: true, text: 'Score a throw without rerolling: ×2.5', times: (a, e) => !e.used && a.x(2.5) },
+    mushroom: { name: 'Mushroom', rar: 1, locked: true, text: 'Two different pairs, or better: ×2.5', times: (a, e) => e.matches >= 2 && a.x(2.5) },
+    kite: { name: 'Kite', rar: 1, locked: true, text: 'Each die in a run gives +5 mult', add: (a, e) => a.mult(5 * e.row) },
+    cookie: { name: 'Fortune Cookie', rar: 1, locked: true, text: 'A throw with a 5 in it gives +1 coin', add: (a, e) => { const i = e.vals.indexOf(5); if (i >= 0) a.coin([i]); } },
+    medal: { name: 'Medal', rar: 1, locked: true, text: '+5 mult for every hand level you have gained', now: (n, run) => `+${5 * run.gained} mult`, add: (a, e) => a.mult(5 * e.run.gained) },
+    trophy: { name: 'Trophy', rar: 2, locked: true, text: 'Every throw: ×2', times: (a) => a.x(2) },
+    anchor: { name: 'Anchor', rar: 2, locked: true, text: 'Grows by +2 mult every throw', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { a.grow(2); a.mult(e.n()); } },
+    gem: { name: 'Diamond', rar: 2, locked: true, text: 'Each 6 gives ×1.3', times: (a, e) => e.vals.forEach((v, i) => v === 6 && a.x(1.3, '', [i])) },
   });
+  // achievements: name, text, how far the player's records r are, how far to go, and the charm each one unlocks. None may need the Magnet
+  const made = (r, id) => (r.made && r.made[id] ? 1 : 0);
+  const GOALS = [
+    ['Warming Up', 'Clear round 3', (r) => r.round, 3, 'acorn'], ['Halfway There', 'Clear round 6', (r) => r.round, 6, 'umbrella'],
+    ['Champion', 'Win a run', (r) => r.wins, 1, 'trophy'], ['Overtime', 'Clear round 15', (r) => r.round, 15, 'anchor'],
+    ['Big Throw', 'Score 1,000 in one throw', (r) => r.best, 1000, 'fire'], ['Huge Throw', 'Score 10,000 in one throw', (r) => r.best, 10000, 'drum'], ['Sky High', 'Score 100,000 in one throw', (r) => r.best, 100000, 'gem'],
+    ['Clattered!', 'Beat a round’s target with one throw', (r) => r.alone || 0, 1, 'key'],
+    ['Full House', 'Score a full house', (r) => made(r, 'full'), 1, 'mushroom'], ['All in a Row', 'Score a run of 5', (r) => made(r, 'row5'), 1, 'kite'], ['Four Square', 'Score four of a kind', (r) => made(r, 'four'), 1, 'clover'], ['High Five', 'Score five of a kind', (r) => made(r, 'five'), 1, 'cookie'],
+    ['Regular', 'Score 100 throws', (r) => r.hands, 100, 'lantern'], ['Old Hand', 'Score 1,000 throws', (r) => r.hands, 1000, 'medal'],
+  ].map(([name, text, at, of, charm]) => ({ name, text, at, of, charm }));
   // a die can hold one scoring upgrade (mod) and one rolling upgrade (kind)
   const TWEAKS = {
     gold: { name: 'Gilded', text: 'The die gives +1 coin when it scores', price: 4, mod: true },
@@ -78,7 +103,7 @@
     setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; }
     get count() { return 5 + this.sum('dice'); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
-    newHand() { this.vals = []; this.sel = []; }
+    newHand() { this.vals = []; this.sel = []; this.used = 0; }
     startRound() {
       const b = this.next || {}; this.next = null; super.startRound();
       this.rolls = this.rollsMax = REROLLS + this.sum('rolls') - (this.rule === 'stiff' ? 2 : 0) + (b.rolls ? 3 : 0);
@@ -89,6 +114,7 @@
     level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
     multOf(id) { return HANDS[id].mult + HANDS[id].up * (this.level(id) - 1); }
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
+    get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
     pickHand() { const pool = Object.keys(HANDS).filter((k) => !HANDS[k].rare || this.count > 5); return pool[Math.floor(this.rnd() * pool.length)]; }
     smallOffers() { return super.smallOffers().slice(0, 1).concat({ kind: 'hand', id: this.pickHand(), price: HAND_PRICE }, { kind: 'box', id: 'box', price: BOX_PRICE }); }
     gain(o) {   // sets gift, which the screen shows and clears
@@ -109,7 +135,7 @@
       if (this.phase !== 'play' || (this.ready && this.rolls < 1)) return [];
       const n = this.ready ? this.vals.length : this.count, out = []; for (let i = 0; i < n; i++) if (!this.ready || (this.sel && this.sel[i])) out.push(i);   // the first roll throws them all
       if (!out.length) return [];
-      if (this.ready) this.rolls--;
+      if (this.ready) { this.rolls--; this.used++; }
       for (const i of out) this.vals[i] = this.face(i);
       this.sel = [];
       return [{ t: 'roll', out, vals: this.vals.slice() }];
@@ -135,7 +161,7 @@
     }
     tally(ev) {
       const { same, row } = this.groups(), a = this.api(ev), big = same.length ? same[same.length - 1].length : 1, total = this.vals.reduce((x, y) => x + y, 0);
-      const e = { vals: this.vals, same: big, row: row.length, left: this.rolls, total };
+      const e = { vals: this.vals, same: big, row: row.length, left: this.rolls, total, used: this.used, matches: same.length };
       const all = this.vals.map((_, i) => i), again = this.has('twice') ? all.slice().sort((x, y) => this.vals[y] - this.vals[x]).slice(0, 2) : [];
       all.concat(again).forEach((i, n) => {
         const v = this.vals[i], k = n >= all.length;
@@ -151,6 +177,6 @@
     choices(id) { const t = TWEAKS[id]; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
     apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
   }
-  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS };
+  const api = { Game: Clatter, CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(this);

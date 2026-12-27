@@ -23,6 +23,7 @@
     phoenix: { name: 'Phoenix Feather', rar: 2, text: 'Lose a round and you go on anyway. Then it burns up', phoenix: true },
   });
 
+  // A charm with locked: true only shows up in the shop once its id is in run.unlocked, which the screen fills in.
   // D, set by each game: { CHARMS, TWEAKS, RULES, TARGETS, hand: 'throw' }
   class Run {
     constructor(saved, seed) {
@@ -96,7 +97,7 @@
     rollOffers() {
       const C = this.D.CHARMS, own = new Set(this.charms.map((c) => c.id)), out = [];
       while (out.length < 3) {
-        const x = this.rnd(), rar = x < 0.56 ? 0 : x < 0.88 ? 1 : 2, pool = Object.keys(C).filter((k) => C[k].rar === rar && !own.has(k) && !out.some((o) => o.id === k));
+        const x = this.rnd(), rar = x < 0.56 ? 0 : x < 0.88 ? 1 : 2, pool = Object.keys(C).filter((k) => C[k].rar === rar && (!C[k].locked || (this.unlocked || []).includes(k)) && !own.has(k) && !out.some((o) => o.id === k));
         if (pool.length) out.push({ kind: 'charm', id: pool[Math.floor(this.rnd() * pool.length)] });
       }
       out.push(...this.smallOffers());

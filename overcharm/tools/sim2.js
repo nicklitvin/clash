@@ -1,4 +1,5 @@
 // Balance check for the dice and slot grid games: node tools/sim2.js dice|slots [runs]
+// Add "all" to play with every charm unlocked: node tools/sim2.js dice 100 all
 // A casual player and a careful one play full runs; prints how far each gets.
 const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, D = require(`../${which}/rules.js`), K = require('../shared/run.js');
 const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'sel', 'grid']) if (g[k]) o[k] = g[k].slice(); o.levels = { ...g.levels }; o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
@@ -25,7 +26,7 @@ const play = {
     careful(g) { g.spin(); let best = now(g), plan = []; const go = (h, from, path) => { for (let i = from; i < 4; i++) { const k = copy(h); k.nudge(i); const p = path.concat(i), v = now(k); if (v > best) { best = v; plan = p; } if (k.nudges) go(k, i, p); } }; go(g, 0, []); plan.forEach((c) => g.nudge(c)); g.finish(); },
   },
 }[which];
-const WORTH = { crown: 9, bullseye: 7, starjar: 9, magnet: 9, elastic: 7, mirror: 7, rooster: 7, hourglass: 7, snowball: 7, centipede: 7, ribbon: 5, teapot: 5, cat: 4, candle: 4, ladybug: 5, dice: 5, piggy: 4, phoenix: 6 };
+const WORTH = { crown: 9, bullseye: 7, starjar: 9, magnet: 9, elastic: 7, mirror: 7, rooster: 7, hourglass: 7, snowball: 7, centipede: 7, ribbon: 5, teapot: 5, cat: 4, candle: 4, ladybug: 5, dice: 5, piggy: 4, phoenix: 6, trophy: 9, anchor: 8, gem: 7, umbrella: 6, drum: 6, key: 5, mushroom: 7, kite: 5, medal: 5 };
 if (which === 'slots') Object.assign(WORTH, { pcherry: 7, cat: 3 });
 const W = (id) => WORTH[id] || 4.5;
 function shop(g, smart) {
@@ -38,7 +39,7 @@ function shop(g, smart) {
 }
 for (const [name, smart, n] of [['casual', false, N * 3], ['careful', true, N]]) {
   const rs = [], t0 = Date.now();
-  for (let i = 0; i < n; i++) { const g = new D.Game(null, Math.floor(Math.random() * 1e9)), per = []; while (g.phase !== 'over' && g.round < 25) { if (g.phase !== 'play') { per[g.round] = g.score / (g.handsMax - g.hands); shop(g, smart); g.leaveShop(); } else play[name](g); } rs.push({ round: g.round, per, charms: g.charms.map((c) => c.id) }); }
+  for (let i = 0; i < n; i++) { const g = new D.Game(null, Math.floor(Math.random() * 1e9)), per = []; if (process.argv[4] === 'all') g.unlocked = Object.keys(D.CHARMS); while (g.phase !== 'over' && g.round < 25) { if (g.phase !== 'play') { per[g.round] = g.score / (g.handsMax - g.hands); shop(g, smart); g.leaveShop(); } else play[name](g); } rs.push({ round: g.round, per, charms: g.charms.map((c) => c.id) }); }
   const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];
   console.log(`\n${which} ${name}: ${n} runs, ${(rs.filter((r) => r.round > K.ROUNDS).length / n * 100).toFixed(1)}% win, median end round ${mid(rs.map((r) => r.round))} (${Date.now() - t0} ms)`);
   console.log(' reach round: ' + Array.from({ length: 16 }, (_, i) => `${i + 1}:${Math.round(rs.filter((r) => r.round > i).length / n * 100)}%`).join(' '));

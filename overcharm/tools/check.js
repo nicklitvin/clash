@@ -34,5 +34,9 @@ for (const which of ['dice', 'slots']) {
   const u = new D.Game(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(u.hand().mult, D.HANDS.pair.mult + D.HANDS.pair.up);
   u.phase = 'shop'; u.next = { rolls: true, hands: true, target: true }; u.leaveShop(); assert.equal(u.rolls, D.REROLLS + 3); assert.equal(u.hands, 5); assert.equal(u.target, Math.round(t0 * 0.75 / 10) * 10);
   u.phase = 'shop'; u.leaveShop(); assert(u.rolls <= D.REROLLS && u.hands <= 4, 'a box buff lasted two rounds');
+  // every achievement unlocks its own charm, and a locked charm stays out of the shop until then
+  const locked = Object.keys(D.CHARMS).filter((k) => D.CHARMS[k].locked), seenIn = (open) => { const s = new D.Game(null, 3), got = new Set(); s.unlocked = open; for (let i = 0; i < 3000; i++) s.rollOffers().forEach((o) => got.add(o.id)); return locked.filter((k) => got.has(k)); };
+  assert.deepEqual(D.GOALS.map((a) => a.charm).sort(), locked.slice().sort()); assert.deepEqual(seenIn(undefined), []); assert.deepEqual(seenIn(['gem']), ['gem']); assert.equal(seenIn(locked).length, locked.length);
+  const none = { round: 0, best: 0, wins: 0, hands: 0 }; assert(D.GOALS.every((a) => a.at(none) < a.of));
   console.log('dice hands, levels, box and shared rerolls fine');
 }
