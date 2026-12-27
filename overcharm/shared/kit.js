@@ -5,7 +5,8 @@ window.Kit = function (def) {
   const { MAX_CHARMS, ROUNDS } = RunKit, { Game, CHARMS, TWEAKS, RULES } = def.rules, hand = def.rules.hand, Hand = hand[0].toUpperCase() + hand.slice(1);
   document.body.insertAdjacentHTML('afterbegin', `<div id="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="rays"></i></div>
 <main id="app" class="off">
-  <header class="top"><div class="pill" id="round"></div><div class="rule" id="rule" hidden></div><div class="pill coins"><span id="coinIco"></span><b id="coins">0</b></div></header>
+  <header class="top"><div class="pill" id="round"></div><div class="pill coins"><span id="coinIco"></span><b id="coins">0</b></div></header>
+  <div class="rulebar" id="rule" role="status" hidden></div>
   <section class="goal"><div class="nums"><b id="score">0</b><span id="target"></span></div><div class="bar"><i id="fill"></i></div></section>
   <section class="charms" id="charms" aria-label="Your charms"></section>
   <section class="table" id="table"><div class="line"><div class="pips" id="pips"></div><div class="pips" id="pips2"></div><div class="tip" id="tip"></div></div><div class="board" id="board"></div><div class="chips" id="chips"></div></section>
@@ -81,7 +82,7 @@ window.Kit = function (def) {
   function drawTop() {
     $('round').innerHTML = `Round&nbsp;<b>${g.round}</b>${g.round <= ROUNDS ? '/' + ROUNDS : ''}`;
     $('coins').textContent = g.coins; $('target').textContent = 'of ' + short(g.target);
-    $('rule').hidden = !g.rule; if (g.rule) $('rule').innerHTML = `<b>${RULES[g.rule].name}</b>${RULES[g.rule].text}`;
+    $('rule').hidden = !g.rule || g.phase !== 'play'; if (g.rule) $('rule').innerHTML = `<i>!</i><p><b>${RULES[g.rule].name}</b>${RULES[g.rule].text}</p>`;
     drawPips();
   }
   function drawScore() { $('score').textContent = short(V.score); $('fill').style.width = Math.min(100, V.score / g.target * 100) + '%'; }
@@ -194,7 +195,7 @@ window.Kit = function (def) {
       el.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => buy(+b.dataset.o, b); });
       if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); App.removeAds(); };
       $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('[data-o]').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
-      $('go').onclick = () => { Sfx.cue('click'); payNote = null; g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) big(RULES[g.rule].name, RULES[g.rule].text); };
+      $('go').onclick = () => { Sfx.cue('click'); payNote = null; g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) { Sfx.cue('saved'); big(RULES[g.rule].name, RULES[g.rule].text, 2400); setTimeout(() => punch($('rule'), 1.08, 420), 2200); } };
     }
     el.classList.add('in'); if (fresh) setTimeout(syncAd, 420); else syncAd();
   }

@@ -52,3 +52,8 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 .panel .goalrow p { line-height: 1.2; font-size: calc(var(--u) * 3.7); } .panel .goalrow p b { display: block; color: #fff; font: 400 calc(var(--u) * 4.7)/1.15 "Lilita One", sans-serif; }
 .list p em { display: block; font-style: normal; color: var(--gold); } .far { font-size: calc(var(--u) * 3.7); opacity: .8; } .done .far { font-size: calc(var(--u) * 7); color: var(--gold); opacity: 1; }
 .list .stats { grid-template-columns: 1fr 1fr; width: 100%; box-sizing: border-box; text-align: center; }
+/* the house rule of this round: stays in view until the round ends */
+.rulebar { display: flex; align-items: center; gap: calc(var(--u) * 3); background: var(--gold); color: var(--ink); border-radius: calc(var(--u) * 3.6); padding: calc(var(--u) * 1.4) calc(var(--u) * 3); box-shadow: 0 calc(var(--u) * 1) 0 rgba(20, 8, 32, .5); }
+.rulebar[hidden] { display: none; }
+.rulebar i { flex: none; width: calc(var(--u) * 7); line-height: calc(var(--u) * 7); border-radius: 50%; background: var(--ink); color: var(--gold); text-align: center; font: 400 calc(var(--u) * 5.4)/calc(var(--u) * 7) "Lilita One", sans-serif; }
+.rulebar p { margin: 0; font-size: calc(var(--u) * 3.9); line-height: 1.15; } .rulebar b { display: block; font: 400 calc(var(--u) * 5)/1.1 "Lilita One", sans-serif; }
