@@ -217,15 +217,15 @@ window.Kit = function (def) {
   // the lucky wheel: the prize is already drawn and saved, the wheel just turns to it. t = { wheel: its slice, big, sub }
   async function spin(t) {
     busy = true; since = performance.now(); fast = 1; popUp++; syncAd();
-    const el = $('wheel'), step = 360 / def.slices; el.innerHTML = `<div class="spin"><i></i><div>${def.wheel()}</div></div><b></b><span></span>`; el.classList.add('in');
+    const el = $('wheel'), step = 360 / def.slices; el.innerHTML = `<div class="spin"><i></i><div>${def.wheel()}</div></div><b></b><span></span><button class="btn cash" disabled>Continue</button>`; el.classList.add('in');
     const disc = el.querySelector('.spin div'), end = 360 * (calm ? 1 : 6) - t.wheel * step + rand(-0.36, 0.36) * step; let q = 0, last = performance.now(), n = 0;
     await new Promise((done) => { const f = (now) => {
       q = Math.min(1, q + Math.min(50, now - last) / (calm ? 900 : 4200) * fast); last = now; const a = end * (1 - Math.pow(1 - q, 3)); disc.style.transform = `rotate(${a}deg)`;
       const k = Math.floor(a / step + 0.5); if (k !== n) { n = k; Sfx.play('tick', q); } if (q < 1) requestAnimationFrame(f); else done();
     }; requestAnimationFrame(f); });
     fast = 1; el.children[1].textContent = t.big; el.children[2].textContent = t.sub; el.classList.add('won'); Sfx.cue('one'); FX.confetti(); punch(el.children[1], 1.3, 420);
-    await new Promise((done) => { const end = setTimeout(done, 2600); setTimeout(() => { el.onclick = () => { clearTimeout(end); done(); }; }, 500); });
-    el.onclick = null; el.className = ''; fast = 1; busy = false; popUp--; openShop();
+    const go = el.querySelector('button'); go.disabled = false; go.focus({ preventScroll: true }); await new Promise((done) => { go.onclick = done; });   // stays until Continue is pressed
+    Sfx.cue('click'); el.className = ''; fast = 1; busy = false; popUp--; openShop();
   }
   function pick(x, b) {
     if (busy) return; busy = true; const what = g.pick.id, m = mid(b); g.applyPick(x); saveRun(); Sfx.cue(what === 'pluck' ? 'snip' : 'buy');

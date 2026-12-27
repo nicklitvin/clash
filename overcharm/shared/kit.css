@@ -70,3 +70,4 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 /* house rules: ticked once beaten */
 .rulerow { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); } .rulerow .item { flex: 1; }
 .rulerow > i { flex: none; box-sizing: border-box; width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; border: calc(var(--u) * .7) dashed rgba(255, 255, 255, .3); display: grid; place-items: center; font: 900 calc(var(--u) * 5)/1 Nunito, sans-serif; } .rulerow.won > i { border: 0; background: var(--gold); color: var(--ink); }
+#wheel > .btn { width: calc(var(--u) * 70); margin-top: calc(var(--u) * 4); visibility: hidden; } #wheel.won > .btn { visibility: visible; }
