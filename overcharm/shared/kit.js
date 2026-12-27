@@ -132,7 +132,9 @@ window.Kit = function (def) {
       else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); payNote = e.pay; records.round = Math.max(records.round, g.round); await wait(1000); }
       else if (e.t === 'over') { Sfx.cue('over'); await wait(500); }
     }
-    records.best = Math.max(records.best, g.stats.best); if (def.track) def.track(ev, records); if (g.phase === 'won' && !g.counted) records.wins++; store.set('records', records);
+    records.best = Math.max(records.best, g.stats.best); if (def.track) def.track(ev, records);
+    if (g.rule && g.score >= g.target && ev.some((e) => e.t === 'clear')) (records.rules = records.rules || {})[g.rule] = 1;   // beaten by score: a charm that saves the run doesn't count
+    if (g.phase === 'won' && !g.counted) records.wins++; store.set('records', records);
     const had = g.unlocked || [], news = (g.unlocked = open()).filter((id) => !had.includes(id));
     store.set('run', g.phase === 'over' ? null : g.save());
     if (news.length) { fast = 1; Sfx.cue('one'); FX.confetti(); big(news.length > 1 ? 'New charms!' : 'New charm!', `${news.map((id) => CHARMS[id].name).join(', ')}. Look for ${news.length > 1 ? 'them' : 'it'} in the shop`, 2300); await wait(2100); }
@@ -192,7 +194,7 @@ window.Kit = function (def) {
       el.innerHTML = `<header><h2>${d.name}</h2><div class="pay">${d.text}</div></header><p style="margin:0;text-align:center">${def.pickText}</p><div class="picks"></div>`;
       g.pick.from.forEach((x) => { const b = document.createElement('button'); b.innerHTML = def.pickHtml(g, x); b.onclick = () => pick(x, b); el.lastChild.append(b); });
     } else {
-      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}<div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${adOn ? '<div class="offer adbox"><small>Ad</small><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
+      el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}<div class="pay">${(payNote || []).map((p) => `${p[0]} +${p[1]}`).join('<br>')}</div></header>${adOn ? '<div class="offer adbox"><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
         <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Restock <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
       el.querySelectorAll('[data-o]').forEach((b) => { b.onclick = () => buy(+b.dataset.o, b); });
       if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); App.removeAds(); };
@@ -275,7 +277,7 @@ window.Kit = function (def) {
     const shut = (id) => CHARMS[id].locked && !did(GOALS.find((a) => a.charm === id)) && GOALS.find((a) => a.charm === id).text;
     const item = (art, d, lock) => `<div class="item${lock ? ' shut' : ''}">${art}<p><b>${d.name}</b>${d.text}${lock ? `<em>Locked: ${lock.toLowerCase()}</em>` : ''}</p></div>`, cost = (n) => `<span class="price">${coin}${n}</span>`;
     const charms = ['Common', 'Rare', 'Super rare'].map((n, r) => `<h3>${n} charms ${cost(RunKit.PRICE[r])}</h3>` + Object.keys(CHARMS).filter((id) => CHARMS[id].rar === r).map((id) => item(`<span class="charm r${r}">${charmArt(id)}</span>`, CHARMS[id], shut(id))).join('')).join('');
-    sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.values(RULES).map((d) => item('', d)).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
+    sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.keys(RULES).map((k) => { const won = (records.rules || {})[k]; return `<div class="rulerow${won ? ' won' : ''}">${item('', RULES[k])}<i role="img" aria-label="${won ? 'Beaten' : 'Not beaten yet'}">${won ? '✓' : ''}</i></div>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
   }
 
   // achievements (rules.GOALS), each of which unlocks a charm

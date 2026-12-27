@@ -49,6 +49,7 @@
     return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
   const BOX = wheel(false);
   const NOTES = [
+    { v: '1.7.1', date: 'Dec 27, 2026', notes: ['House rules you have beaten get a checkmark on the Charms page.', 'No more label above the ad in the shop.'] },
     { v: '1.7.0', date: 'Dec 27, 2026', notes: ['A calm theme tune plays in the background.', 'Settings has separate sliders for sound effects and music.'] },
     { v: '1.6.0', date: 'Dec 27, 2026', notes: ['Eight new charms that add points: Gold Brick, Odd Socks, Ladder, Safety Net, Abacus, Treasure Chest, Mountain and Crystal Ball.', 'Later rounds have higher targets to match.'] },
     { v: '1.5.1', date: 'Dec 27, 2026', notes: ['The ad no longer covers the message that your charm slots are full.'] },

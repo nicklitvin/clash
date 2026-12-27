@@ -31,7 +31,7 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 .ver { text-align: center; opacity: .6; font-size: calc(var(--u) * 3.5); }
 .patch { display: grid; gap: calc(var(--u) * 1.5); } .patch h3 { display: flex; justify-content: space-between; align-items: baseline; color: var(--gold); } .patch small { font: 800 calc(var(--u) * 3.6)/1 Nunito, sans-serif; color: #d9c7f0; } .patch ul { margin: 0; padding-left: calc(var(--u) * 5); line-height: 1.35; }
 .ad { height: 50px; width: 320px; flex: none; border-radius: 8px; background: rgba(35, 20, 51, .12); }
-#shop > .adbox { flex-direction: column; justify-content: center; gap: calc(var(--u) * .8); min-height: 0; padding: calc(var(--u) * 1) 0 calc(var(--u) * 1.8); } .adbox:active { transform: none; } .adbox small { font: 900 calc(var(--u) * 2.9)/1.1 Nunito, sans-serif; opacity: .6; }
+#shop > .adbox { flex-direction: column; justify-content: center; min-height: 0; padding: calc(var(--u) * 1.8) 0; } .adbox:active { transform: none; }
 #big.gift { background: rgba(28, 10, 42, .8); } #big.gift b { font-size: calc(var(--u) * 15); } #big.gift span { font-size: calc(var(--u) * 6); margin-top: calc(var(--u) * 4); max-width: calc(var(--u) * 86); }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 2.4); }
 .three .offer { position: relative; flex-direction: column; justify-content: center; text-align: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 3) calc(var(--u) * 1.4) calc(var(--u) * 2); min-height: calc(var(--u) * 30); }
@@ -67,3 +67,6 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 .spin > i { position: absolute; z-index: 1; left: 50%; top: calc(var(--u) * -3); translate: -50% 0; width: calc(var(--u) * 10); height: calc(var(--u) * 11); background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); } .spin > i::after { content: ""; position: absolute; inset: 9% 17% 24%; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 #wheel > b { font: 400 calc(var(--u) * 12)/1.1 "Lilita One", sans-serif; color: #fff; margin-top: calc(var(--u) * 6); min-height: 1.1em; } #wheel > span { font: 400 calc(var(--u) * 5.4)/1.2 "Lilita One", sans-serif; color: var(--gold); min-height: 2.4em; max-width: calc(var(--u) * 86); }
 .panel::before { content: ""; display: block; justify-self: center; align-self: center; flex: none; width: calc(var(--u) * 12); height: calc(var(--u) * 1.4); margin: 0 auto; border-radius: 99px; background: rgba(255, 255, 255, .35); }   /* pull it down to close */
+/* house rules: ticked once beaten */
+.rulerow { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); } .rulerow .item { flex: 1; }
+.rulerow > i { flex: none; box-sizing: border-box; width: calc(var(--u) * 8); height: calc(var(--u) * 8); border-radius: 50%; border: calc(var(--u) * .7) dashed rgba(255, 255, 255, .3); display: grid; place-items: center; font: 900 calc(var(--u) * 5)/1 Nunito, sans-serif; } .rulerow.won > i { border: 0; background: var(--gold); color: var(--ink); }
