@@ -62,7 +62,7 @@ struct GameView: UIViewRepresentable {
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             switch message.name {
             case "haptic":
-                Haptics.play(message.body as? String ?? "")
+                Haptics.shared.play(message: message.body)
             case "store":
                 NativeStore.apply(message.body)
             case "ads":
@@ -244,25 +244,5 @@ final class RewardedSlot: NSObject, FullScreenContentDelegate {
         var top = base
         while let presented = top?.presentedViewController { top = presented }
         return top
-    }
-}
-
-/// Native haptics for game events (the page sends the sound effect's name).
-enum Haptics {
-    private static let light = UIImpactFeedbackGenerator(style: .light)
-    private static let medium = UIImpactFeedbackGenerator(style: .medium)
-    private static let selection = UISelectionFeedbackGenerator()
-    private static let notification = UINotificationFeedbackGenerator()
-
-    static func play(_ name: String) {
-        switch name {
-        case "click": selection.selectionChanged()
-        case "build": light.impactOccurred()
-        case "boom": medium.impactOccurred()
-        case "nope": notification.notificationOccurred(.warning)
-        case "win": notification.notificationOccurred(.success)
-        case "lose": notification.notificationOccurred(.error)
-        default: break
-        }
     }
 }

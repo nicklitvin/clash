@@ -7,6 +7,7 @@ import GoogleMobileAds
 @main
 struct OrbitHopApp: App {
     init() {
+        _ = Haptics.shared   // starts the haptic engine early
         // Ads only show in a small slot on the game-over screen (see AdSlot in GameView.swift).
         MobileAds.shared.start(completionHandler: nil)
     }

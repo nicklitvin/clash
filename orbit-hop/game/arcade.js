@@ -10,48 +10,37 @@
   ];
 
   const KEY = 'clash-settings-v1';
-  const settings = Object.assign({ sound: true, volume: 0.8, haptics: true, lefty: false },
+  const settings = Object.assign({ volume: 0.8, haptics: true, lefty: false },
     (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  // there used to be a sound switch next to the volume: off is now volume 0
+  if (settings.sound === false) settings.volume = 0;
+  delete settings.sound;
   function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } applySettings(); }
   function applySettings() {
     document.body.classList.toggle('lefty', !!settings.lefty);
-    if (master) master.gain.value = settings.sound ? settings.volume * 0.5 : 0;
+    if (master) master.gain.value = Math.pow(settings.volume, 1.6);   // the ear's idea of an even slider
   }
 
-  // ---- sound: tiny synth blips, no files ----
+  // ---- sound: the audio context and its volume; the sounds themselves are in sfx.js ----
   let ac = null, master = null;
   function unlock() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }   // an ad or a phone call can leave it 'interrupted'
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
     ac = new C(); master = ac.createGain(); master.connect(ac.destination); applySettings();
   }
-  // Clash has its own sound engine, so it loads this file with data-noaudio
-  if (!(document.currentScript && document.currentScript.dataset.noaudio != null)) window.addEventListener('pointerdown', unlock, { capture: true });
-  // tone(freq, seconds, wave, volume, slide to freq, delay)
-  function tone(f, d = 0.08, type = 'square', v = 0.15, to = 0, delay = 0) {
-    if (!ac || !settings.sound) return;
-    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
-    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.02);
-  }
-  function noise(d = 0.15, v = 0.2, hp = 400) {
-    if (!ac || !settings.sound) return;
-    const n = Math.floor(ac.sampleRate * d), buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-    f.type = 'highpass'; f.frequency.value = hp; s.buffer = buf; g.gain.value = v;
-    s.connect(f); f.connect(g); g.connect(master); s.start();
-  }
+  window.addEventListener('pointerdown', unlock, { capture: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) unlock(); });
+  // what sfx.js plays into; nothing when the volume is at zero
+  const audio = () => (ac && settings.volume > 0 ? { ac, master } : null);
 
-  // ---- vibration (native haptics inside the iOS app) ----
-  function buzz(name = 'click') {
+  // ---- vibration: the iPhone's haptic engine inside the app (ios/OrbitHop/Haptics.swift), a plain buzz elsewhere ----
+  const PULSE = { tap: 10, soft: 12, land: 18, launch: 22, gem: 12, power: 30, boost: 60, rumble: 40, liftoff: 70, skip: [20, 40, 30, 30, 40], hit: 50, crash: 90, nope: [15, 50, 15], win: [15, 50, 20, 50, 30] };
+  function buzz(name = 'tap', force = 1) {
     if (!settings.haptics) return;
     const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic;
-    if (native) { try { native.postMessage(name); } catch (e) { /* ignore */ } return; }
-    if (navigator.vibrate) { try { navigator.vibrate({ click: 6, build: 10, boom: 18, nope: [10, 40, 10], win: [12, 60, 20], lose: 60 }[name] || 8); } catch (e) { /* ignore */ } }
+    if (native) { try { native.postMessage({ name, force }); } catch (e) { /* ignore */ } return; }
+    if (navigator.vibrate) { try { navigator.vibrate(PULSE[name] || 12); } catch (e) { /* ignore */ } }
   }
 
   // ---- keep canvases sharp ----
@@ -79,7 +68,7 @@
     const win = bg.firstElementChild;
     requestAnimationFrame(() => bg.classList.add('in'));
     const back = win.querySelector('.arc-back');
-    if (back) back.addEventListener('click', (e) => { e.stopPropagation(); buzz('click'); opts.back(); });
+    if (back) back.addEventListener('click', (e) => { e.stopPropagation(); Sfx.cue('click'); opts.back(); });
     const api = {
       el: win,
       close(instant) {
@@ -199,7 +188,6 @@
   let current = null;
 
   const ICON = {
-    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     haptics: '<rect x="8" y="3.5" width="8" height="17" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8v8M19.5 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     lefty: '<path d="M9 21v-6.5L6.2 11a1.6 1.6 0 0 1 2.4-2.1L10 10.5V4.8a1.4 1.4 0 0 1 2.8 0V10l.1-1.2a1.4 1.4 0 0 1 2.8.2v1.4a1.4 1.4 0 0 1 2.7.4V15c0 3-1.8 6-4.4 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     vol: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>',
@@ -209,8 +197,8 @@
   function menu(extra = '', wire, opts = {}) {
     const tog = (k, label, sub) => `<button class="arc-row" data-set="${k}">${ico(k)}<span class="arc-rt"><b>${label}</b>${sub ? `<i>${sub}</i>` : ''}</span><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
     const s = sheet('SETTINGS', `
-      <div class="arc-group">${tog('sound', 'Sound')}
-        <div class="arc-row arc-vol${settings.sound ? '' : ' off'}" id="arcVolRow">${ico('vol')}<span class="arc-rt"><b>Volume</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
+      <div class="arc-group">
+        <div class="arc-row arc-vol">${ico('vol')}<span class="arc-rt"><b>Sound</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
         ${tog('haptics', 'Vibration')}${opts.noLefty ? '' : tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
       ${extra ? `<div class="arc-label">HELP</div>${extra}` : ''}
       ${GAMES.length > 1 ? `<div class="arc-label">GAMES</div>
@@ -218,12 +206,11 @@
         <span class="arc-gi"><svg viewBox="0 0 32 32" width="30" height="30">${g.svg}</svg></span>
         <span class="arc-gt"><b>${g.name}</b><span>${g.sub}</span></span>${g.id === current ? '<em class="arc-now">PLAYING</em>' : '<em class="arc-go">›</em>'}</button>`).join('')}</div>` : ''}
       <div class="arc-ver">${(document.querySelector('meta[name="app-version"]') || {}).content ? 'Orbit Hop ' + document.querySelector('meta[name="app-version"]').content : ''}</div>`, { cls: 'arc-menu' });
-    s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { buzz('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
+    s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
     s.el.querySelectorAll('[data-set]').forEach((b) => {
       b.onclick = () => {
-        const k = b.dataset.set; settings[k] = !settings[k]; saveSettings(); buzz('click'); tone(660, 0.05);
+        const k = b.dataset.set; settings[k] = !settings[k]; saveSettings(); Sfx.cue('pick');
         b.querySelector('.arc-switch').classList.toggle('on', settings[k]);
-        if (k === 'sound') s.el.querySelector('#arcVolRow').classList.toggle('off', !settings.sound);
         if (window.onArcadeSettings) window.onArcadeSettings(k);
       };
     });
@@ -231,7 +218,7 @@
     const paintVol = () => vol.style.setProperty('--v', vol.value + '%');
     paintVol();
     vol.oninput = () => { settings.volume = vol.value / 100; volN.textContent = vol.value; paintVol(); applySettings(); };
-    vol.onchange = () => { saveSettings(); tone(660, 0.05); };
+    vol.onchange = () => { saveSettings(); Sfx.play('land', 3); };
     if (wire) wire(s);
     return s;
   }
@@ -240,7 +227,7 @@
     const s = sheet('GAMES', `<div class="arc-games">${GAMES.map((g) => `<button class="arc-game${g.id === current ? ' here' : ''}" data-go="${g.id}" style="--c:${g.col}">
         <svg viewBox="0 0 32 32" width="34" height="34">${g.svg}</svg>
         <span class="arc-gt"><b>${g.name}</b><span>${g.id === current ? 'Playing now' : g.sub}</span></span></button>`).join('')}</div>`, { cls: 'arc-menu' });
-    s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { buzz('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
+    s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
     return s;
   }
 
@@ -254,5 +241,5 @@
 
   document.addEventListener('DOMContentLoaded', applySettings);
   if (document.body) applySettings();
-  window.Arcade = { GAMES, settings, saveSettings, applySettings, tone, noise, buzz, sheet, menu, games, go, enter, best, unlock, track, flush, toast, get openSheet() { return open; } };
+  window.Arcade = { GAMES, settings, saveSettings, applySettings, audio, buzz, sheet, menu, games, go, enter, best, unlock, track, flush, toast, get openSheet() { return open; } };
 })();

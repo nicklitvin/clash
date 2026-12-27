@@ -184,7 +184,7 @@ function checkAch() {
     achDone[a.id] = Date.now(); got = true;
     if (G) G.achNew = (G.achNew || 0) + 1;
     Arcade.toast(`<span class="tt-ico"><svg viewBox="0 0 24 24">${TROPHY}</svg></span><span class="tt-txt"><i>ACHIEVEMENT · CLAIM IT</i><b>${a.name}</b></span><span class="tt-rw"><i class="cr"></i>${a.reward}</span>`);
-    Arcade.tone(988, 0.09, 'triangle', 0.09, 0, 0.05); Arcade.tone(1319, 0.16, 'triangle', 0.09, 0, 0.14);
+    Sfx.cue('achieve');
     Arcade.track('orbit_achievement', { id: a.id, name: a.name, reward: a.reward });
   }
   if (got) { saveProgress(); showButtons(); }
@@ -405,7 +405,7 @@ function startIntro() {
   // load the skills you have now (you may have learned some since this world was made)
   fillInv(); G.mult = G.bestMult = 1 + upg.hot; G.me.shield = upg.hull > 0; G.me.o2 = o2Max();
   state = 'intro'; G.introT = 0; showButtons();
-  Arcade.buzz('click'); Arcade.tone(330, 0.08, 'triangle', 0.1);
+  Sfx.cue('ignite');
 }
 function finishIntro() {
   const m = G.me, p = G.planets[0];
@@ -413,13 +413,13 @@ function finishIntro() {
   m.mode = 'orbit'; m.dir = 1; m.thrust = 0.25;
   state = 'play'; G.landT = G.t; showButtons();
 }
-function launch() {
+function launch(quiet) {   // quiet: something louder is playing already
   const m = G.me;
   if (m.mode !== 'orbit') return false;
   const sp = speed() * 1.35 * (m.p.zk || 1), tx = -Math.sin(m.a) * m.dir, ty = Math.cos(m.a) * m.dir;
   m.mode = 'fly'; m.vx = tx * sp; m.vy = ty * sp; m.flyT = 0; m.from = m.p;
   m.quick = G.t - G.landT < QUICK;
-  Arcade.tone(180, 0.18, 'sawtooth', 0.06, 90); Arcade.noise(0.18, 0.08, 900); Arcade.buzz('click');
+  if (!quiet) Sfx.cue('launch');
   return true;
 }
 const speed = () => Math.min(330, 200 + G.hops * 2.2);
@@ -431,17 +431,17 @@ const tierOf = (m) => TIERS.find((t) => m >= t[0]);
 const SKIP_NAMES = ['', 'SKIP!', 'DOUBLE SKIP!', 'TRIPLE SKIP!', 'MEGA SKIP!', 'GALAXY SKIP!'];
 
 function useItem(id) {
-  if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Arcade.buzz('nope'); return; }
+  if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Sfx.cue('nope'); return; }
   const m = G.me;
   inv[id]--; G.used[id] = (G.used[id] || 0) + 1;
   if (id === 'boost') {
-    if (m.mode === 'orbit') launch();
-    m.boostT = 0.9; Arcade.noise(0.35, 0.12, 500); Arcade.tone(120, 0.3, 'sawtooth', 0.07, 260);
-  } else if (id === 'magnet') { m.magnet = true; Arcade.tone(300, 0.2, 'sine', 0.1, 600); }
-  else if (id === 'shield') { m.shield = true; m.freeShield = false; Arcade.tone(500, 0.15, 'sine', 0.1, 900); }
-  else if (id === 'o2') { m.o2 = o2Max() + 1.5; Arcade.noise(0.25, 0.08, 2500); }
-  else if (id === 'warp') { G.slowT = 4; Arcade.tone(600, 0.4, 'sine', 0.1, 200); }
-  Arcade.buzz('build');
+    if (m.mode === 'orbit') launch(true);
+    m.boostT = 0.9;
+  } else if (id === 'magnet') { m.magnet = true; }
+  else if (id === 'shield') { m.shield = true; m.freeShield = false; }
+  else if (id === 'o2') { m.o2 = o2Max() + 1.5; }
+  else if (id === 'warp') { G.slowT = 4; }
+  Sfx.cue(id);
   renderItems();
 }
 function canUse(id) {
@@ -471,7 +471,7 @@ function die(why) {
   Arcade.track('orbit_run_end', { score: G.score, planets: G.maxId, top_combo: G.bestMult, biggest_skip: G.bestSkip, cause: why, seconds: Math.round(G.t),
     crystals: G.crystals, scoop_bonus: G.bonus, achievements_completed: G.achNew, new_best: !!G.newBest, run: stats.runs, wallet,
     skills: Object.assign({}, upg), tree: [...owned], skills_learned: owned.size, items_used: Object.assign({}, G.used), paint: paint.id, continues: G.continues || 0 });
-  Arcade.noise(0.6, 0.25, 200); Arcade.tone(140, 0.5, 'sawtooth', 0.08, 40); Arcade.buzz('lose');
+  Sfx.cue('die');
   // one continue per run, paid for by watching a rewarded ad
   G.offer = !G.continues && !!(window.Ads && Ads.reward);
   if (G.offer) Ads.reward.prepare();
@@ -500,7 +500,7 @@ function revive() {
   state = 'play'; deadT = 0;
   saveProgress(); showButtons();
   Arcade.track('orbit_continue', { score: G.score, planets: G.maxId, combo: G.mult, seconds: Math.round(G.t), continues: G.continues });
-  Arcade.buzz('win'); Arcade.tone(523, 0.1, 'triangle', 0.12); Arcade.tone(784, 0.12, 'triangle', 0.12, 0, 0.09); Arcade.tone(1047, 0.2, 'triangle', 0.12, 0, 0.18);
+  Sfx.cue('revive');
 }
 // a shield takes the hit instead of you
 function useShield(x, y) {
@@ -509,7 +509,7 @@ function useShield(x, y) {
   stats.shieldsSaved++; checkAch();
   burst(x, y, ['#5fd0ff', '#d8f6ff'], 16, 140);
   G.fx.push({ ring: true, x: m.x, y: m.y, t: 0, life: 0.4, col: '#5fd0ff' });
-  Arcade.tone(900, 0.12, 'square', 0.06, 300); Arcade.buzz('boom');
+  Sfx.cue('saved');
 }
 
 // ---------------------------------------------------------------- update
@@ -543,8 +543,8 @@ function update(rdt) {
       p.fuse += dt;
       if (p.fuse > 2.2) {
         p.dead = true; burst(p.x, p.y, ['#ff5a1f', '#ffd08a', '#2c1d19', '#ff8a3d'], 40, 260, 3); G.shake = 8;
-        Arcade.noise(0.5, 0.2, 150);
-        if (m.shield) { stats.shieldLava = 1; useShield(m.x, m.y); launch(); } else die('The planet collapsed');
+        Sfx.play('collapse');
+        if (m.shield) { stats.shieldLava = 1; useShield(m.x, m.y); launch(true); } else die('The planet collapsed');
       }
     }
   } else if (state === 'play' && m.mode === 'fly') {
@@ -580,7 +580,7 @@ function update(rdt) {
       g.got = true; G.score += 1; G.crystals++; scorePop = 1; stats.crystalsTotal++; hi('bestScore', G.score); checkAch();
       G.fx.push({ text: '+1', x: g.x, y: g.y - 16, t: 0, life: 0.8, col: '#8ff0ff' });
       burst(g.x, g.y, ['#6fe3ff', '#d8fbff'], 8, 90, 1.8);
-      Arcade.tone(1318, 0.06, 'sine', 0.1); Arcade.tone(1760, 0.1, 'sine', 0.08, 0, 0.05);
+      Sfx.cue('gem');
     }
     for (const r of G.rocks) {
       if (r.dead || Math.hypot(r.x - m.x, r.y - m.y) > r.r + 6) continue;
@@ -666,14 +666,12 @@ function land(p, dx, dy, d) {
       burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166', hot], 26 + skipped * 10, 200, 2.6);
       for (const q of G.planets) if (q.id < p.id && q.id > G.maxIdPrev) { G.fx.push({ star: true, x: q.x, y: q.y, t: 0, life: 0.9, col: '#ffd166' }); burst(q.x, q.y, ['#ffd166', '#fff'], 8, 90, 1.8); }
     }
-    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; Arcade.tone(300, 0.25, 'sawtooth', 0.06, 120); }
-    const k = Math.min(G.mult - 1, 7), base0 = [523, 587, 659, 784, 880, 988, 1047, 1175][k], base1 = base0 * (G.mult > 8 ? 1 + Math.min(1, (G.mult - 8) / 17) : 1);
-    Arcade.tone(base1, 0.09, 'triangle', 0.12); Arcade.tone(base1 * 1.5, 0.12, 'triangle', 0.09, 0, 0.07);
-    if (skipped) for (let i = 0; i < skipped + 1; i++) Arcade.tone(base1 * 2 * Math.pow(1.122, i), 0.14, 'triangle', 0.08, 0, 0.14 + i * 0.07);
+    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; Sfx.play('cool'); }
+    if (skipped) Sfx.cue('skip', skipped); else Sfx.cue('land', G.mult);
+    if (G.mult > was && tier !== wasTier && tier[1]) Sfx.play('heat', TIERS.length - 1 - TIERS.indexOf(tier));
     if (p.zone) G.fx.push({ text: p.zone === 'fast' ? 'SPEED UP' : 'SLOW DOWN', x: p.x, y: p.y + p.r + 30, t: 0, life: 1.1, col: p.zone === 'fast' ? '#ffb13d' : '#7fb6ff' });
-    Arcade.buzz(skipped || G.mult >= 4 ? 'win' : 'build');
     while (G.planets.length < 8 || G.planets[G.planets.length - 1].y > G.camY - VH) addPlanet();
-  } else Arcade.tone(440, 0.07, 'triangle', 0.1);
+  } else Sfx.cue('back');
   renderItems();
 }
 // Magnetic hull: near a planet (just outside its catch zone) the rocket gets drawn in
@@ -723,9 +721,8 @@ function updateIntro(dt) {
   if (t < IGNITE_END) {
     m.thrust = smooth(0, IGNITE_END, t) * 0.9;
     if (Math.random() < 0.6) G.fx.push({ smoke: true, x: m.x + rand(-4, 4), y: p.y - p.r - 1, vx: rand(-40, 40), vy: rand(-8, 0), t: 0, life: rand(0.6, 1), size: rand(3, 5) });
-    if (!G.rumble) { G.rumble = true; Arcade.noise(0.6, 0.08, 120); }
   } else {
-    if (!G.lifted) { G.lifted = true; Arcade.noise(0.8, 0.12, 300); Arcade.tone(90, 0.8, 'sawtooth', 0.05, 220); Arcade.buzz('build'); }
+    if (!G.lifted) { G.lifted = true; Sfx.cue('liftoff'); }
     const u = smooth(IGNITE_END, LIFT_END, t), orbitRad = p.r + 22;
     m.rad = lerp(p.r + 15, orbitRad, u);
     m.a += (speed() / orbitRad) * smooth(IGNITE_END + 0.35, LIFT_END, t) * dt;
@@ -1159,7 +1156,7 @@ function hud(dt) {
     txt(G.why.toUpperCase(), W / 2, py + 30, 12, '#ff8a6a', 800);
     // the score counts up
     const ck = clamp((deadT - 0.6) / 1.1, 0, 1), shown = Math.round(G.score * (1 - Math.pow(1 - ck, 3)));
-    if (ck < 1 && ck > 0 && Math.floor(shown / 3) !== Math.floor((G.lastShown || 0) / 3)) Arcade.tone(600 + shown % 12 * 40, 0.03, 'square', 0.03);
+    if (ck < 1 && ck > 0 && Math.floor(shown / 3) !== Math.floor((G.lastShown || 0) / 3)) Sfx.play('tick', ck);
     G.lastShown = shown;
     const sp = ck >= 1 ? 1 + 0.1 * Math.max(0, 1 - (deadT - 1.7) * 4) : 1;
     ctx.save(); ctx.translate(W / 2, py + 86); ctx.scale(sp, sp); txt(shown, 0, 0, 60, '#fff'); ctx.restore();
@@ -1186,7 +1183,7 @@ function hud(dt) {
     if (G.newBest) {
       const nb = 1 + 0.05 * Math.sin(now * 8);
       ctx.save(); ctx.translate(px + pw - 26, fy - 5); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12; txt('★ NEW BEST', 0, 5, 15, '#ffd166', 800, 'right'); ctx.restore();
-      if (!G.confetti && deadT > 1.75) { G.confetti = true; for (let i = 0; i < 70; i++) G.hudFx.push({ x: W / 2 + rand(-40, 40), y: py + 86, vx: rand(-220, 220), vy: rand(-380, -120), t: 0, life: rand(1.2, 2.2), col: ['#ffd166', '#ff6ad5', '#7dfcff', '#7dffb2', '#ff8a3d'][i % 5], s: rand(2.5, 4.5), g: 1 }); Arcade.buzz('win'); Arcade.tone(784, 0.1, 'triangle', 0.12); Arcade.tone(1047, 0.1, 'triangle', 0.12, 0, 0.1); Arcade.tone(1568, 0.25, 'triangle', 0.12, 0, 0.2); }
+      if (!G.confetti && deadT > 1.75) { G.confetti = true; for (let i = 0; i < 70; i++) G.hudFx.push({ x: W / 2 + rand(-40, 40), y: py + 86, vx: rand(-220, 220), vy: rand(-380, -120), t: 0, life: rand(1.2, 2.2), col: ['#ffd166', '#ff6ad5', '#7dfcff', '#7dffb2', '#ff8a3d'][i % 5], s: rand(2.5, 4.5), g: 1 }); Sfx.cue('best'); }
     } else txt(`BEST ${best}`, px + pw - 26, fy, 13, '#8d97b3', 800, 'right');
     ctx.globalAlpha = 1;
     for (const f of G.hudFx) { if (!f.g) continue; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 520 * dt; f.vx *= 1 - dt; const q = f.t / f.life; ctx.globalAlpha = 1 - q; ctx.fillStyle = f.col; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 8 + f.s); ctx.fillRect(-f.s, -f.s * 0.5, f.s * 2, f.s); ctx.restore(); }
@@ -1293,7 +1290,7 @@ contBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 contBtn.onclick = (e) => {
   e.stopPropagation();
   if (state !== 'dead' || !G.offer || Ads.reward.busy) return;
-  Arcade.buzz('click'); Arcade.track('orbit_continue_ad', { score: G.score, planets: G.maxId });
+  Sfx.cue('click'); Arcade.track('orbit_continue_ad', { score: G.score, planets: G.maxId });
   Ads.hide();
   Ads.reward.show((ok) => {
     if (ok) { revive(); return; }
@@ -1359,14 +1356,14 @@ function openShop(from) {
     ${skTab === 'skills' ? skillsPane() : paintPane()}`;
   const sh = takeSheet(Arcade.sheet('SKILLS', body(), { cls: 'shop skills', ...backTo(from) }));
   const wire = () => {
-    sh.el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (skTab === b.dataset.tab) return; skTab = b.dataset.tab; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(true); }; });
-    sh.el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { skSel = b.dataset.n; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
+    sh.el.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { if (skTab === b.dataset.tab) return; skTab = b.dataset.tab; Sfx.cue('pick'); refresh(true); }; });
+    sh.el.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { skSel = b.dataset.n; Sfx.cue('pick'); refresh(); }; });
     sh.el.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => learn(b.dataset.buy); });
     const rb = sh.el.querySelector('#skReset');
     if (rb) rb.onclick = () => {
       const sp = spent();
-      if (!sp || wallet + sp < RESET_FEE) { Arcade.buzz('nope'); return; }
-      Arcade.buzz('click');
+      if (!sp || wallet + sp < RESET_FEE) { Sfx.cue('nope'); return; }
+      Sfx.cue('click');
       const box = document.createElement('div'); box.className = 'sk-confirm';
       box.innerHTML = `<div class="sk-cf"><b>Reset all skills?</b>
         <div class="sk-cf-row"><span>You spent</span><em><i class="cr"></i>${sp}</em></div>
@@ -1374,7 +1371,7 @@ function openShop(from) {
         <div class="sk-cf-row tot"><span>You get back</span><em><i class="cr"></i>${sp - RESET_FEE}</em></div>
         <div class="sk-cf-btns"><button class="no">Cancel</button><button class="yes">Reset</button></div></div>`;
       sh.el.appendChild(box);
-      box.querySelector('.no').onclick = () => { Arcade.buzz('click'); box.remove(); };
+      box.querySelector('.no').onclick = () => { Sfx.cue('click'); box.remove(); };
       box.onclick = (e) => { if (e.target === box) box.remove(); };
       box.querySelector('.yes').onclick = () => { box.remove(); doReset(sp); };
     };
@@ -1383,7 +1380,7 @@ function openShop(from) {
       owned.clear(); recalc();
       wallet += sp - RESET_FEE; stats.resets++; saveProgress();
       Arcade.track('orbit_skill_reset', { refunded: sp, fee: RESET_FEE, wallet, tree: was });
-      Arcade.buzz('boom'); Arcade.noise(0.3, 0.08, 1500); Arcade.tone(900, 0.25, 'sine', 0.08, 300);
+      Sfx.cue('warp');
       skSel = TREE[0].id; refresh(true);
     };
     // each preview flies on the spot, its trail streaming out behind it
@@ -1405,7 +1402,7 @@ function openShop(from) {
     sh.el.querySelectorAll('[data-paint]').forEach((b) => {
       b.onclick = () => {
         const pt = PAINTS.find((x) => x.id === b.dataset.paint);
-        if (paints.includes(pt.id)) { paint = pt; saveProgress(); Arcade.buzz('click'); Arcade.tone(660, 0.06, 'triangle', 0.1); refresh(); return; }
+        if (paints.includes(pt.id)) { paint = pt; saveProgress(); Sfx.cue('pick'); refresh(); return; }
         if (wallet < pt.price) { nope(); return; }
         wallet -= pt.price; paints.push(pt.id); paint = pt; saveProgress(); cheer();
         Arcade.track('orbit_paint_buy', { paint: pt.id, cost: pt.price, wallet });
@@ -1417,8 +1414,8 @@ function openShop(from) {
     const b2 = sh.el.querySelector('.arc-body'), st = b2.scrollTop;
     b2.innerHTML = body(); b2.scrollTop = top ? 0 : st; wire(); showButtons();
   };
-  const nope = () => { Arcade.buzz('nope'); Arcade.tone(200, 0.1, 'triangle', 0.1); };
-  const cheer = () => { Arcade.buzz('win'); Arcade.tone(784, 0.07, 'triangle', 0.12); Arcade.tone(1175, 0.1, 'triangle', 0.1, 0, 0.06); };
+  const nope = () => { Sfx.cue('nope'); };
+  const cheer = () => { Sfx.cue('buy'); };
   function learn(id) {
     const n = NODE[id];
     if (has(id) || !nodeOpen(id) || wallet < n.cost) { nope(); return; }
@@ -1431,7 +1428,7 @@ function openShop(from) {
   }
   wire();
 }
-shopBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openShop(); };
+shopBtn.onclick = (e) => { e.stopPropagation(); Sfx.cue('click'); openShop(); };
 
 // ---------------------------------------------------------------- how to play: tap a picture to learn about it
 const GUIDE = {
@@ -1469,8 +1466,8 @@ function openGuide(from) {
   const sh = takeSheet(Arcade.sheet('HOW TO PLAY', body(), { cls: 'shop guide', ...backTo(from) }));
   Arcade.track('orbit_guide_open', {});
   const wire = () => {
-    sh.el.querySelectorAll('[data-gt]').forEach((b) => { b.onclick = () => { guideTab = b.dataset.gt; guideSel = GUIDE[guideTab][0][0]; Arcade.buzz('click'); Arcade.tone(560, 0.05, 'triangle', 0.08); refresh(); }; });
-    sh.el.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { guideSel = b.dataset.g; Arcade.buzz('click'); Arcade.tone(720, 0.04, 'triangle', 0.07); refresh(); }; });
+    sh.el.querySelectorAll('[data-gt]').forEach((b) => { b.onclick = () => { guideTab = b.dataset.gt; guideSel = GUIDE[guideTab][0][0]; Sfx.cue('pick'); refresh(); }; });
+    sh.el.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { guideSel = b.dataset.g; Sfx.cue('pick'); refresh(); }; });
   };
   const refresh = () => { sh.el.querySelector('.arc-body').innerHTML = body(); wire(); };
   wire();
@@ -1577,7 +1574,7 @@ function openAch(from) {
     for (const id of ids) { const a = ACH.find((x) => x.id === id); if (!a || !achDone[id] || achClaimed[id]) continue; achClaimed[id] = Date.now(); sum += a.reward; Arcade.track('orbit_achievement_claim', { id, reward: a.reward }); }
     if (!sum) return;
     wallet += sum; stats.achGems += sum; saveProgress(); showButtons();
-    Arcade.buzz('win'); Arcade.tone(784, 0.07, 'triangle', 0.12); Arcade.tone(1175, 0.1, 'triangle', 0.1, 0, 0.06); Arcade.tone(1568, 0.16, 'triangle', 0.09, 0, 0.12);
+    Sfx.cue('claim');
     // crystals fly up from the button, then the list settles
     const b2 = sh.el.querySelector('.arc-body'), top = b2.scrollTop;
     const from = ids.length === 1 ? sh.el.querySelector(`[data-claim="${ids[0]}"]`) : sh.el.querySelector('[data-claim="all"]');
@@ -1588,17 +1585,17 @@ function openAch(from) {
   wire();
   Arcade.track('orbit_achievements_open', { done: achCount(), to_claim: toClaim().length });
 }
-achBtn.onclick = (e) => { e.stopPropagation(); Arcade.buzz('click'); openAch(); };
+achBtn.onclick = (e) => { e.stopPropagation(); Sfx.cue('click'); openAch(); };
 
 let menu = null;
-document.getElementById('menuBtn').onclick = () => { Arcade.buzz('click'); openMenu(); };
+document.getElementById('menuBtn').onclick = () => { Sfx.cue('click'); openMenu(); };
 function openMenu() {
   // skills and achievements have their own buttons on the title and game-over screens, so this is settings and help only
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
     ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
-    s.el.querySelector('#mHow').onclick = () => { Arcade.buzz('click'); openGuide('menu'); };
+    s.el.querySelector('#mHow').onclick = () => { Sfx.cue('click'); openGuide('menu'); };
   }, { noLefty: true }));
 }
 // sheets opened from the menu get a back arrow to it
