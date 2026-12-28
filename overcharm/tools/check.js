@@ -37,6 +37,10 @@ for (const which of ['dice', 'slots']) {
   const u = new P(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(top1(u).mult, D.HANDS.pair.mult + D.HANDS.pair.up);
   u.phase = 'shop'; u.next = { rolls: true, hands: true, target: true }; u.leaveShop(); assert.equal(u.rolls, D.REROLLS + 3); assert.equal(u.hands, 5); assert.equal(u.target, Math.round(t0 * 0.75 / 10) * 10);
   u.phase = 'shop'; u.leaveShop(); assert(u.rolls <= D.REROLLS && u.hands <= 4, 'a box buff lasted two rounds');
+  for (let n = 0; n < 300; n++) {   // the copycat always copies, and there is only one
+    const s = new D.Game(null, n); s.rule = null; s.apply('echo', 1 + n % 4); const i = 1 + n % 4; s.roll(); assert.equal(s.vals[i], s.vals[i - 1]); s.toggle(i - 1); s.toggle(i); const e = s.roll()[0]; assert.equal(s.vals[i], s.vals[i - 1]); assert.deepEqual(e.copies, [i]);
+    assert.deepEqual(s.choices('echo'), []); s.phase = 'shop'; assert(!s.rollOffers().some((o) => o.id === 'echo'));
+  }
   { // only the picked dice count, and all of them have to belong to the hand
     const s = new D.Game(null, 1), on = (v, ...o) => { s.vals = v; s.sel = v.map((_, i) => o.includes(i)); const b = s.hand(), p = s.preview(); return [b && b.id, p.pts]; }; s.rule = null;
     assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), [null, 6]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), [null, 2]);

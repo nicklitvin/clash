@@ -115,7 +115,7 @@
     high: { name: 'High Die', text: 'Only rolls 4, 5 or 6', price: 4, faces: [4, 5, 6] },
     low: { name: 'Low Die', text: 'Only rolls 1, 2 or 3', price: 3, faces: [1, 2, 3] },
     six: { name: 'Loaded Die', text: 'Rolls a 6 half of the time', price: 5, faces: [1, 2, 3, 4, 5, 6, 6, 6, 6, 6] },
-    echo: { name: 'Copycat', text: 'Half of the time, copies the die before it', price: 5, echo: true },
+    echo: { name: 'Copycat', text: 'Always lands on the same number as the die before it. You can only have one', price: 6, echo: true },
   };
   // the lucky wheel: lands on one of these at random, all equally likely
   const BOX = {
@@ -191,7 +191,7 @@
         const x = this.rnd(), kind = out.length < 3 ? 'charm' : x < SHOP.hand ? 'hand' : x < SHOP.tweak ? 'tweak' : 'box';
         if (kind === 'charm') out.push(this.charmOffer(out));
         else if (kind === 'hand') { const id = this.pickHand(of('hand')); if (id) out.push({ kind, id, price: HAND_PRICE }); }
-        else if (kind === 'tweak') { const pool = Object.keys(TWEAKS).filter((k) => !of('tweak').includes(k)); out.push({ kind, id: pool[Math.floor(this.rnd() * pool.length)] }); }
+        else if (kind === 'tweak') { const pool = Object.keys(TWEAKS).filter((k) => !of('tweak').includes(k) && this.choices(k).length); out.push({ kind, id: pool[Math.floor(this.rnd() * pool.length)] }); }
         else if (!of('box').length) out.push({ kind, id: 'box', price: BOX_PRICE });
       }
       return this.priced(out);
@@ -207,7 +207,7 @@
     get ready() { return this.vals.length > 0; }
     face(i) {
       const k = this.die(i).kind, t = k && TWEAKS[k];
-      if (t && t.echo && i && this.rnd() < 0.5) return this.vals[i - 1];
+      if (t && t.echo && i) return this.vals[i - 1];
       let f = (t && t.faces) || [1, 2, 3, 4, 5, 6]; if (this.rule === 'nosix') f = f.filter((v) => v < 6); if (this.M.max) { f = f.filter((v) => v <= this.M.max); if (!f.length) f = [this.M.max]; }
       return f[Math.floor(this.rnd() * f.length)];
     }
@@ -219,7 +219,7 @@
       if (this.ready) { this.rolls--; this.used++; if (this.rule === 'toll') this.coins--; }
       for (const i of out) this.vals[i] = this.face(i);
       this.sel = [];
-      return [{ t: 'roll', out, vals: this.vals.slice() }];
+      return [{ t: 'roll', out, vals: this.vals.slice(), copies: out.filter((i) => i && this.die(i).kind === 'echo') }];
     }
     // picks a die, to score it or to throw it again
     toggle(i) { if (this.phase !== 'play' || !this.ready) return false; if (!this.sel) this.sel = []; this.sel[i] = !this.sel[i]; return true; }
@@ -272,7 +272,7 @@
       if (big >= 4) this.stats.a++; if (row >= 5) this.stats.b++;
       return e;
     }
-    choices(id) { const t = TWEAKS[id]; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
+    choices(id) { const t = TWEAKS[id]; if (t.echo && this.set.some((d) => d.kind === id)) return []; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
     apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
   }
   const api = { Game: Clatter, CHARMS, TWEAKS, RULES, MODES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };

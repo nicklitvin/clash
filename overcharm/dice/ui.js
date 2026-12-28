@@ -27,14 +27,15 @@
   const face = (el, v, d) => { el.innerHTML = die(v, d); };
   async function tumble(e, g) {
     if (els.length !== e.vals.length) draw(g);
-    const box = K.$('board').getBoundingClientRect(); Sfx.cue('throw'); els.forEach((el) => el.classList.remove('sel', 'hot'));
+    const copied = [], box = K.$('board').getBoundingClientRect(); Sfx.cue('throw'); els.forEach((el) => el.classList.remove('sel', 'hot'));
     await Promise.all(e.out.map(async (i, n) => {
       const el = els[i], d = g.die(i), from = `translate(${K.rand(-60, 60)}px,${box.height * 0.9}px) rotate(${K.rand(-500, 500)}deg) scale(.5)`, ms = K.calm ? 200 : 430 + n * 95;
       const t = setInterval(() => face(el, 1 + Math.floor(Math.random() * 6), d), 55);
       face(el, 1 + Math.floor(Math.random() * 6), d);
       await K.anim(el, [{ transform: from }, { transform: `translate(${K.rand(-16, 16)}px,-34px) rotate(${K.rand(-60, 60)}deg) scale(1.18)`, offset: 0.68 }, { transform: 'none' }], ms, { easing: 'cubic-bezier(.3,.7,.5,1)', fill: 'backwards' }).finished;
-      clearInterval(t); face(el, e.vals[i], d); el.setAttribute('aria-label', `Die showing ${e.vals[i]}`); Sfx.cue('land'); K.shake(3); const m = K.mid(el); K.FX.burst(m.x, m.y + m.w * 0.4, 6, ['#fff6df', '#9cc7ff'], 200);
+      clearInterval(t); face(el, e.vals[i], d); if (e.copies.includes(i)) copied.push(i); el.setAttribute('aria-label', `Die showing ${e.vals[i]}`); Sfx.cue('land'); K.shake(3); const m = K.mid(el); K.FX.burst(m.x, m.y + m.w * 0.4, 6, ['#fff6df', '#9cc7ff'], 200);
     }));
+    for (const i of copied) { K.punch(els[i - 1], 1.18); K.punch(els[i], 1.18); Sfx.play('coin'); K.pop(K.mid(els[i]), 'g', 'Copied!'); }
     light(g);
   }
   const row = (vals, sel = [], hot = vals.map((_, i) => i)) => `<div class="mini">${vals.map((v, i) => `<span class="dieb${sel.includes(i) ? ' sel' : ''}${hot.includes(i) ? ' hot' : ''}">${die(v)}</span>`).join('')}</div>`;
@@ -61,6 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.11.1', date: 'Dec 27, 2026', notes: ['The Copycat die now copies the die before it every time, and shows it. You can have one.'] },
     { v: '1.11.0', date: 'Dec 27, 2026', notes: ['You pick the dice to score. Tap the dice that make a hand, then Score. Or tap dice and Reroll them.', 'Points and mult show up once you have picked dice.', 'Pairs and Runs of 3 are now yours to choose, so the charms for them pay a little less.', 'You get 2 rerolls a round instead of 3.'] },
     { v: '1.10.1', date: 'Dec 27, 2026', notes: ['Sound comes back when you return from another app.', 'Tap the round to see the target of every round.', 'A discounted target shows the old value crossed out.'] },
     { v: '1.10.0', date: 'Dec 27, 2026', notes: ['Repeat your hands or mix them up: four new charms (Parrot, Chameleon, Broken Record and Passport), three house rules (Stuck Record, Encore and Mix It Up) and two challenges (One Track and Collector).', 'Six new charms that pay big for small hands: Teddy Bear, Seashell, Ant, Mouse, Snail and Rubber Duck.', 'How to play opens by itself the first time you press Play.'] },
