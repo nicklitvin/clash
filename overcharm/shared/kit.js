@@ -82,7 +82,8 @@ window.Kit = function (def) {
   function drawTop() {
     $('round').innerHTML = `Round&nbsp;<b>${g.round}</b>${g.round <= ROUNDS ? '/' + ROUNDS : ''}${g.mode ? `&nbsp;· ${g.M.name}` : ''}`;
     $('coins').textContent = g.coins; $('target').textContent = 'of ' + short(g.target);
-    $('rule').hidden = !g.rule || g.phase !== 'play'; if (g.rule) $('rule').innerHTML = `<i>!</i><p><b>${RULES[g.rule].name}</b>${RULES[g.rule].text}</p>`;
+    const bar = g.rule ? RULES[g.rule] : g.M.bar && g.M, live = bar && bar.now && bar.now(g);   // some challenges keep their own bar
+    $('rule').hidden = !bar || g.phase !== 'play'; if (bar) $('rule').innerHTML = `<i>!</i><p><b>${bar.name}</b>${live || bar.text}</p>`;
     drawPips();
   }
   function drawScore() { $('score').textContent = short(V.score); $('fill').style.width = Math.min(100, V.score / g.target * 100) + '%'; }

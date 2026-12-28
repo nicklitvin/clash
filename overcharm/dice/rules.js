@@ -25,9 +25,10 @@
   };
   const TARGETS = [180, 310, 500, 780, 1250, 1980, 3050, 4600, 6900, 10000, 14200, 20500];
 
+  const prevText = (run, what) => (run.prev ? `${what} ${HANDS[run.prev].name}` : 'waiting for your first hand');
   // die: runs for each die that scores. passive: changes what counts, so the preview shows it too.
   // clear: when a round is cleared. restock: when the shop is restocked. a.grow makes the charm itself bigger for the rest of the run.
-  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total: all dice, on: the dice that score, hand: the best hand's id }
+  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total: all dice, on: the dice that score, hand: the best hand's id, prev: the last throw's }
   const CHARMS = Object.assign(COMMON('throw'), {
     boat: { name: 'Paper Boat', rar: 0, text: 'Every scoring die gives +4 points', die: (a) => a.pts(4) },
     bell: { name: 'Brass Bell', rar: 0, text: 'Scoring 6s give +8 points and +1 mult', die: (a, e) => { if (e.v === 6) { a.pts(8); a.mult(1); } } },
@@ -67,6 +68,11 @@
     mouse: { name: 'Mouse', rar: 1, text: 'Score just a Pair: ×6', times: (a, e) => e.hand === 'pair' && a.x(6) },
     snail: { name: 'Snail', rar: 1, text: 'Grows by +5 mult each time you score just a Pair or Two pair', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.hand === 'pair' || e.hand === 'pairs') a.grow(5); a.mult(e.n()); } },
     duck: { name: 'Rubber Duck', rar: 2, text: 'Score just a Pair, Two pair or Run of 3: ×4', times: (a, e) => ['pair', 'pairs', 'row3'].includes(e.hand) && a.x(4) },
+    // for the same hand again, or a different one. prev is the last hand scored, in this round or an earlier one
+    parrot: { name: 'Parrot', rar: 1, text: 'Score the same hand as last time: ×2.5', now: (n, run) => prevText(run, 'needs'), times: (a, e) => e.hand && e.hand === e.prev && a.x(2.5) },
+    chameleon: { name: 'Chameleon', rar: 1, text: 'Score a different hand than last time: ×2', now: (n, run) => prevText(run, 'needs anything but'), times: (a, e) => e.hand && e.prev && e.hand !== e.prev && a.x(2) },
+    record: { name: 'Broken Record', rar: 1, text: 'Grows by +7 mult each time you repeat your last hand. A different hand resets it', n: 0, now: (n, run) => `+${n} mult${run.prev ? `, last hand: ${HANDS[run.prev].name}` : ''}`, add: (a, e) => { if (e.hand && e.hand === e.prev) a.grow(7); else if (e.hand && e.n()) a.grow(-e.n()); a.mult(e.n()); } },
+    passport: { name: 'Passport', rar: 1, text: 'Grows by +8 mult the first time you score each hand in a run', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.hand && !(e.run.stats.hands_ || {})[e.hand]) a.grow(8); a.mult(e.n()); } },
     // these keep growing through the whole run
     sprout: { name: 'Sprout', rar: 0, text: 'Grows by +2 points every throw', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(2); a.pts(e.n()); } },
     bag: { name: 'Shopping Bag', rar: 0, text: 'Grows by +2 mult each time you restock the shop', n: 2, now: (n) => `+${n} mult`, restock: (a) => a.grow(2), add: (a, e) => a.mult(e.n()) },
@@ -120,6 +126,7 @@
     hands: { name: '+1 throw next round' },
     target: { name: 'Next target is 25% lower' },
   };
+  const free = (run) => !run.M.lock && !run.M.once;   // challenges that already have a say in repeating hands
   const RULES = {
     three: { name: 'Short Shift', text: 'One throw fewer this round' },
     stiff: { name: 'Stiff Wrist', text: 'One reroll fewer this round', ok: (run) => !run.M.norolls },
@@ -129,7 +136,10 @@
     lost: { name: 'Lost Die', text: 'You throw one die fewer this round' },
     nosix: { name: 'No Sixes', text: 'Dice can\'t roll a 6 this round', ok: (run) => !run.M.max },
     nopair: { name: 'Picky Table', text: 'Pair and Two pair don\'t count this round', ok: (run) => !run.M.runs },
-    repeat: { name: 'No Repeats', text: 'Each hand only counts once this round' },
+    repeat: { name: 'No Repeats', text: 'Each hand only counts once this round', ok: free },
+    lock: { name: 'Stuck Record', text: 'Only the first hand you score counts this round', ok: free, now: (run) => run.done[0] && `Only ${HANDS[run.done[0]].name} counts for the rest of this round` },
+    encore: { name: 'Encore', text: 'Repeat your last hand for double mult. Switch and it gives half', ok: free, now: (run) => run.done.length && `${HANDS[run.done[run.done.length - 1]].name} gives double mult, other hands half` },
+    fresh: { name: 'Mix It Up', text: 'New hands give double mult this round, repeats give half', ok: free },
     flat: { name: 'Half Strength', text: 'Hands give half their mult this round' },
     toll: { name: 'Toll', text: 'Every reroll costs 1 coin this round', ok: (run) => !run.M.norolls },
     sleep: { name: 'Nap Time', text: 'Your first charm sleeps this round', ok: (run) => run.charms.length > 0 },
@@ -144,6 +154,8 @@
     straight: { name: 'Straight Edge', text: 'Only runs count as hands. They give double mult', runs: 2, target: 0.7 },
     low: { name: 'Low Ball', text: 'Dice only roll 1 to 4, and targets are higher', max: 4, target: 1.4 },
     duel: { name: 'Two Shots', text: 'Only 2 throws a round, but 6 rerolls and lower targets', throws: 2, rolls: 3, target: 0.6 },
+    loyal: { name: 'One Track', text: 'Only the first hand you score each round counts, at triple mult', lock: true, boost: 3, target: 1.3, bar: true, now: (run) => run.done[0] && `Only ${HANDS[run.done[0]].name} counts for the rest of this round` },
+    once: { name: 'Collector', text: 'Each hand only counts once a round, at double mult', once: true, boost: 2, target: 1.2, bar: true },
     steep: { name: 'Steep Climb', text: 'Start with a Dragon Egg, but targets are doubled', charm: 'egg', target: 2 },
   };
 
@@ -161,7 +173,10 @@
     }
     // hands level up in the shop; each level adds the same mult again
     level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
-    multOf(id) { const m = (HANDS[id].mult + HANDS[id].up * (this.level(id) - 1)) * (this.M.runs || 1); return this.rule === 'flat' && this.phase === 'play' ? Math.ceil(m / 2) : m; }
+    multOf(id) {
+      const m = (HANDS[id].mult + HANDS[id].up * (this.level(id) - 1)) * (this.M.runs || 1) * (this.M.boost || 1), done = this.done || [], r = this.phase === 'play' ? this.rule : null;
+      const f = r === 'flat' ? 0.5 : r === 'encore' && done.length ? (done[done.length - 1] === id ? 2 : 0.5) : r === 'fresh' ? (done.includes(id) ? 0.5 : 2) : 1; return Math.ceil(m * f);
+    }
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
@@ -216,13 +231,15 @@
     }
     // the best hand on the table: { id, name, mult, on: its dice }
     hand() {
-      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], no = this.rule === 'nopair' ? ['pair', 'pairs'] : this.rule === 'repeat' ? this.done || [] : [], add = (id, on) => !no.includes(id) && !(this.M.runs && !id.startsWith('row')) && all.push({ id, name: HANDS[id].name, mult: this.multOf(id), on });
+      const { same, row } = this.groups(), top = same.slice().reverse(), all = [], done = this.done || [], no = (this.rule === 'nopair' ? ['pair', 'pairs'] : []).concat(this.rule === 'repeat' || this.M.once ? done : []), lock = (this.rule === 'lock' || this.M.lock) && done[0], add = (id, on) => !no.includes(id) && (!lock || id === lock) && !(this.M.runs && !id.startsWith('row')) && all.push({ id, name: HANDS[id].name, mult: this.multOf(id), on });
       const [a, b, c] = top;
       if (a) { const N = ['pair', 'three', 'four', 'five', 'six']; for (let n = 2; n <= Math.min(a.length, 6); n++) add(N[n - 2], n === 6 ? a : a.slice(0, n)); if (b) { add('pairs', a.slice(0, 2).concat(b.slice(0, 2))); if (a.length >= 3) add('full', a.slice(0, 3).concat(b.slice(0, 2))); if (b.length >= 3) add('trips', a.slice(0, 3).concat(b.slice(0, 3))); if (c) add('pairs3', a.slice(0, 2).concat(b.slice(0, 2), c.slice(0, 2))); } }
       for (let n = 3; n <= row.length; n++) add('row' + n, row.slice(-n));
-      return all.sort((x, y) => y.mult - x.mult)[0] || null;
+      // these two rules can make a small hand's mult the bigger one, so there the better score decides
+      const worth = this.rule === 'encore' || this.rule === 'fresh' ? (h) => (1 + h.mult) * h.on.reduce((n, i) => n + this.vals[i], 0) : (h) => h.mult;
+      return all.sort((x, y) => worth(y) - worth(x))[0] || null;
     }
-    finish() { const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length && this.phase === 'play') this.done = (this.done || []).concat(h.id); return ev; }
+    finish() { const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length) { this.prev = h.id; if (this.phase === 'play') this.done = (this.done || []).concat(h.id); } return ev; }
     // remembers how the run was played, for the end screen
     note(h, was, ev) {
       const s = this.stats, add = (k, id, n) => { s[k] = Object.assign({}, s[k]); s[k][id] = (s[k][id] || 0) + n; }, end = ev.find((e) => e.t === 'score'), steps = ev.slice(0, ev.indexOf(end));
@@ -251,7 +268,7 @@
         if (m === 'bright') a.pts(12, '', on); if (m === 'charged') a.mult(5, '', on); if (m === 'gold' && !k) a.coin(on);
         this.fire(ev, 'die', Object.assign({ v }, e), on);
       });
-      const best = this.hand(); e.hand = best && best.id; if (best) a.mult(best.mult, best.name, best.on);
+      const best = this.hand(); e.hand = best && best.id; e.prev = this.prev; if (best) a.mult(best.mult, best.name, best.on);
       all.forEach((i) => { if (this.die(i).mod === 'prism') a.x(1.4, '', [i]); });
       if (big >= 4) this.stats.a++; if (row.length >= 5) this.stats.b++;
       return e;
