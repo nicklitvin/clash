@@ -18,7 +18,7 @@ window.Kit = function (def) {
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(def.id + '-' + k)); } catch (e) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(def.id + '-' + k); else localStorage.setItem(def.id + '-' + k, JSON.stringify(v)); } catch (e) { /* storage may be off */ } } };
   const records = Object.assign({ round: 0, best: 0, wins: 0, hands: 0 }, store.get('records'));
 
-  let g = null, was = 0, busy = false, fast = 1, since = 0;
+  let g = null, busy = false, fast = 1, since = 0;
   // what the screen shows right now; it trails the rules while events play. live: showing a preview, not a score being counted
   const V = { pts: 0, mult: 1, score: 0, live: true };
 
@@ -303,15 +303,15 @@ window.Kit = function (def) {
     const old = seen || store.get('records') || store.get('run') || store.get('taught'); store.set('seen', now); if (!old) return;
     const i = def.notes.findIndex((n) => n.v === seen); news(def.notes.slice(0, i > 0 ? i : 1), 'Continue');   // before 1.13.0 nobody kept track: just the newest
   }
-  // asks for an App Store review after a run that went well, at most once per version. iOS decides whether to show it
-  function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); }
+  // asks for an App Store review once ever, on the first win. It only counts as asked if the win screen is still up by then
+  function askReview() { if (!App || !App.native || store.get('asked')) return; setTimeout(() => { if (!$('cover').classList.contains('in') || !g || g.phase !== 'won') return; store.set('asked', def.notes[0].v); App.review(); }, 1600); }
   function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
 
   // every charm, upgrade and house rule in the game
   function all() {
     const shut = (id) => CHARMS[id].locked && !did(GOALS.find((a) => a.charm === id)) && GOALS.find((a) => a.charm === id).text;
     const item = (art, d, lock) => `<div class="item${lock ? ' shut' : ''}">${art}<p><b>${d.name}</b>${d.text}${lock ? `<em>Locked: ${lock.toLowerCase()}</em>` : ''}</p></div>`, cost = (n) => `<span class="price">${coin}${n}</span>`;
-    const charms = ['Common', 'Rare', 'Super rare'].map((n, r) => `<h3>${n} charms ${cost(RunKit.PRICE[r])}</h3>` + Object.keys(CHARMS).filter((id) => CHARMS[id].rar === r).map((id) => item(`<span class="charm r${r}">${charmArt(id)}</span>`, CHARMS[id], shut(id))).join('')).join('');
+    const charms = ['Common', 'Rare', 'Super rare'].map((n, r) => `<h3>${n} charms ${cost(RunKit.PRICE[r])}</h3>` + Object.keys(CHARMS).filter((id) => CHARMS[id].rar === r).sort((a, b) => CHARMS[a].name.localeCompare(CHARMS[b].name)).map((id) => item(`<span class="charm r${r}">${charmArt(id)}</span>`, CHARMS[id], shut(id))).join('')).join('');
     sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.keys(RULES).map((k) => { const won = (records.rules || {})[k]; return `<div class="rulerow${won ? ' won' : ''}">${item('', RULES[k])}<i role="img" aria-label="${won ? 'Beaten' : 'Not beaten yet'}">${won ? '✓' : ''}</i></div>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
   }
 
@@ -328,7 +328,7 @@ window.Kit = function (def) {
   function start(saved, mode) {
     try { g = new Game(saved || null, null, mode); } catch (e) { g = new Game(null); }
     g.unlocked = open();
-    was = records.round; $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
+    $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (mode && !saved) big(g.M.name, g.M.text, 2600);
     if (!saved && !mode && !store.get('taught')) { store.set('taught', 1); how(); }   // the first time Play is pressed
   }
@@ -359,12 +359,12 @@ window.Kit = function (def) {
     c.querySelector('#get').onclick = getApp; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; App.getApp();
   }
   function won() {
-    if (!g.counted) { g.counted = true; saveRun(); askReview(true); } FX.confetti();
+    if (!g.counted) { g.counted = true; saveRun(); askReview(); } FX.confetti();
     const c = cover(`<h1>You win!</h1><p>${g.mode ? `${g.M.name} beaten!` : `All ${ROUNDS} rounds cleared.`} How far can you go?</p>${stats()}<button class="btn cash" id="on">Keep going</button><button class="btn alt" id="new">New run</button>`, true);
     c.querySelector('#on').onclick = () => { Sfx.cue('buy'); g.phase = 'shop'; saveRun(); c.className = ''; openShop(); }; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); };
   }
   function over() {
-    syncAd(); askReview(records.round > was && records.round >= 4); const mode = g.mode;
+    syncAd(); const mode = g.mode;
     const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}${g.mode ? `In ${g.M.name}, you` : 'You'} scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(null, mode); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
   }

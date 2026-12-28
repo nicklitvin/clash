@@ -62,7 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
-    { v: '1.14.0', date: 'Dec 27, 2026', notes: ['Dice you don’t score stay on the table. Only the ones that scored are thrown again.', 'Extra dice in your pick no longer spoil the hand: 6, 6 and 4 is a Pair.', 'Music and effects also play when your iPhone is on silent. Turn both down to 0 for no sound.', 'Clatter asks about notifications the first time you open it.'] },
+    { v: '1.14.0', date: 'Dec 27, 2026', notes: ['Dice you don’t score stay on the table. Only the ones that scored are thrown again.', 'Extra dice in your pick no longer spoil the hand: 6, 6 and 4 is a Pair.', 'Music and effects also play when your iPhone is on silent. Turn both down to 0 for no sound.', 'The charm list is in alphabetical order.', 'Clatter asks about notifications the first time you open it.'] },
     { v: '1.13.0', date: 'Dec 27, 2026', notes: ['After an update, this list pops up once to show you what changed. It’s always in Settings too.'] },
     { v: '1.12.0', date: 'Dec 27, 2026', notes: ['A reminder to play if you haven’t opened Clatter in a week. At most one a week, and you can turn it off in Settings.'] },
     { v: '1.11.1', date: 'Dec 27, 2026', notes: ['The Copycat die now copies the die before it every time, and shows it. You can have one.'] },
