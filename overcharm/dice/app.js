@@ -18,10 +18,10 @@
     removeAds: () => send('noads', 'buy'), restore: () => send('noads', 'restore'),
     _noAds(o, p) { const was = owned + price; owned = o; price = p; if (o) App.hideAd(); if (was !== owned + price && App.onNoAds) App.onNoAds(); },
     _said(t) { if (App.onSaid) App.onSaid(t); },
-    // the weekly reminder (Nudge.swift). askNudge brings up iOS's question, the first time only
-    get nudge() { return nudge; }, onNudge: null, askNudge: () => send('nudge', 'ask'), setNudge: (on) => send('nudge', on ? 'on' : 'off'),
+    // the weekly reminder (Nudge.swift)
+    get nudge() { return nudge; }, onNudge: null, setNudge: (on) => send('nudge', on ? 'on' : 'off'),
     _nudge(on) { nudge = on; if (App.onNudge) App.onNudge(); },
     _ad(e) { ready = e === 'loaded'; },
   };
-  if (native) { send('noads', 'state'); send('nudge', 'state'); if (!owned) send('ads', { op: 'load' }); }
+  if (native) { send('noads', 'state'); send('nudge', 'ask'); /* iOS's question about notifications, only the first time */ if (!owned) send('ads', { op: 'load' }); }
 })();

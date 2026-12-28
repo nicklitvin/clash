@@ -32,6 +32,10 @@ struct GameView: UIViewRepresentable {
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
 
+        #if DEBUG
+        SoundCheck.listen(contentController)
+        #endif
+
         let webView = GameWebView(frame: UIScreen.main.bounds, configuration: config)
         let background = UIColor(red: 20 / 255, green: 48 / 255, blue: 94 / 255, alpha: 1)
         webView.isOpaque = false
@@ -46,6 +50,7 @@ struct GameView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = false
         webView.navigationDelegate = context.coordinator
         #if DEBUG
+        SoundCheck.start(webView)
         if #available(iOS 16.4, *) { webView.isInspectable = true }   // debug with Safari's Web Inspector
         #endif
         return webView

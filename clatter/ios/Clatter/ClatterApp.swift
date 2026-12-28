@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 import GoogleMobileAds
 
 /// Clatter for iOS: a native shell around the web game.
@@ -9,6 +10,9 @@ struct ClatterApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        // The game's sound plays with the silent switch on too, and neither the haptic engine nor an ad may cut it off.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
+        MobileAds.shared.audioVideoManager.isAudioSessionApplicationManaged = true
         _ = Haptics.shared   // starts the haptic engine early
         // Ads only show in one small slot in the shop (see AdSlot in GameView.swift).
         if !NoAds.remembered { MobileAds.shared.start(completionHandler: nil) }

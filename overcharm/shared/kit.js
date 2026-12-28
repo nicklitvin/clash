@@ -304,9 +304,7 @@ window.Kit = function (def) {
     const i = def.notes.findIndex((n) => n.v === seen); news(def.notes.slice(0, i > 0 ? i : 1), 'Continue');   // before 1.13.0 nobody kept track: just the newest
   }
   // asks for an App Store review after a run that went well, at most once per version. iOS decides whether to show it
-  function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return false; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); return true; }
-  // after a run, unless a review was just asked for: may Clatter remind you to play? iOS asks this only once
-  function askNudge() { if (App && App.native && !App.clip) setTimeout(() => { if ($('cover').classList.contains('in')) App.askNudge(); }, 1600); }
+  function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); }
   function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
 
   // every charm, upgrade and house rule in the game
@@ -366,7 +364,7 @@ window.Kit = function (def) {
     c.querySelector('#on').onclick = () => { Sfx.cue('buy'); g.phase = 'shop'; saveRun(); c.className = ''; openShop(); }; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); };
   }
   function over() {
-    syncAd(); if (!askReview(records.round > was && records.round >= 4)) askNudge(); const mode = g.mode;
+    syncAd(); askReview(records.round > was && records.round >= 4); const mode = g.mode;
     const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}${g.mode ? `In ${g.M.name}, you` : 'You'} scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(null, mode); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
   }

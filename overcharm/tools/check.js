@@ -41,12 +41,17 @@ for (const which of ['dice', 'slots']) {
     const s = new D.Game(null, n); s.rule = null; s.apply('echo', 1 + n % 4); const i = 1 + n % 4; s.roll(); assert.equal(s.vals[i], s.vals[i - 1]); s.toggle(i - 1); s.toggle(i); const e = s.roll()[0]; assert.equal(s.vals[i], s.vals[i - 1]); assert.deepEqual(e.copies, [i]);
     assert.deepEqual(s.choices('echo'), []); s.phase = 'shop'; assert(!s.rollOffers().some((o) => o.id === 'echo'));
   }
-  { // only the picked dice count, and all of them have to belong to the hand
+  { // only the picked dice count, and the best hand among them
     const s = new D.Game(null, 1), on = (v, ...o) => { s.vals = v; s.sel = v.map((_, i) => o.includes(i)); const b = s.hand(), p = s.preview(); return [b && b.id, p.pts]; }; s.rule = null;
-    assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), [null, 6]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), [null, 2]);
-    assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2), ['row3', 6]); assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2, 3), [null, 5]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3, 4), ['full', 21]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3), ['pairs', 16]); assert.deepEqual(on([4, 1, 2, 6, 6]), [null, 0]);
-    s.charms = [{ id: 'elastic', n: 0 }]; assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2)[0], 'row3'); assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2, 3)[0], null);
-    s.charms = []; s.rolls = 0; s.vals = [3, 3, 1, 5, 6]; s.sel = []; assert(s.toggle(0) && s.toggle(1), 'dice can be picked with no rerolls left'); assert.deepEqual(s.roll(), []); assert.equal(s.finish().find((e) => e.t === 'score').pts, 6);
+    assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), ['three', 18]); assert.deepEqual(on([6, 4, 6, 1, 2], 0, 1, 2), ['pair', 12]); assert.deepEqual(s.scoring(), [0, 2]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), [null, 2]);
+    assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2), ['row3', 6]); assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2, 3), ['row3', 6]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3, 4), ['full', 21]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3), ['pairs', 16]); assert.deepEqual(on([4, 1, 2, 6, 6]), [null, 0]);
+    s.charms = [{ id: 'elastic', n: 0 }]; assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2)[0], 'row3'); assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2, 3)[0], 'row3');
+    s.charms = []; s.rolls = 0; s.vals = [3, 3, 1, 5, 6]; s.sel = []; s.target = 1e9; assert(s.toggle(0) && s.toggle(1), 'dice can be picked with no rerolls left'); assert.deepEqual(s.roll(), []); assert.equal(s.finish().find((e) => e.t === 'score').pts, 6);
+    // the dice that didn't score stay, and the next roll throws only the others, for free
+    assert.deepEqual(s.vals, [0, 0, 1, 5, 6]); assert(!s.ready); assert(!s.toggle(3)); assert.deepEqual(s.finish(), []); const back = new D.Game(JSON.parse(JSON.stringify(s.save())));
+    for (const q of [s, back]) { const e = q.roll()[0]; assert.deepEqual(e.out, [0, 1]); assert.equal(q.rolls, 0); assert(q.ready && q.vals[0] && q.vals[1]); assert.deepEqual(q.vals.slice(2), [1, 5, 6]); }
+    s.vals = [6, 6, 4, 1, 2]; s.sel = [1, 1, 1]; s.finish(); assert.deepEqual(s.vals, [0, 0, 4, 1, 2], 'a picked die that sat out stays'); s.charms = [{ id: 'octopus', n: 0 }]; s.roll(); assert.equal(s.vals.length, s.count);
+    s.target = 1; s.sel = [1]; s.finish(); assert.deepEqual(s.vals, [], 'a new round starts with nothing on the table');
   }
   { // house rules
     const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;

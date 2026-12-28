@@ -76,7 +76,7 @@ enum Nudge {
 
     private static weak var webView: WKWebView?
 
-    /// "ask" after a run, "on" and "off" from the switch in Settings, "state" at the start. Answers App._nudge(on).
+    /// "ask" when the page starts, "on" and "off" from the switch in Settings. Answers App._nudge(on).
     static func handle(_ op: String?, in page: WKWebView?) {
         webView = page
         Task {

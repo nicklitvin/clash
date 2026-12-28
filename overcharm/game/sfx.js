@@ -147,11 +147,14 @@
     if (!src) { src = ac.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(band); band.gain.setValueAtTime(0, ac.currentTime); src.start(0, began); began = ac.currentTime - began; band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.8); }
     else band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.05);
   }
-  const level = () => { if (master) master.gain.value = Math.pow(settings.volume, 1.6); music(); };
+  // iPhones count web sound as background sound, which the silent switch turns off and other sounds can cut. "playback" is for
+  // apps where the sound matters: it always plays. It also pauses other apps' music, so with both sliders at 0 it's given up
+  function session() { try { if (navigator.audioSession) navigator.audioSession.type = settings.volume || settings.music ? 'playback' : 'ambient'; } catch (e) { /* older iOS */ } }
+  const level = () => { session(); if (master) master.gain.value = Math.pow(settings.volume, 1.6); music(); };
   function save() { level(); try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage may be off */ } }
   function unlock() {
     if (!ac) {
-      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return; session();
       ac = new C(); master = ac.createGain(); master.connect(ac.destination); band = ac.createGain(); band.connect(ac.destination); voices = rig(ac, master); level();
     }
     if (ac.state !== 'running') wake();   // a phone call can leave it 'interrupted'

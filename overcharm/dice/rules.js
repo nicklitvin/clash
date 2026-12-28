@@ -1,6 +1,6 @@
 // Clatter's rules: roll five dice, pick some to roll again, then pick the ones to score.
-// The picked dice have to make a hand together, like in poker: it gives the mult, and those dice added up are the points. The
-// others don't score, and charms and upgrades that work per die skip them. Picks that make no hand score only their highest die.
+// The best hand the picked dice make gives the mult, and its dice added up are the points. The others don't score, and charms and
+// upgrades that work per die skip them. Picks that make no hand score only their highest die. Dice that didn't score stay for the next throw.
 // The first roll of a throw is free. Rerolls are shared by the whole round, and one covers any number of dice.
 (function (root) {
   'use strict';
@@ -164,7 +164,7 @@
     setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; if (this.M.charm) this.charms.push({ id: this.M.charm, n: CHARMS[this.M.charm].n || 0 }); }
     get count() { return Math.min(10, Math.max(2, 5 + (this.M.dice || 0) + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0))); }
     die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
-    newHand() { this.vals = []; this.sel = []; this.used = 0; }
+    newHand() { this.vals = []; this.sel = []; this.used = 0; }   // vals: 0 is a die that still has to be thrown
     startRound() {
       const b = this.next || {}; this.next = null; this.done = []; super.startRound();
       this.rolls = this.rollsMax = (this.M.norolls ? 0 : Math.max(0, REROLLS + (this.M.rolls || 0) + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0))) + (b.rolls ? 3 : 0);
@@ -204,7 +204,7 @@
       else if (what === 'coins') this.coins += BOX.coins.n;
       else this.next = Object.assign({}, this.next, { [what]: true });
     }
-    get ready() { return this.vals.length > 0; }
+    get ready() { return this.vals.length > 0 && this.vals.every((v) => v > 0); }
     face(i) {
       const k = this.die(i).kind, t = k && TWEAKS[k];
       if (t && t.echo && i) return this.vals[i - 1];
@@ -214,9 +214,10 @@
     get canReroll() { return this.rolls > 0 && (this.rule !== 'toll' || this.coins > 0); }
     roll() {
       if (this.phase !== 'play' || (this.ready && !this.canReroll)) return [];
-      const n = this.ready ? this.vals.length : this.count, out = []; for (let i = 0; i < n; i++) if (!this.ready || (this.sel && this.sel[i])) out.push(i);   // the first roll throws them all
+      const first = !this.ready, out = []; if (first) this.vals = Array.from({ length: this.count }, (_, i) => this.vals[i] || 0);
+      this.vals.forEach((v, i) => { if (first ? !v : this.sel && this.sel[i]) out.push(i); });   // the first roll throws the blank ones, for free
       if (!out.length) return [];
-      if (this.ready) { this.rolls--; this.used++; if (this.rule === 'toll') this.coins--; }
+      if (!first) { this.rolls--; this.used++; if (this.rule === 'toll') this.coins--; }
       for (const i of out) this.vals[i] = this.face(i);
       this.sel = [];
       return [{ t: 'roll', out, vals: this.vals.slice(), copies: out.filter((i) => i && this.die(i).kind === 'echo') }];
@@ -236,8 +237,27 @@
       if (!id || (this.rule === 'nopair' && (id === 'pair' || id === 'pairs')) || ((this.rule === 'repeat' || this.M.once) && done.includes(id)) || (lock && id !== lock) || (this.M.runs && !id.startsWith('row'))) return null;
       return { id, name: HANDS[id].name, mult: this.multOf(id), on: on.slice() };
     }
-    hand() { return this.fits(this.picked); }
-    finish() { if (!this.picked.length) return []; const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length) { this.prev = h.id; if (this.phase === 'play') this.done = (this.done || []).concat(h.id); } return ev; }
+    // every hand some of these dice make
+    options(on = this.vals.map((_, i) => i)) {
+      const at = {}; for (const i of on) (at[this.vals[i]] = at[this.vals[i]] || []).push(i); for (const v in at) at[v].sort((a, b) => (this.die(b).mod ? 1 : 0) - (this.die(a).mod ? 1 : 0));
+      const vs = Object.keys(at).map(Number), out = [], take = (v, n) => at[v].slice(0, n), two = vs.filter((v) => at[v].length > 1);
+      for (const v of vs) for (let n = 2; n <= at[v].length; n++) out.push(take(v, n));
+      for (const v of two) for (const w of two) {
+        if (v !== w && at[v].length > 2) out.push([...take(v, 3), ...take(w, 2)]); if (v >= w) continue;
+        out.push([...take(v, 2), ...take(w, 2)]); if (at[v].length > 2 && at[w].length > 2) out.push([...take(v, 3), ...take(w, 3)]);
+        for (const x of two) if (x > w) out.push([...take(v, 2), ...take(w, 2), ...take(x, 2)]);
+      }
+      for (let m = 0; m < 1 << vs.length; m++) { const r = vs.filter((_, i) => m >> i & 1); if (r.length > 2) out.push(r.map((v) => at[v][0])); }
+      return out.map((o) => this.fits(o)).filter(Boolean);
+    }
+    // the hand the picked dice make. When some of them don't belong, the best hand among them, and the others sit out
+    hand() {
+      const p = this.picked, all = p.length ? this.fits(p) : null; if (all || p.length < 3) return all;
+      const worth = (h) => (1 + h.mult) * h.on.reduce((n, i) => n + this.vals[i], 0); return this.options(p).sort((a, b) => worth(b) - worth(a) || b.mult - a.mult)[0] || null;
+    }
+    finish() { if (!this.picked.length) return []; const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length) { this.prev = h.id; if (this.phase === 'play') this.done = (this.done || []).concat(h.id); }
+      if (this.phase === 'play') this.vals = was.vals.map((v, i) => (was.on.includes(i) ? 0 : v));   // only the dice that scored are thrown again
+      return ev; }
     // remembers how the run was played, for the end screen
     note(h, was, ev) {
       const s = this.stats, add = (k, id, n) => { s[k] = Object.assign({}, s[k]); s[k][id] = (s[k][id] || 0) + n; }, end = ev.find((e) => e.t === 'score'), steps = ev.slice(0, ev.indexOf(end));
@@ -254,8 +274,8 @@
       const s = this.stats, top = (o, tie = () => 0) => Object.keys(o || {}).sort((a, b) => o[b] - o[a] || tie(b) - tie(a))[0], id = top(s.hands_, (k) => (HANDS[k] ? HANDS[k].mult : 0)), charm = top(s.worth), face = top(s.faces, Number);
       return { hand: id && { id, n: s.hands_[id], share: s.hands_[id] / Object.values(s.hands_).reduce((a, b) => a + b, 0) }, best: s.top && Object.assign({ v: s.best }, s.top), charm: charm && s.worth[charm] > 0 && { id: charm, v: s.worth[charm] }, face: face && { v: +face, n: s.faces[face] }, rerolls: s.rerolls || 0 };
     }
-    // the dice that score, left to right: the picked ones if they make a hand, or else the highest of them
-    scoring() { const p = this.picked; return this.hand() || !p.length ? p : [p.reduce((a, b) => (this.vals[b] > this.vals[a] ? b : a))]; }
+    // the dice that score, left to right: the hand's, or else the highest one picked
+    scoring() { const p = this.picked, h = this.hand(); return h ? h.on.slice().sort((a, b) => a - b) : !p.length ? p : [p.reduce((a, b) => (this.vals[b] > this.vals[a] ? b : a))]; }
     tally(ev) {
       const best = this.hand(), a = this.api(ev), total = this.vals.reduce((x, y) => x + y, 0), n = {}; if (best) best.on.forEach((i) => { n[this.vals[i]] = (n[this.vals[i]] || 0) + 1; });
       const big = Math.max(1, ...Object.values(n)), row = best && best.id.startsWith('row') ? best.on.length : 0;
