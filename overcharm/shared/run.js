@@ -44,10 +44,12 @@
       const k = r - ROUNDS, v = T[ROUNDS - 1] * Math.pow(1.7, k) * Math.pow(1.06, k * k), m = Math.pow(10, Math.floor(Math.log10(v)) - 1);
       return Math.round(v / m) * m;
     }
+    // what a round asks for, before house rules and discounts
+    goal(r) { return this.M.target ? Math.round(this.targetFor(r) * this.M.target / 10) * 10 : this.targetFor(r); }
     startRound() {
       this.round++; this.phase = 'play'; this.rule = null; for (const c of this.charms) delete c.off;
       if (this.isRule) { const pool = Object.keys(this.D.RULES).filter((k) => k !== this.lastRule && (!this.D.RULES[k].ok || this.D.RULES[k].ok(this))); this.rule = pool[Math.floor(this.rnd() * pool.length)]; this.lastRule = this.rule; if (this.rule === 'sleep') this.charms[0].off = true; }
-      const t = this.M.target ? Math.round(this.targetFor(this.round) * this.M.target / 10) * 10 : this.targetFor(this.round); this.target = this.rule === 'tall' ? Math.round(t * 1.3 / 10) * 10 : t;
+      const t = this.goal(this.round); this.full = null; this.target = this.rule === 'tall' ? Math.round(t * 1.3 / 10) * 10 : t;
       this.score = 0; this.handsMax = this.hands = (this.M.throws || 4) - (this.rule === 'three' ? 1 : 0);
       this.newHand();
     }

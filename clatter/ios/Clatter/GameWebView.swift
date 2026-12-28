@@ -16,9 +16,13 @@ final class GameWebView: WKWebView {
         startIfReady()
     }
 
+    @objc private func cameBack() { evaluateJavaScript("window.Sfx && Sfx.wake()", completionHandler: nil) }
+
     private func startIfReady() {
         guard !started, window != nil, bounds.width > 0, bounds.height > 0 else { return }
         started = true
+        // the sound can stay off after another app was in front, so the page is told when this one is back (game/sfx.js)
+        NotificationCenter.default.addObserver(self, selector: #selector(cameBack), name: UIApplication.didBecomeActiveNotification, object: nil)
         load(URLRequest(url: BundleSchemeHandler.startURL))
     }
 }

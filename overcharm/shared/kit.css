@@ -77,7 +77,14 @@ h3 { margin: 0; font: 400 calc(var(--u) * 5.2)/1.1 "Lilita One", sans-serif; }
 #ctip { position: fixed; z-index: 35; display: none; justify-items: center; gap: calc(var(--u) * 1.8); box-sizing: border-box; width: calc(var(--u) * 62); padding: calc(var(--u) * 3.6) calc(var(--u) * 4); border-radius: calc(var(--u) * 4); background: var(--cream); color: var(--ink); text-align: center; box-shadow: 0 calc(var(--u) * 1) 0 rgba(20, 8, 32, .5), 0 6px 30px rgba(10, 4, 18, .55); }
 #ctip.in { display: grid; } #ctip > b { font: 400 calc(var(--u) * 5.6)/1.1 "Lilita One", sans-serif; } #ctip p { margin: 0; font-size: calc(var(--u) * 4); line-height: 1.25; text-wrap: balance; }
 #ctip em { font: 400 calc(var(--u) * 5)/1.1 "Lilita One", sans-serif; color: #d2261a; } #ctip .btn { margin-top: calc(var(--u) * 1); width: 100%; min-height: 44px; height: auto; font-size: calc(var(--u) * 4.4); background: var(--ink); color: #fff; }
-#ctip > i { position: absolute; top: -8px; width: 18px; height: 18px; margin-left: -9px; border-radius: 3px; background: var(--cream); rotate: 45deg; }
+#ctip > i { position: absolute; top: -8px; width: 18px; height: 18px; margin-left: -9px; border-radius: 3px; background: var(--cream); rotate: 45deg; clip-path: polygon(0 0, 100% 0, 0 100%); }   /* only the half outside the tooltip, so it never lies on the button */
+#ctip.up > i { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+/* every round's target */
+.goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1.8); }
+.goals div { display: grid; justify-items: center; align-content: center; padding: calc(var(--u) * 1.8) 0; border-radius: calc(var(--u) * 3); background: rgba(20, 8, 32, .4); }
+.goals small { font-size: calc(var(--u) * 3.2); font-weight: 800; } .goals b { font: 400 calc(var(--u) * 5.6)/1.1 "Lilita One", sans-serif; }
+.goals .past { opacity: .45; } .goals .now { background: var(--gold); color: var(--ink); }
+s { opacity: .6; text-decoration-thickness: .12em; } .goals s { font-size: calc(var(--u) * 3.4); font-weight: 800; }
 .charm > svg { overflow: visible; }
 #ctip .btn.cash { background: var(--gold); color: var(--ink); } #ctip.up > i { top: auto; bottom: -8px; }
 /* the bottom row of the shop: icon, name and price only */

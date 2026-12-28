@@ -169,8 +169,11 @@
       const b = this.next || {}; this.next = null; this.done = []; super.startRound();
       this.rolls = this.rollsMax = (this.M.norolls ? 0 : Math.max(0, REROLLS + (this.M.rolls || 0) + this.sum('rolls') - (this.rule === 'stiff' ? 1 : 0))) + (b.rolls ? 3 : 0);
       if (b.hands) this.handsMax = ++this.hands;
-      if (b.target) this.target = Math.round(this.target * 0.75 / 10) * 10;
+      if (b.target) { this.full = this.target; this.target = this.cut(this.target); }   // full: the target before the discount
     }
+    cut(t) { return Math.round(t * 0.75 / 10) * 10; }
+    // the next round's target when the wheel has discounted it, or null
+    get cheap() { return this.phase !== 'play' && this.next && this.next.target ? this.cut(this.goal(this.round + 1)) : null; }
     // hands level up in the shop; each level adds the same mult again
     level(id) { return 1 + ((this.levels && this.levels[id]) || 0); }
     multOf(id) {

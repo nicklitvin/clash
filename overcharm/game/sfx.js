@@ -138,13 +138,13 @@
   const KEY = 'overcharm-settings', settings = { volume: 0.8, music: 0.5, haptics: true };
   try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; if (old.volume === 0 && old.music == null) old.music = 0; Object.assign(settings, old); }   // whoever had the sound off gets no music either
   catch (e) { /* storage may be off */ }
-  let ac = null, master = null, voices = null, band = null, tune = null, src = null, wanted = false, making = false;
+  let ac = null, master = null, voices = null, band = null, tune = null, src = null, wanted = false, making = false, began = 0, tries = 0;
   // starts or stops the theme to match the setting. Only games that call Sfx.music() have one
   function music() {
     if (!wanted || !ac) return;
-    if (!settings.music) { if (src) { src.stop(); src.disconnect(); src = null; } return; }
+    if (!settings.music) { if (src) { src.stop(); src.disconnect(); src = null; began = 0; } return; }
     if (!tune) { if (!making) { making = true; theme((b) => { tune = b; music(); }); } return; }
-    if (!src) { src = ac.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(band); band.gain.setValueAtTime(0, ac.currentTime); src.start(); band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.8); }
+    if (!src) { src = ac.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(band); band.gain.setValueAtTime(0, ac.currentTime); src.start(0, began); began = ac.currentTime - began; band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.8); }
     else band.gain.setTargetAtTime(Math.pow(settings.music, 1.6), ac.currentTime, 0.05);
   }
   const level = () => { if (master) master.gain.value = Math.pow(settings.volume, 1.6); music(); };
@@ -154,10 +154,23 @@
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
       ac = new C(); master = ac.createGain(); master.connect(ac.destination); band = ac.createGain(); band.connect(ac.destination); voices = rig(ac, master); level();
     }
-    if (ac.state !== 'running') ac.resume().catch(() => {});   // a phone call can leave it 'interrupted'
+    if (ac.state !== 'running') wake();   // a phone call can leave it 'interrupted'
   }
-  for (const e of ['pointerdown', 'touchend', 'click']) window.addEventListener(e, unlock, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else unlock(); });   // no music once the app is left
+  // iOS can hand back a dead context after another app was in front: it says it runs but stays silent. So a fresh one is made
+  // on every return, and the theme goes on where it was
+  function renew() {
+    const old = ac; if (src) { began = (((old.currentTime - began) % LOOP) + LOOP) % LOOP; src.disconnect(); src = null; }
+    ac = null; try { old.close().catch(() => {}); } catch (e) { /* already closed */ }
+    unlock();
+  }
+  // resumes, and starts over if the clock still doesn't move
+  let waking = 0;
+  function wake() {
+    if (!ac || document.hidden) return; const mine = ac, t = ac.currentTime; ac.resume().catch(() => {}); clearTimeout(waking);
+    waking = setTimeout(() => { if (ac !== mine || document.hidden) return; if (mine.state === 'running' && mine.currentTime > t) { tries = 0; return; } if (tries < 4) { tries++; renew(); } }, 500);
+  }
+  for (const e of ['pointerdown', 'touchend', 'click']) window.addEventListener(e, () => { tries = 0; unlock(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else { tries = 0; renew(); wake(); } });   // no music once the app is left
 
   function buzz(name, force = 1) {
     if (!settings.haptics) return;
@@ -167,5 +180,5 @@
   }
   const play = (name, k = 1) => { if (voices && settings.volume > 0) SOUNDS[name](voices, k); };
   const cue = (name, k = 1) => { play(name, k); if (FEEL[name]) buzz(FEEL[name], FORCE[name] ? FORCE[name](k) : 1); };
-  window.Sfx = { cue, play, buzz, rig, SOUNDS, settings, save, level, theme: (done) => { unlock(); theme(done); }, music: () => { wanted = true; music(); } };
+  window.Sfx = { cue, play, buzz, rig, SOUNDS, settings, save, level, wake, theme: (done) => { unlock(); theme(done); }, music: () => { wanted = true; music(); } };
 })();

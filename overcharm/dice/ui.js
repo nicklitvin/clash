@@ -60,7 +60,9 @@
       r.charm ? line(`<span class="charm r${R.CHARMS[r.charm.id].rar}">${Art.charm(r.charm.id)}</span>`, 'Star charm', R.CHARMS[r.charm.id].name, `Earned you ${short(r.charm.v)}`) : ''}<div class="duo">${
       line(die(r.face.v), 'Lucky number', r.face.v, `${r.face.n} ${r.face.n === 1 ? 'time' : 'times'}`)}${line('<i>↻</i>', 'Rerolls', r.rerolls, 'this run')}</div></div>`;
   }
+  const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.10.1', date: 'Dec 27, 2026', notes: ['Sound comes back when you return from another app.', 'Tap the round to see the target of every round.', 'A discounted target shows the old value crossed out.'] },
     { v: '1.10.0', date: 'Dec 27, 2026', notes: ['Repeat your hands or mix them up: four new charms (Parrot, Chameleon, Broken Record and Passport), three house rules (Stuck Record, Encore and Mix It Up) and two challenges (One Track and Collector).', 'Six new charms that pay big for small hands: Teddy Bear, Seashell, Ant, Mouse, Snail and Rubber Duck.', 'How to play opens by itself the first time you press Play.'] },
     { v: '1.9.2', date: 'Dec 27, 2026', notes: ['Tap the round to restart or end your run.', 'Less text on the Coins and Challenges popups.'] },
     { v: '1.9.1', date: 'Dec 27, 2026', notes: ['The three big shop slots are always charms. Hand level-ups, die upgrades and the Lucky Wheel share the three small ones.'] },
@@ -94,7 +96,7 @@
     gift(f, g) {
       const h = f.hand && R.HANDS[f.hand].name; if (!f.box) return { sub: `${h}<small>Now +${g.multOf(f.hand)} mult</small>` };
       const wheel = KEYS.indexOf(f.box);
-      return Object.assign({ wheel }, f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : 'Next round only' });
+      return Object.assign({ wheel }, f.box === 'hand' ? { big: h, sub: `Up two levels, now +${g.multOf(f.hand)} mult` } : f.box === 'die' ? { big: R.TWEAKS[f.tweak].name, sub: `Die ${f.die + 1}: ${R.TWEAKS[f.tweak].text}` } : { big: { coins: '+9 coins', rolls: '+3 rerolls', hands: '+1 throw', target: '−25% target' }[f.box], sub: f.box === 'coins' ? 'Spend them now or save them' : f.box === 'target' ? `Next round: <s>${num(g.goal(g.round + 1))}</s> ${num(g.cheap)}` : 'Next round only' });
     },
     more: () => `<h3>Hand upgrades</h3><div class="item"><span class="art">${row([6, 6])}</span><p><b>Level up a hand</b>It gives more mult for the rest of the run</p></div><h3>Lucky Wheel</h3><div class="item"><span class="art box1">${BOX}</span><p><b>One of these, all equally likely</b>${Object.values(R.BOX).map((b) => b.name).join('<br>')}</p></div>`,
     music: true, recap, wheel: () => wheel(true), slices: KEYS.length,
