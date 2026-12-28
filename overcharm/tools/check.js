@@ -1,5 +1,5 @@
 // Throws random play at the dice and slot grid rules with every charm, upgrade and house rule: node tools/check.js
-const assert = require('assert'), pick = (a) => a[Math.floor(Math.random() * a.length)];
+const assert = require('assert'), A = require('./auto.js'), pick = (a) => a[Math.floor(Math.random() * a.length)];
 for (const which of ['dice', 'slots']) {
   const D = require(`../${which}/rules.js`), fired = new Set(), used = new Set(), rules = new Set(), C = Object.keys(D.CHARMS); let n = 0;
   for (let run = 0; run < 1500; run++) {
@@ -10,7 +10,7 @@ for (const which of ['dice', 'slots']) {
         if (Math.random() < 0.5) { g.charms = C.slice().sort(() => Math.random() - 0.5).slice(0, 5).map((id) => ({ id, n: D.CHARMS[id].n || 0 })); g.leaveShop(); } continue;
       }
       rules.add(g.rule);
-      if (which === 'dice') { g.roll(); if (g.rule === 'toll') g.coins += 20; if (g.rule === 'sleep') assert(g.charms.filter((c) => c.off).length <= 1); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); const was = g.vals.slice(), sel = g.vals.map((_, i) => !!g.sel[i]), left = g.rolls, r = g.roll(); assert.deepEqual(r.length ? r[0].out : [], sel.flatMap((s, i) => (s ? [i] : []))); assert(g.vals.every((v, i) => sel[i] || v === was[i]), 'a die that was not picked changed'); assert.equal(g.rolls, left - (r.length ? 1 : 0)); } assert(g.vals.every((v) => v >= 1 && v <= 6)); } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
+      if (which === 'dice') { g.roll(); if (g.rule === 'toll') g.coins += 20; if (g.rule === 'sleep') assert(g.charms.filter((c) => c.off).length <= 1); while (g.rolls && Math.random() < 0.7) { g.vals.forEach((_, i) => { if (Math.random() < 0.5) g.toggle(i); }); const was = g.vals.slice(), sel = g.vals.map((_, i) => !!g.sel[i]), left = g.rolls, r = g.roll(); assert.deepEqual(r.length ? r[0].out : [], sel.flatMap((s, i) => (s ? [i] : []))); assert(g.vals.every((v, i) => sel[i] || v === was[i]), 'a die that was not picked changed'); assert.equal(g.rolls, left - (r.length ? 1 : 0)); } assert(g.vals.every((v) => v >= 1 && v <= 6)); g.sel = []; assert.deepEqual(g.finish(), [], 'scored without picking'); assert.equal(g.preview().pts, 0); if (Math.random() < 0.6) A.put(g, pick(A.options(g))); else { g.sel = g.vals.map(() => Math.random() < 0.5); g.sel[0] = true; } } else { g.spin(); while (g.nudges && Math.random() < 0.7) g.nudge(pick([0, 1, 2, 3])); assert.equal(g.grid.length, 16); }
       if (which === 'slots') assert(g.bag.length >= 16);
       const before = JSON.stringify(g.save()); g.preview(); assert.equal(JSON.stringify(g.save()), before, 'the preview changed something');
       const twin = new D.Game(JSON.parse(before)), a = g.finish(), b = twin.finish(); assert.deepEqual(a, b, 'a saved game played differently');
@@ -23,46 +23,71 @@ for (const which of ['dice', 'slots']) {
   console.log(`${which}: ${n} hands fine. upgrades used ${used.size}/${Object.keys(D.TWEAKS).length + (D.BOX ? 1 + Object.keys(D.BOX).length : 0)}, house rules ${rules.size - 1}/${Object.keys(D.RULES).length}. charms with no event of their own: ${quiet.join(', ')}`);
 }
 { // every hand is named right, and rerolls are shared by the round
-  const D = require('../dice/rules.js'), g = new D.Game(null, 1), id = (v, rule = null) => { g.vals = v; g.rule = rule; const h = g.hand(); if (h) assert.equal(new Set(h.on).size, h.on.length); return h && h.id; };
+  const D = require('../dice/rules.js');
+  // a player that picks the best hand by itself
+  class P extends D.Game { fresh() { if (this.ready && !this.picked.length) A.auto(this); return this; } finish() { if (this.phase === 'play') this.fresh(); return super.finish(); } preview() { A.auto(this); return super.preview(); } }
+  const top1 = (s) => A.auto(s).hand(), g = new P(null, 1), id = (v, rule = null) => { g.vals = v; g.rule = rule; const h = top1(g); if (h) assert.equal(new Set(h.on).size, h.on.length); return h && h.id; };
   for (const k in D.HANDS) assert.equal(id(D.HANDS[k].eg), k);
   const seen = {}; for (let n = 0; n < 7776; n++) { const v = [1, 6, 36, 216, 1296].map((p) => 1 + Math.floor(n / p) % 6), h = id(v); seen[h] = (seen[h] || 0) + 1; }
   assert.equal(seen.five, 6); assert.equal(seen.four, 150); assert.equal(seen.full, 300); assert.equal(seen.row5, 240); assert.equal(seen.three, 1200 - 0);
   assert.equal(id([1, 1, 4, 6, 3], 'ones'), null); { const pts = (v, rule = null) => { g.vals = v; g.rule = rule; return g.preview().pts; }; assert.equal(pts([3, 3, 1, 5, 6]), 6, 'only the pair scores'); assert.equal(pts([1, 1, 4, 6, 3]), 2, '1s in the hand score'); assert.equal(pts([1, 2, 3, 4, 6], 'ones'), 10, '1s score in a run'); assert.equal(pts([1, 2, 4, 6, 4]), 8); assert.equal(pts([1, 2, 4, 5, 6], 'norow'), 6, 'no hand: the highest die'); assert.equal(pts([1, 1, 4, 6, 3], 'ones'), 6); } assert.equal(id([1, 2, 3, 4, 5], 'norow'), null);
-  const r = new D.Game(null, 5); r.target = 1e9; r.roll(); assert.equal(r.rolls, D.REROLLS); assert.deepEqual(r.roll(), []);
+  const r = new P(null, 5); r.target = 1e9; r.roll(); assert.equal(r.rolls, D.REROLLS); assert.deepEqual(r.roll(), []);
   r.toggle(0); r.toggle(3); r.roll(); assert.equal(r.rolls, D.REROLLS - 1); r.finish(); r.roll(); assert.equal(r.rolls, D.REROLLS - 1);
-  while (r.rolls) { r.toggle(1); assert(r.roll().length); } r.finish(); assert.equal(r.roll().length, 1, 'the first roll of a throw is always free'); assert(!r.toggle(0));
-  const u = new D.Game(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(u.hand().mult, D.HANDS.pair.mult + D.HANDS.pair.up);
+  while (r.rolls) { r.toggle(1); assert(r.roll().length); } r.finish(); assert.equal(r.roll().length, 1, 'the first roll of a throw is always free'); assert(!r.canReroll);
+  const u = new P(null, 9), t0 = u.targetFor(2); u.levelUp('pair'); u.vals = [6, 6, 1, 2, 4]; assert.equal(top1(u).mult, D.HANDS.pair.mult + D.HANDS.pair.up);
   u.phase = 'shop'; u.next = { rolls: true, hands: true, target: true }; u.leaveShop(); assert.equal(u.rolls, D.REROLLS + 3); assert.equal(u.hands, 5); assert.equal(u.target, Math.round(t0 * 0.75 / 10) * 10);
   u.phase = 'shop'; u.leaveShop(); assert(u.rolls <= D.REROLLS && u.hands <= 4, 'a box buff lasted two rounds');
+  for (let n = 0; n < 300; n++) {   // the copycat always copies, and there is only one
+    const s = new D.Game(null, n); s.rule = null; s.apply('echo', 1 + n % 4); const i = 1 + n % 4; s.roll(); assert.equal(s.vals[i], s.vals[i - 1]); s.toggle(i - 1); s.toggle(i); const e = s.roll()[0]; assert.equal(s.vals[i], s.vals[i - 1]); assert.deepEqual(e.copies, [i]);
+    assert.deepEqual(s.choices('echo'), []); s.phase = 'shop'; assert(!s.rollOffers().some((o) => o.id === 'echo'));
+  }
+  { // only the picked dice count, and all of them have to belong to the hand
+    const s = new D.Game(null, 1), on = (v, ...o) => { s.vals = v; s.sel = v.map((_, i) => o.includes(i)); const b = s.hand(), p = s.preview(); return [b && b.id, p.pts]; }; s.rule = null;
+    assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), [null, 6]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), [null, 2]);
+    assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2), ['row3', 6]); assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2, 3), [null, 5]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3, 4), ['full', 21]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3), ['pairs', 16]); assert.deepEqual(on([4, 1, 2, 6, 6]), [null, 0]);
+    s.charms = [{ id: 'elastic', n: 0 }]; assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2)[0], 'row3'); assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2, 3)[0], null);
+    s.charms = []; s.rolls = 0; s.vals = [3, 3, 1, 5, 6]; s.sel = []; assert(s.toggle(0) && s.toggle(1), 'dice can be picked with no rerolls left'); assert.deepEqual(s.roll(), []); assert.equal(s.finish().find((e) => e.t === 'score').pts, 6);
+  }
   { // house rules
-    const h = (rule, v, x = {}) => { const s = new D.Game(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (s.hand() || {}).id;
+    const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;
     assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), undefined); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
     const e = h('repeat', [4, 4, 4, 1, 6], { target: 1e9 }); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'pair'); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), undefined);
-    assert.equal(h('flat', [6, 6, 6, 6, 1]).hand().mult, D.HANDS.four.mult / 2);
-    const t = h('toll', [1, 2, 3, 4, 6], { coins: 1 }); assert(t.toggle(0)); t.roll(); assert.equal(t.coins, 0); assert(!t.toggle(0)); assert.deepEqual(t.roll(), []);
+    assert.equal(top1(h('flat', [6, 6, 6, 6, 1])).mult, D.HANDS.four.mult / 2);
+    const t = h('toll', [1, 2, 3, 4, 6], { coins: 1 }); assert(t.toggle(0)); t.roll(); assert.equal(t.coins, 0); assert(!t.canReroll); assert.deepEqual(t.roll(), []);
     const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].kind = 'six'; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
     const l = h('lost', []); l.roll(); assert.equal(l.vals.length, 4);
     const z = h('sleep', [1, 2, 4, 6, 6], { charms: [{ id: 'trophy', n: 0, off: true }], target: 1 }); assert.equal(z.finish().filter((q) => q.t === 'x').length, 0); assert(!z.charms[0].off, 'the charm stayed asleep');
     const w = h('', [6, 6, 1, 2, 4], { charms: [{ id: 'ribbon', n: 0 }], target: 1e9 }), xs = () => w.finish().filter((q) => q.t === 'x').map((q) => q.v);
     assert.deepEqual(xs(), []); w.vals = [5, 5, 1, 2, 6]; assert.deepEqual(xs(), [2], 'one hand so far'); w.vals = [4, 4, 4, 1, 6]; assert.deepEqual(xs(), [2], 'a repeated hand adds nothing'); w.vals = [1, 2, 3, 6, 6]; assert.deepEqual(xs(), [3]);
-    const many = (...ids) => { const s = new D.Game(null, 2); s.phase = 'shop'; s.charms = ids.map((id) => ({ id, n: 0 })); s.leaveShop(); s.rule = null; s.roll(); return [s.vals.length, s.rollsMax]; };
-    assert.deepEqual(many('plane'), [4, 3]); assert.deepEqual(many('cactus'), [3, 3]); assert.deepEqual(many('plane', 'cactus'), [2, 3]); assert.deepEqual(many('octopus'), [7, 2]); assert.deepEqual(many('octopus', 'pins', 'magnet'), [9, 2]);
+    const many = (...ids) => { const s = new P(null, 2); s.phase = 'shop'; s.charms = ids.map((id) => ({ id, n: 0 })); s.leaveShop(); s.rule = null; s.roll(); return [s.vals.length, s.rollsMax]; };
+    assert.deepEqual(many('plane'), [4, D.REROLLS]); assert.deepEqual(many('cactus'), [3, D.REROLLS]); assert.deepEqual(many('plane', 'cactus'), [2, D.REROLLS]); assert.deepEqual(many('octopus'), [7, D.REROLLS - 1]); assert.deepEqual(many('octopus', 'pins', 'magnet'), [9, D.REROLLS - 1]);
     const pts = (id, v, x) => { const s = h('', v, Object.assign({ charms: [{ id, n: D.CHARMS[id].n || 0 }], target: 1e9 }, x)); return s.finish().find((q) => q.t === 'score').pts; };
     assert.equal(pts('brick', [6, 6, 1, 2, 4]), 27); assert.equal(pts('net', [6, 6, 1, 2, 4]), 19); assert.equal(pts('abacus', [6, 6, 1, 2, 4]), 24); assert.equal(pts('ladder', [1, 2, 3, 6, 6]), 31); assert.equal(pts('chest', [6, 6, 1, 2, 4], { coins: 100 }), 62); assert.equal(pts('crystal', [6, 6, 1, 2, 4]), 24);
-    const shop = new D.Game(null, 8), seen = {}; for (let i = 0; i < 4000; i++) { const o = shop.rollOffers(); assert.equal(o.length, 6); assert(o.some((q) => q.kind === 'charm')); assert.equal(new Set(o.map((q) => q.kind + q.id)).size, 6, 'the same thing twice'); o.forEach((q, j) => { assert(q.price > 0); (seen[q.kind] = seen[q.kind] || [0, 0, 0, 0, 0, 0])[j]++; }); }
-    for (const k in seen) assert(seen[k].every((n) => n > 100), k + ' is missing from a slot'); const all = (k) => seen[k].reduce((a, b) => a + b); assert(all('hand') > all('tweak') && all('hand') > all('box')); console.log('shop slots, % of each kind:', Object.keys(seen).map((k) => `${k} ${Math.round(all(k) / 240)}`).join(', '));
+    // the same hand again, or another one: rules, challenges and charms
+    const mults = (g, ...vs) => vs.map((v) => { g.vals = v; const b = top1(g); g.finish(); return b ? [b.id, b.mult] : null; }), PP = [6, 6, 1, 2, 4], TT = [4, 4, 4, 1, 6], M = (id) => D.HANDS[id].mult, wide = { target: 1e9, hands: 9, handsMax: 9 };
+    assert.deepEqual(mults(h('lock', [], wide), TT, PP, [4, 4, 4, 4, 1], TT), [['three', M('three')], null, ['three', M('three')], ['three', M('three')]]);
+    assert.deepEqual(mults(h('encore', [], wide), PP, PP, TT, PP), [['pair', 3], ['pair', 6], ['three', Math.ceil(M('three') / 2)], ['pair', 2]]);
+    assert.deepEqual(mults(h('fresh', [], wide), PP, PP, TT), [['pair', 6], ['pair', 2], ['three', M('three') * 2]]);
+    assert.deepEqual(mults(h('', [], { ...wide, mode: 'loyal' }), PP, TT), [['pair', 9], ['pair', 9]]); assert.deepEqual(mults(h('', [], { ...wide, mode: 'once' }), PP, PP, TT), [['pair', 6], null, ['three', M('three') * 2]]);
+    const run4 = (id) => { const s = h('', [], { ...wide, charms: [{ id, n: 0 }] }); return [PP, PP, TT, TT, PP].map((v) => { s.vals = v; const ev = s.finish(), i = ev.findIndex((q) => q.t === 'score'); return ev.slice(0, i).filter((q) => q.slot === 0 && (q.t === 'mult' || q.t === 'x')).map((q) => q.v)[0] || 0; }); };
+    assert.deepEqual(run4('parrot'), [0, 2.5, 0, 2.5, 0]); assert.deepEqual(run4('chameleon'), [0, 0, 2, 0, 2]); assert.deepEqual(run4('record'), [0, 7, 0, 7, 0]); assert.deepEqual(run4('passport'), [8, 8, 16, 16, 16]);
+    // the small hand charms: only the hand they name, not a better one that contains it
+    const ups = (id, v) => { const s = h('', v, { charms: [{ id, n: 0 }], target: 1e9 }); const ev = s.finish(), i = ev.findIndex((q) => q.t === 'score'); return ev.slice(0, i).filter((q) => q.slot === 0 && (q.t === 'mult' || q.t === 'x')).map((q) => q.v); }, P1 = [6, 6, 1, 2, 4], P2 = [6, 6, 4, 4, 1], P3 = [6, 6, 6, 1, 2], L3 = [1, 2, 3, 6, 6], L4 = [1, 2, 3, 4, 4];
+    for (const [id, yes, no, v] of [['teddy', [P1], [P2, P3, L3], 20], ['mouse', [P1], [P2, P3, L3], 4], ['shell', [L3], [P1, L4], 20], ['duck', [P1, P2, L3], [P3, L4], 3], ['snail', [P1, P2], [P3, L3], 5], ['ant', [L3, L4, [1, 1, 1, 6, 5]], [P1, P2], 3]]) { yes.forEach((q) => assert.deepEqual(ups(id, q), [v], id)); no.forEach((q) => assert.deepEqual(ups(id, q).filter(Boolean), [], id + ' on ' + q)); }
+    const shop = new P(null, 8), seen = {}; for (let i = 0; i < 4000; i++) { const o = shop.rollOffers(); assert.equal(o.length, 6); o.forEach((q, j) => assert.equal(q.kind === 'charm', j < 3, 'charms on top, the rest below')); assert.equal(new Set(o.map((q) => q.kind + q.id)).size, 6, 'the same thing twice'); o.forEach((q, j) => { assert(q.price > 0); (seen[q.kind] = seen[q.kind] || [0, 0, 0, 0, 0, 0])[j]++; }); }
+    for (const k of ['hand', 'tweak', 'box']) assert(seen[k].slice(3).every((n) => n > 100), k + ' is missing from a slot'); const all = (k) => seen[k].reduce((a, b) => a + b); assert(all('hand') > all('tweak') && all('hand') > all('box')); console.log('shop slots, % of each kind:', Object.keys(seen).map((k) => `${k} ${Math.round(all(k) / 240)}`).join(', '));
     const q = h('', [6, 6, 6, 1, 2], { charms: [{ id: 'brick', n: 0 }, { id: 'plane', n: 0 }], target: 1e9, used: 2 }); assert.equal(q.recap().hand, undefined); q.finish(); q.vals = [5, 5, 1, 2, 4]; q.finish(); q.vals = [6, 6, 6, 1, 3]; const top = q.stats.best; q.finish(); const rc = q.recap();
     assert.deepEqual([rc.hand.id, rc.hand.n, rc.best.id, rc.best.v, rc.face.v, rc.face.n], ['three', 2, 'three', top, 6, 6]); assert.deepEqual(rc.best.vals, [6, 6, 6]); assert.equal(rc.best.pts * rc.best.mult, top); assert.equal(rc.charm.id, 'plane' in q.stats.worth && q.stats.worth.plane > q.stats.worth.brick ? 'plane' : 'brick'); assert.equal(q.stats.worth.brick, 15 * 2 * (2 * (1 + D.HANDS.three.mult) + 1 + D.HANDS.pair.mult));
     JSON.parse(JSON.stringify(q.save()));
     for (const id in D.MODES) for (let i = 0; i < 25; i++) {   // random play of every challenge, saved and loaded on the way
-      let m = new D.Game(null, 50 + i, id); const M = D.MODES[id]; assert.equal(m.coins, M.coins || 4);
+      let m = new P(null, 50 + i, id); const M = D.MODES[id]; assert.equal(m.coins, M.coins || 4);
       while (m.phase !== 'over' && m.round < 9) {
-        if (m.phase === 'shop') { const c0 = m.coins; if (M.nopay) assert(m.score < m.target || c0 <= 200); for (let j = 0; j < 6; j++) { if (m.buy(j) && m.pick) m.applyPick(m.pick.from[0]); delete m.gift; } assert(m.charms.length <= (M.slots || 5)); m = new D.Game(m.save()); assert.equal(m.mode, id); m.leaveShop(); continue; }
+        if (m.phase === 'shop') { const c0 = m.coins; if (M.nopay) assert(m.score < m.target || c0 <= 200); for (let j = 0; j < 6; j++) { if (m.buy(j) && m.pick) m.applyPick(m.pick.from[0]); delete m.gift; } assert(m.charms.length <= (M.slots || 5)); m = new P(m.save()); assert.equal(m.mode, id); m.leaveShop(); continue; }
         assert(m.hands <= 5); if (M.everyRule) assert(m.rule); m.target = Math.min(m.target, 60); m.roll(); assert(m.vals.length <= 10); if (M.max) assert(m.vals.every((v) => v <= M.max)); if (m.canReroll) { m.toggle(0); m.roll(); }
-        const b = m.hand(); if (M.runs && b) assert(b.id.startsWith('row')); const c0 = m.coins, e = m.finish(); if (M.nopay && m.phase === 'shop') assert.equal(m.coins, c0 + e.filter((q) => q.t === 'coin').length);
+        const b = top1(m); if (M.runs && b) assert(b.id.startsWith('row')); const c0 = m.coins, e = m.finish(); if (M.nopay && m.phase === 'shop') assert.equal(m.coins, c0 + e.filter((q) => q.t === 'coin').length);
       }
     }
-    const none = new D.Game(null, 1); assert(!D.RULES.sleep.ok(none));
+    const none = new P(null, 1); assert(!D.RULES.sleep.ok(none));
   }
   // every achievement unlocks its own charm, and a locked charm stays out of the shop until then
   const locked = Object.keys(D.CHARMS).filter((k) => D.CHARMS[k].locked), seenIn = (open) => { const s = new D.Game(null, 3), got = new Set(); s.unlocked = open; for (let i = 0; i < 3000; i++) s.rollOffers().forEach((o) => got.add(o.id)); return locked.filter((k) => got.has(k)); };
