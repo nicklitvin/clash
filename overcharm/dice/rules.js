@@ -6,7 +6,7 @@
   'use strict';
   const { Run, COMMON, r1 } = typeof require !== 'undefined' ? require('../shared/run.js') : root.RunKit;
   const REROLLS = 3, HAND_PRICE = 3, BOX_PRICE = 4;
-  const SHOP = { charm: 0.36, hand: 0.7, tweak: 0.88 };   // chances for a slot, added up: 36% charm, 34% hand level-up, 18% die upgrade, 12% wheel
+  const SHOP = { hand: 0.54, tweak: 0.82 };   // chances for a bottom slot, added up: 54% hand level-up, 28% die upgrade, 18% wheel
   // every hand: its mult and dice that show it. rare: needs more than five dice, so only a charm that adds dice makes it possible
   const HANDS = {
     pair: { name: 'Pair', mult: 3, up: 6, eg: [6, 6] },
@@ -159,11 +159,11 @@
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
     pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count && !not.includes(k) && !(this.M.runs && !k.startsWith('row')) && !(this.M.max && k.startsWith('row') && HANDS[k].eg.length > this.M.max)); return pool[Math.floor(this.rnd() * pool.length)]; }
-    // six slots, and any of them can hold anything. Hand level-ups come up more than die upgrades and the wheel
+    // three charms, then three small slots that hold anything else. Hand level-ups come up more than die upgrades and the wheel
     rollOffers() {
-      const out = [], of = (kind) => out.filter((o) => o.kind === kind).map((o) => o.id), lucky = Math.floor(this.rnd() * 6);   // one slot is always a charm
+      const out = [], of = (kind) => out.filter((o) => o.kind === kind).map((o) => o.id);
       while (out.length < 6) {
-        const x = this.rnd(), kind = out.length === lucky || x < SHOP.charm ? 'charm' : x < SHOP.hand ? 'hand' : x < SHOP.tweak ? 'tweak' : 'box';
+        const x = this.rnd(), kind = out.length < 3 ? 'charm' : x < SHOP.hand ? 'hand' : x < SHOP.tweak ? 'tweak' : 'box';
         if (kind === 'charm') out.push(this.charmOffer(out));
         else if (kind === 'hand') { const id = this.pickHand(of('hand')); if (id) out.push({ kind, id, price: HAND_PRICE }); }
         else if (kind === 'tweak') { const pool = Object.keys(TWEAKS).filter((k) => !of('tweak').includes(k)); out.push({ kind, id: pool[Math.floor(this.rnd() * pool.length)] }); }
