@@ -1,0 +1,26 @@
+{
+  "combo": [
+    "Choisissez la meilleure main",
+    "Paires, suites et fulls multiplient vos points"
+  ],
+  "shop": [
+    "Cumulez les porte-bonheur",
+    "Plus de 60, et ils agissent ensemble"
+  ],
+  "score": [
+    "Faites grimper les chiffres",
+    "Chaque porte-bonheur renforce le combo"
+  ],
+  "wheel": [
+    "Tournez la roue",
+    "Ce qu’elle désigne est à vous"
+  ],
+  "challenges": [
+    "Relevez des défis",
+    "Chacun change toute la partie"
+  ],
+  "charms": [
+    "Collectionnez-les tous",
+    "Les succès ajoutent des porte-bonheur"
+  ]
+}
