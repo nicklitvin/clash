@@ -93,28 +93,6 @@ struct GameView: UIViewRepresentable {
     }
 }
 
-/// Loads the game only when the view is in a window at its real size. A page loaded before that starts with
-/// a 1x pixel density and can stay blurry on a 3x screen.
-final class GameWebView: WKWebView {
-    private var started = false
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        startIfReady()
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        startIfReady()
-    }
-
-    private func startIfReady() {
-        guard !started, window != nil, bounds.width > 0, bounds.height > 0 else { return }
-        started = true
-        load(URLRequest(url: BundleSchemeHandler.startURL))
-    }
-}
-
 /// App Store reviews. "ask" shows Apple's own rating prompt (Apple decides if and how often it appears, and it never
 /// does in TestFlight). "rate" opens the app's review page, for the button in Settings.
 /// AppStoreID in Info.plist is the app's Apple ID, a number from App Store Connect. While it is empty the button is hidden.

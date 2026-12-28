@@ -1,0 +1,36 @@
+# The App Clip, added on top of project.yml:  include: [project.yml, clip.yml]
+# Kept apart because Apple only signs it once com.nicklitvin.clatter.Clip exists; the TestFlight workflow adds it when it can.
+targets:
+  Clatter:
+    dependencies:
+      - target: ClatterClip
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: ClatterClip/App.entitlements
+  ClatterClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    sources:
+      - path: ClatterClip
+        excludes: ["*.entitlements"]
+      - path: Clatter/Assets.xcassets
+      - path: Clatter/PrivacyInfo.xcprivacy
+      - path: Clatter/BundleSchemeHandler.swift
+      - path: Clatter/GameWebView.swift
+      - path: Clatter/Haptics.swift
+      - path: Clatter/NativeStore.swift
+    settings:
+      base:
+        PRODUCT_NAME: ClatterClip
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicklitvin.clatter.Clip
+        INFOPLIST_FILE: ClatterClip/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: ClatterClip/ClatterClip.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      - name: Copy web game
+        script: cd "${PROJECT_DIR}" 2>/dev/null || true; bash ./copy-web.sh
+        basedOnDependencyAnalysis: false

@@ -147,6 +147,18 @@ jobs:
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_KEY_P8 }}
 
+      # The App Clip goes in once its ID and profile exist (clatter/scripts/clip.py); until then the app ships without it.
+      - name: Download the App Store profile for the App Clip
+        if: steps.setup.outputs.ready == 'true' && steps.record.outputs.ready == 'true'
+        continue-on-error: true
+        uses: apple-actions/download-provisioning-profiles@v7
+        with:
+          bundle-id: com.nicklitvin.clatter.Clip
+          profile-type: IOS_APP_STORE
+          issuer-id: ${{ secrets.ASC_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_KEY_ID }}
+          api-private-key: ${{ secrets.ASC_KEY_P8 }}
+
       - name: Pick the profiles and generate the Xcode project
         if: steps.setup.outputs.ready == 'true' && steps.record.outputs.ready == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
@@ -157,8 +169,22 @@ jobs:
           dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
           ls "$dir"
           overlay=ci-signing.yml
+          # Both profiles have to know about the clip, or Apple refuses the upload.
+          clip=0; app=0
+          for f in "$dir"/*.mobileprovision; do
+            [ -f "$f" ] && security cms -D -i "$f" > "$RUNNER_TEMP/p.plist" 2>/dev/null || continue
+            id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/p.plist" 2>/dev/null)
+            [ "$id" = "$APPLE_TEAM_ID.com.nicklitvin.clatter.Clip" ] && grep -q parent-application-identifiers "$RUNNER_TEMP/p.plist" && clip=1
+            [ "$id" = "$APPLE_TEAM_ID.com.nicklitvin.clatter" ] && grep -q associated-appclip-app-identifiers "$RUNNER_TEMP/p.plist" && app=1
+          done
+          specs=project.yml
+          if [ $clip$app = 11 ]; then
+            specs="project.yml, clip.yml"; TARGETS="$TARGETS"$'\n'"ClatterClip=com.nicklitvin.clatter.Clip"; echo "With the App Clip"
+          else
+            echo "::notice::Without the App Clip: its profiles are not ready (run 'Clatter: Apple setup')"
+          fi
           {
-            echo "include: [project.yml]"
+            echo "include: [$specs]"
             echo "name: $PROJECT"
             echo "targets:"
           } > "$overlay"
