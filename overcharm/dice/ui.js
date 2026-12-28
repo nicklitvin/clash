@@ -61,6 +61,7 @@
       line(die(r.face.v), 'Lucky number', r.face.v, `${r.face.n} ${r.face.n === 1 ? 'time' : 'times'}`)}${line('<i>↻</i>', 'Rerolls', r.rerolls, 'this run')}</div></div>`;
   }
   const NOTES = [
+    { v: '1.9.2', date: 'Dec 27, 2026', notes: ['Tap the round to restart or end your run.', 'Less text on the Coins and Challenges popups.'] },
     { v: '1.9.1', date: 'Dec 27, 2026', notes: ['The three big shop slots are always charms. Hand level-ups, die upgrades and the Lucky Wheel share the three small ones.'] },
     { v: '1.9.0', date: 'Dec 27, 2026', notes: ['Eight challenges on the main menu. Each one changes the whole run.', 'The music takes far less battery to start.', 'The end of a run shows how you played: your style, favourite hand, best throw, star charm and lucky number.'] },
     { v: '1.8.2', date: 'Dec 27, 2026', notes: ['Tap a charm for a tooltip with what it gives right now. The tag on the charm is gone.', 'Charm icons sit in the middle of their cards.', 'The shop is shorter. Tap one of the three small offers to read about it and buy it.'] },

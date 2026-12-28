@@ -5,7 +5,7 @@ window.Kit = function (def) {
   const { MAX_CHARMS, ROUNDS } = RunKit, { Game, CHARMS, TWEAKS, RULES } = def.rules, hand = def.rules.hand, Hand = hand[0].toUpperCase() + hand.slice(1);
   document.body.insertAdjacentHTML('afterbegin', `<div id="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="rays"></i></div>
 <main id="app" class="off">
-  <header class="top"><div class="pill" id="round"></div><button class="pill coins" id="purse" aria-label="Coins"><span id="coinIco"></span><b id="coins">0</b></button></header>
+  <header class="top"><button class="pill" id="round"></button><button class="pill coins" id="purse" aria-label="Coins"><span id="coinIco"></span><b id="coins">0</b></button></header>
   <div class="rulebar" id="rule" role="status" hidden></div>
   <section class="goal"><div class="nums"><b id="score">0</b><span id="target"></span></div><div class="bar"><i id="fill"></i></div></section>
   <section class="charms" id="charms" aria-label="Your charms"></section>
@@ -290,8 +290,9 @@ window.Kit = function (def) {
     if (def.music) { const m = s.querySelector('#mus'); m.oninput = () => { Sfx.settings.music = m.value / 100; Sfx.level(); }; m.onchange = () => Sfx.save(); }
     s.querySelector('#vib').onclick = (e) => { Sfx.settings.haptics = !Sfx.settings.haptics; Sfx.save(); e.target.setAttribute('aria-checked', Sfx.settings.haptics); Sfx.cue('land'); };
     s.querySelector('#how').onclick = () => { Sfx.cue('click'); how(); };
-    const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); };
+    const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } endRun(); };
   }
+  function endRun() { closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); }
   function news() { sheet(`<h2>What’s new</h2>${def.notes.map((n) => `<div class="patch"><h3>${n.v}<small>${n.date}</small></h3><ul>${n.notes.map((t) => `<li>${t}</li>`).join('')}</ul></div>`).join('')}<button class="btn cash stick" data-x>Done</button>`); }
   // asks for an App Store review after a run that went well, at most once per version. iOS decides whether to show it
   function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); }
@@ -325,7 +326,7 @@ window.Kit = function (def) {
   const MODES = def.rules.MODES;
   function challenges() {
     const done = records.modes || {}, ids = Object.keys(MODES), old = store.get('run'), going = old && old.round && old.phase !== 'over';
-    const s = sheet(`<h2>Challenges</h2><p>${ids.filter((k) => (done[k] || {}).won).length} of ${ids.length} beaten. Clear round ${ROUNDS} to beat one. They don’t count toward achievements or records.</p>${ids.map((k) => { const d = done[k] || {}; return `<button class="rulerow mode${d.won ? ' won' : ''}" data-m="${k}"><p><b>${MODES[k].name}</b><span>${MODES[k].text}</span>${d.round ? `<em>Best: round ${d.round}</em>` : ''}</p><i role="img" aria-label="${d.won ? 'Beaten' : 'Not beaten yet'}">${d.won ? '✓' : ''}</i></button>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`); s.firstChild.classList.add('list');
+    const s = sheet(`<h2>Challenges</h2>${ids.map((k) => { const d = done[k] || {}; return `<button class="rulerow mode${d.won ? ' won' : ''}" data-m="${k}"><p><b>${MODES[k].name}</b><span>${MODES[k].text}</span>${d.round ? `<em>Best: round ${d.round}</em>` : ''}</p><i role="img" aria-label="${d.won ? 'Beaten' : 'Not beaten yet'}">${d.won ? '✓' : ''}</i></button>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`); s.firstChild.classList.add('list');
     s.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => {
       if (going && !b.dataset.sure) { s.querySelectorAll('[data-m]').forEach((o) => { delete o.dataset.sure; o.querySelector('span').textContent = MODES[o.dataset.m].text; }); b.dataset.sure = 1; b.querySelector('span').textContent = 'This ends your current run. Tap again to start'; Sfx.cue('nope'); return; }
       closeSheet(); Sfx.cue('buy'); start(null, b.dataset.m);
@@ -361,10 +362,17 @@ window.Kit = function (def) {
   $('coinIco').innerHTML = Art.ICON.coin; $('gear').innerHTML = Art.ICON.gear;
   function handSheet() { if (busy || !g) return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<button class="btn cash stick" data-x>Got it</button>`); }
   if (def.hands) $('chips').onclick = () => { if (g && g.phase === 'play') handSheet(); };
+  // tap the round to restart the run or end it. The popup is the check, so one more tap does it
+  $('round').onclick = () => {
+    if (busy || !g) return; Sfx.cue('click');
+    const s = sheet(`<h2>Round ${g.round}</h2><button class="btn cash" data-x>Keep playing</button><div class="pair"><button class="btn" id="again">Restart run</button><button class="btn" id="end">End run</button></div>`);
+    s.querySelector('#again').onclick = () => { const mode = g.mode; closeSheet(); Sfx.cue('buy'); start(null, mode); };
+    s.querySelector('#end').onclick = () => { Sfx.cue('click'); endRun(); };
+  };
   // tap your coins to see what the last round paid
   $('purse').onclick = () => {
     if (busy || !g) return; Sfx.cue('click'); const pay = g.pay || [], line = (a, n) => `<div class="row">${a}<span class="price">${coin}${n}</span></div>`;
-    sheet(`<h2>Coins</h2>${pay.length ? `<p>What the last round paid</p>${pay.map((p) => line(p[0], '+' + p[1])).join('')}` : `<p>Clear a round to earn coins. Each ${hand} left over pays 1 more.</p>`}${line('<b>You have</b>', g.coins)}<button class="btn cash" data-x>Got it</button>`);
+    sheet(`<h2>Coins</h2>${pay.length ? `${pay.map((p) => line(p[0], '+' + p[1])).join('')}` : `<p>Clear a round to earn coins. Each ${hand} left over pays 1 more.</p>`}${line('<b>You have</b>', g.coins)}<button class="btn cash" data-x>Got it</button>`);
   };
   $('gear').onclick = () => { if (!busy) settings(); };
   $('swap').onclick = () => { if (!busy) def.side(g); }; $('cash').onclick = () => { if (!busy) def.main(g); };
