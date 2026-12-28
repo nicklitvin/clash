@@ -19,6 +19,24 @@ window.Kit = function (def) {
   const records = Object.assign({ round: 0, best: 0, wins: 0, hands: 0 }, store.get('records'));
 
   let g = null, busy = false, fast = 1, since = 0;
+
+  // ---- usage counts (Mixpanel, sent by the iPhone app: clatter/ios/Clatter/Track.swift). The events are listed in clatter/CLAUDE.md ----
+  const track = (e, p) => { if (def.app && def.app.track) def.app.track(e, p || {}); };
+  // kept with the run: hands played in it and in this round, its best score, restocks this round and the seconds spent on it
+  const tally = () => g.tr || (g.tr = { hands: {}, now: [], best: 0, restocks: 0, rerolls: 0, secs: 0 });
+  let seen = 0; const clock = () => { const t = Date.now(), r = tally(); if (seen) r.secs += Math.min(60, Math.round((t - seen) / 1000)); seen = t; };
+  const names = () => g.charms.map((c) => CHARMS[c.id].name), handName = (id) => (id === 'none' ? 'Highest die' : def.rules.HANDS[id].name), modeName = (run) => (run.mode ? def.rules.MODES[run.mode].name : 'Normal');
+  function runFacts(run = g) {
+    const r = run.tr || { hands: {}, best: 0, secs: 0 }, top = Object.entries(r.hands).sort((a, b) => b[1] - a[1])[0];
+    return { round: run.round, mode: modeName(run), best_throw: r.best, throws: Object.values(r.hands).reduce((n, v) => n + v, 0), top_hand: top ? handName(top[0]) : 'None', charms: run.charms.map((c) => CHARMS[c.id].name), charm_count: run.charms.length, dice: run.set ? run.count : 0, coins: run.coins, minutes: Math.round(r.secs / 6) / 10 };
+  }
+  function trackEvents(ev) {
+    if (!def.app || !def.rules.HANDS) return; clock(); const r = tally(), sc = ev.find((e) => e.t === 'score');
+    if (sc) { r.hands[sc.hand] = (r.hands[sc.hand] || 0) + 1; r.now.push([sc.hand, sc.v]); r.best = Math.max(r.best, sc.v); }
+    const won = ev.some((e) => e.t === 'clear'), saved = ev.some((e) => e.t === 'phoenix'); if (!won && !saved && !ev.some((e) => e.t === 'over')) return;
+    track('round_end', { round: g.round, result: saved ? 'saved' : won ? 'won' : 'lost', mode: modeName(g), score: g.score, target: g.target, percent_of_target: Math.round(100 * g.score / g.target), house_rule: g.rule ? RULES[g.rule].name : 'None', throws: r.now.length, throws_left: g.hands, rerolls_left: g.rolls, best_throw: Math.max(0, ...r.now.map((x) => x[1])), hands: [...new Set(r.now.map((x) => handName(x[0])))], charms: names(), charm_count: g.charms.length, coins: g.coins });
+    r.now = [];
+  }
   // what the screen shows right now; it trails the rules while events play. live: showing a preview, not a score being counted
   const V = { pts: 0, mult: 1, score: 0, live: true };
 
@@ -133,6 +151,7 @@ window.Kit = function (def) {
       else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); g.pay = e.pay; if (!g.mode) records.round = Math.max(records.round, g.round); await wait(1000); }
       else if (e.t === 'over') { Sfx.cue('over'); await wait(500); }
     }
+    trackEvents(ev);
     if (g.mode) {   // a challenge keeps its own score and leaves the other records alone
       const m = records.modes = records.modes || {}, w = m[g.mode] = m[g.mode] || { round: 0 }; if (ev.some((e) => e.t === 'clear')) { w.round = Math.max(w.round, g.round); if (g.round >= ROUNDS) w.won = 1; }
     } else {
@@ -143,6 +162,7 @@ window.Kit = function (def) {
     store.set('records', records);
     const had = g.unlocked || [], news = (g.unlocked = open()).filter((id) => !had.includes(id));
     store.set('run', g.phase === 'over' ? null : g.save());
+    news.forEach((id) => track('charm_unlocked', { charm: CHARMS[id].name }));
     if (news.length) { fast = 1; Sfx.cue('one'); FX.confetti(); big(news.length > 1 ? 'New charms!' : 'New charm!', `${news.map((id) => CHARMS[id].name).join(', ')}. Look for ${news.length > 1 ? 'them' : 'it'} in the shop`, 2300); await wait(2100); }
     fast = 1; busy = false;
     if (ev.some((e) => e.t === 'score')) { def.scoring(false); drawAll(); } else drawHints();
@@ -206,10 +226,10 @@ window.Kit = function (def) {
       el.innerHTML = `<header><h2>Shop</h2>${adOn && App.native ? '<button class="noads" id="noad">Remove ads</button>' : ''}${def.hands ? '<button class="noads" id="lvls">Hand levels</button>' : ''}</header>${adOn ? '<div class="offer adbox"><div class="ad" id="ad"></div></div>' : ''}${html.slice(0, 3).join('')}<div class="${html.length > 5 ? 'three' : 'two'}">${html.slice(3).join('')}</div>${def.own ? `<div class="own">${def.own(g)}</div>` : ''}
         <div class="acts"><button class="btn swap ${g.coins < g.rerollCost ? 'dis' : ''}" id="reroll">Restock <span class="price">${coin}${g.rerollCost}</span></button><button class="btn cash" id="go">Round ${g.round + 1}</button></div>`;
       el.querySelectorAll('[data-o]').forEach((b) => { const i = +b.dataset.o; b.onclick = () => (small(i) ? offerTip(i, b) : buy(i, b)); });
-      if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); App.removeAds(); };
+      if ($('noad')) $('noad').onclick = () => { Sfx.cue('click'); track('remove_ads_tap', { from: 'shop' }); App.removeAds(); };
       if ($('lvls')) $('lvls').onclick = handSheet;
-      $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); saveRun(); openShop(); el.querySelectorAll('[data-o]').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
-      $('go').onclick = () => { if (clip && g.round >= CLIP_ROUNDS) { Sfx.cue('one'); el.classList.remove('in'); more(); return; } Sfx.cue('click'); g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) { Sfx.cue('saved'); big(RULES[g.rule].name, RULES[g.rule].text, 2400); setTimeout(() => punch($('rule'), 1.08, 420), 2200); } };
+      $('reroll').onclick = () => { if (!g.reroll()) { Sfx.cue('nope'); return; } Sfx.cue('click'); Sfx.play('deal'); if (App) { tally().restocks++; track('shop_restock', { round: g.round, price: g.rerollCost - 1, coins: g.coins }); } saveRun(); openShop(); el.querySelectorAll('[data-o]').forEach((b, i) => anim(b, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 240, { delay: i * 40, fill: 'backwards' })); };
+      $('go').onclick = () => { if (clip && g.round >= CLIP_ROUNDS) { Sfx.cue('one'); el.classList.remove('in'); more(); return; } Sfx.cue('click'); if (App) { const r = tally(); track('shop_leave', { round: g.round, coins: g.coins, bought: g.offers.filter((o) => o.sold).length, passed_on: g.offers.filter((o) => !o.sold && o.kind === 'charm').map((o) => CHARMS[o.id].name), restocks: r.restocks, ad: adOn }); r.restocks = 0; clock(); } g.leaveShop(); saveRun(); el.classList.remove('in'); syncAd(); drawAll(); if (g.rule) { Sfx.cue('saved'); big(RULES[g.rule].name, RULES[g.rule].text, 2400); setTimeout(() => punch($('rule'), 1.08, 420), 2200); } };
     }
     el.classList.add('in'); if (fresh) setTimeout(syncAd, 420); else syncAd();
   }
@@ -218,8 +238,9 @@ window.Kit = function (def) {
     if (!g || g.phase !== 'shop') return;   // a tap while the shop slides away
     const o = g.offers[i], full = o.kind === 'charm' && g.charms.length >= g.slots;
     if (!g.buy(i)) { Sfx.cue('nope'); anim(b, [{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 200); if (full && g.coins >= o.price) pop(mid(b), 'n', `Your ${g.slots} slots are full<small>Tap a charm to sell it</small>`, 10); return; }
+    if (App) { const d = offerInfo(o); track('shop_buy', { kind: { charm: 'charm', hand: 'hand level', box: 'wheel' }[o.kind] || 'upgrade', item: o.kind === 'hand' ? handName(o.id) : d.name, rarity: o.kind === 'charm' ? ['Common', 'Rare', 'Super rare'][d.rar] : 'None', price: o.price, round: g.round, coins_left: g.coins }); }
     Sfx.cue('buy'); const m = mid(b); FX.burst(m.x, m.y, 22, GOLD, 360);
-    if (g.gift && g.gift.box && def.wheel) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); spin(t); return; }
+    if (g.gift && g.gift.box && def.wheel) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); track('wheel_prize', { prize: t.big, round: g.round }); spin(t); return; }
     saveRun(); openShop();
     if (g.gift) { const t = def.gift(g.gift, g); delete g.gift; saveRun(); if (t.big) { Sfx.cue('one'); FX.confetti(); big(t.big, t.sub, 2300); } else pop(m, 'm', t.sub); }
     if (o.kind === 'charm') { const c = $('charms').children[g.charms.length - 1]; punch(c, 1.6, 420); const q = mid(c); FX.burst(q.x, q.y, 14, GOLD, 260); }
@@ -244,7 +265,7 @@ window.Kit = function (def) {
   }
 
   // ---- sheets ----
-  function sheet(html) { const s = $('sheet'); s.innerHTML = `<div class="panel">${html}</div>`; s.classList.add('in'); syncAd(); s.onclick = (e) => { if (e.target === s) closeSheet(); }; s.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); closeSheet(); }; }); return s; }
+  function sheet(html) { const s = $('sheet'), name = (/<h2>(.*?)<\/h2>/.exec(html) || [])[1]; if (name && !(s.classList.contains('in') && s.innerHTML.includes(`<h2>${name}</h2>`))) track('screen', { name }); s.innerHTML = `<div class="panel">${html}</div>`; s.classList.add('in'); syncAd(); s.onclick = (e) => { if (e.target === s) closeSheet(); }; s.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); closeSheet(); }; }); return s; }
   if (def.music) Sfx.music();
   // pull a sheet down to close it (only once it is scrolled to its top, so long lists still scroll)
   { const s = $('sheet'); let y0 = null, dy = 0, t0 = 0, el = null;
@@ -280,22 +301,23 @@ window.Kit = function (def) {
   function charmInfo(i) {
     const c = g.charms[i], d = CHARMS[c.id];
     if (!openTip(i, $('charms').children[i], `<b>${d.name}</b><p>${d.text}</p>${d.now ? `<em>Now ${d.now(c.n, g)}</em>` : ''}<button class="btn" id="sell">Sell for ${g.sellPrice(i)} coins</button>`)) return;
-    $('sell').onclick = () => { closeTip(); g.sell(i); Sfx.cue('coin'); saveRun(); drawCharms(); $('coins').textContent = g.coins; if (g.phase === 'shop') openShop(); else { def.draw(g); drawHints(); } };
+    $('sell').onclick = () => { closeTip(); track('charm_sell', { charm: d.name, round: g.round }); g.sell(i); Sfx.cue('coin'); saveRun(); drawCharms(); $('coins').textContent = g.coins; if (g.phase === 'shop') openShop(); else { def.draw(g); drawHints(); } };
   }
   addEventListener('pointerdown', (e) => { if (tipAt != null && !(e.target.closest && e.target.closest('#ctip, #charms button, .three .offer'))) closeTip(); }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTip(); });
   function settings(quiet) {
-    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">${def.music ? 'Effects' : 'Sound'}<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label>${def.music ? `<label class="row">Music<input id="mus" type="range" min="0" max="100" value="${Math.round(Sfx.settings.music * 100)}"></label>` : ''}<div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div>${App && App.native && !App.clip ? `<div class="row">Weekly reminder<button class="sw" id="nudge" role="switch" aria-label="Weekly reminder" aria-checked="${App.nudge}"></button></div>` : ''}<div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
-    if (def.notes) s.querySelector('#news').onclick = () => { Sfx.cue('click'); news(); }; const rate = s.querySelector('#rate'); if (rate) rate.onclick = () => { Sfx.cue('click'); App.rate(); };
-    if (s.querySelector('#noads')) { s.querySelector('#noads').onclick = () => { Sfx.cue('click'); App.removeAds(); }; s.querySelector('#restore').onclick = () => { Sfx.cue('click'); App.restore(); }; }
-    s.querySelector('#vol').oninput = (e) => { Sfx.settings.volume = e.target.value / 100; Sfx.level(); }; s.querySelector('#vol').onchange = () => { Sfx.save(); Sfx.play('mult', 5); };
-    if (def.music) { const m = s.querySelector('#mus'); m.oninput = () => { Sfx.settings.music = m.value / 100; Sfx.level(); }; m.onchange = () => Sfx.save(); }
-    s.querySelector('#vib').onclick = (e) => { Sfx.settings.haptics = !Sfx.settings.haptics; Sfx.save(); e.target.setAttribute('aria-checked', Sfx.settings.haptics); Sfx.cue('land'); };
-    const nu = s.querySelector('#nudge'); if (nu) nu.onclick = () => { Sfx.cue('click'); App.setNudge(!App.nudge); };
+    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">${def.music ? 'Effects' : 'Sound'}<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label>${def.music ? `<label class="row">Music<input id="mus" type="range" min="0" max="100" value="${Math.round(Sfx.settings.music * 100)}"></label>` : ''}<div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div>${App && App.native && !App.clip ? `<div class="row">Weekly reminder<button class="sw" id="nudge" role="switch" aria-label="Weekly reminder" aria-checked="${App.nudge}"></button></div>` : ''}<div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.choices && !App.adsRemoved ? '<button class="btn" id="adc">Ad privacy choices</button>' : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
+    if (def.notes) s.querySelector('#news').onclick = () => { Sfx.cue('click'); news(); }; const rate = s.querySelector('#rate'); if (rate) rate.onclick = () => { Sfx.cue('click'); track('rate_tap'); App.rate(); };
+    const ac = s.querySelector('#adc'); if (ac) ac.onclick = () => { Sfx.cue('click'); App.adChoices(); };
+    if (s.querySelector('#noads')) { s.querySelector('#noads').onclick = () => { Sfx.cue('click'); track('remove_ads_tap', { from: 'settings' }); App.removeAds(); }; s.querySelector('#restore').onclick = () => { Sfx.cue('click'); App.restore(); }; }
+    s.querySelector('#vol').oninput = (e) => { Sfx.settings.volume = e.target.value / 100; Sfx.level(); }; s.querySelector('#vol').onchange = () => { Sfx.save(); Sfx.play('mult', 5); track('setting', { name: 'effects', value: String(Math.round(Sfx.settings.volume * 100)) }); };
+    if (def.music) { const m = s.querySelector('#mus'); m.oninput = () => { Sfx.settings.music = m.value / 100; Sfx.level(); }; m.onchange = () => { Sfx.save(); track('setting', { name: 'music', value: String(Math.round(Sfx.settings.music * 100)) }); }; }
+    s.querySelector('#vib').onclick = (e) => { Sfx.settings.haptics = !Sfx.settings.haptics; Sfx.save(); track('setting', { name: 'vibration', value: Sfx.settings.haptics ? 'on' : 'off' }); e.target.setAttribute('aria-checked', Sfx.settings.haptics); Sfx.cue('land'); };
+    const nu = s.querySelector('#nudge'); if (nu) nu.onclick = () => { Sfx.cue('click'); track('setting', { name: 'reminder', value: App.nudge ? 'off' : 'on' }); App.setNudge(!App.nudge); };
     s.querySelector('#how').onclick = () => { Sfx.cue('click'); how(); };
     const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } endRun(); };
   }
-  function endRun() { closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); }
+  function endRun() { closeSheet(); g.quit = true; $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); }
   function news(list = def.notes, done = 'Done') { sheet(`<h2>What’s new</h2>${list.map((n) => `<div class="patch"><h3>${n.v}<small>${n.date}</small></h3><ul>${n.notes.map((t) => `<li>${t}</li>`).join('')}</ul></div>`).join('')}<button class="btn cash stick" data-x>${done}</button>`); }
   // the first launch after an update: everything since the version played last. A new player sees nothing
   function updated() {
@@ -304,7 +326,7 @@ window.Kit = function (def) {
     const i = def.notes.findIndex((n) => n.v === seen); news(def.notes.slice(0, i > 0 ? i : 1), 'Continue');   // before 1.13.0 nobody kept track: just the newest
   }
   // asks for an App Store review once ever, on the first win. It only counts as asked if the win screen is still up by then
-  function askReview() { if (!App || !App.native || store.get('asked')) return; setTimeout(() => { if (!$('cover').classList.contains('in') || !g || g.phase !== 'won') return; store.set('asked', def.notes[0].v); App.review(); }, 1600); }
+  function askReview() { if (!App || !App.native || store.get('asked')) return; setTimeout(() => { if (!$('cover').classList.contains('in') || !g || g.phase !== 'won') return; store.set('asked', def.notes[0].v); track('review_asked'); App.review(); }, 1600); }
   function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
 
   // every charm, upgrade and house rule in the game
@@ -327,6 +349,10 @@ window.Kit = function (def) {
   function cover(html, dark) { const c = $('cover'); c.innerHTML = html; c.className = 'in' + (dark ? ' dark' : ''); c.insertAdjacentHTML('beforeend', `<button class="btn gear" id="opts" aria-label="Settings">${Art.ICON.gear}</button>`); c.lastChild.onclick = settings; [...c.children].forEach((e, i) => { e.style.animationDelay = i * 0.07 + 's'; }); return c; }
   function start(saved, mode) {
     try { g = new Game(saved || null, null, mode); } catch (e) { g = new Game(null); }
+    if (App) {
+      const old = store.get('run'); if (!saved && old && old.round && old.phase !== 'over' && old.charms) track('run_end', Object.assign({ result: 'replaced' }, runFacts(new Game(old))));
+      seen = Date.now(); if (saved) track('run_continue', { round: g.round, mode: modeName(g) }); else { records.runs = (records.runs || 0) + 1; store.set('records', records); track('run_start', { mode: modeName(g), run_number: records.runs, best_round: records.round, wins: records.wins }); }
+    }
     g.unlocked = open();
     $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (mode && !saved) big(g.M.name, g.M.text, 2600);
@@ -359,12 +385,12 @@ window.Kit = function (def) {
     c.querySelector('#get').onclick = getApp; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); }; App.getApp();
   }
   function won() {
-    if (!g.counted) { g.counted = true; saveRun(); askReview(); } FX.confetti();
+    if (!g.counted) { g.counted = true; saveRun(); track('run_won', runFacts()); askReview(); } FX.confetti();
     const c = cover(`<h1>You win!</h1><p>${g.mode ? `${g.M.name} beaten!` : `All ${ROUNDS} rounds cleared.`} How far can you go?</p>${stats()}<button class="btn cash" id="on">Keep going</button><button class="btn alt" id="new">New run</button>`, true);
     c.querySelector('#on').onclick = () => { Sfx.cue('buy'); g.phase = 'shop'; saveRun(); c.className = ''; openShop(); }; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); };
   }
   function over() {
-    syncAd(); const mode = g.mode;
+    syncAd(); const mode = g.mode; if (App) { clock(); track('run_end', Object.assign({ result: g.quit ? 'gave up' : g.counted ? 'won, then lost' : 'lost', percent_of_target: Math.round(100 * g.score / g.target) }, runFacts())); }
     const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}${g.mode ? `In ${g.M.name}, you` : 'You'} scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(null, mode); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
   }

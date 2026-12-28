@@ -20,3 +20,25 @@ is `../overcharm/dice` plus the files it shares (`../overcharm/shared`, `../over
 - "Remove ads" is the non-consumable in-app purchase `com.nicklitvin.clatter.noads` (`ios/Clatter/NoAds.swift`). The
   "Clatter: Apple setup" workflow makes it in App Store Connect at $1.99 (`scripts/noads.py`). For the App Store it has to be
   added to an app version there by hand once.
+- App Store: the listing lives in `listing/` (texts, screenshots, age rating, notes for review) and `fastlane/`. Pushing a change to it
+  on `main` updates the draft; only "Clatter: App Store" > submit, run by hand, sends it to Apple. Never submit unless the user says so.
+  Screenshots come from the real game: `node clatter/listing/shoot.mjs`. `privacy.html` and `support.html` are served from
+  https://clash-teal-five.vercel.app/clatter/; keep the privacy page true when what the app collects changes.
+- Ads: TestFlight and debug builds always show Google's test ads (`AdSlot.isTestBuild`). In the EU, UK and Switzerland Google's consent form comes first.
+
+## Usage events (Mixpanel)
+Sent by `ios/Clatter/Track.swift` with the project token `MixpanelToken` in `Info.plist` (empty: nothing is sent). Every event has `app_version`,
+`test_build` (true on TestFlight: filter it out) and `ads_removed`. `charms`, `hands` and `passed_on` are lists, so Mixpanel can break down by each item.
+
+| Event | Properties |
+|---|---|
+| `app_open`, `app_close` | `seconds` |
+| `run_start`, `run_continue` | `mode`, `run_number`, `best_round`, `wins` / `round`, `mode` |
+| `round_end` | `round`, `result` (won, lost, saved), `score`, `target`, `percent_of_target`, `house_rule`, `throws`, `throws_left`, `rerolls_left`, `best_throw`, `hands`, `charms`, `charm_count`, `coins`, `mode` |
+| `run_end`, `run_won` | `result` (lost, gave up, replaced, won then lost), `round`, `best_throw`, `throws`, `top_hand`, `charms`, `charm_count`, `dice`, `coins`, `minutes`, `mode` |
+| `shop_buy` | `kind` (charm, hand level, wheel, upgrade), `item`, `rarity`, `price`, `round`, `coins_left` |
+| `shop_leave` | `round`, `coins`, `bought`, `passed_on`, `restocks`, `ad` |
+| `shop_restock`, `charm_sell`, `wheel_prize`, `charm_unlocked` | `price` / `charm` / `prize` |
+| `screen`, `setting` | `name`, `value` |
+| `ad_loaded`, `ad_seen`, `ad_tap`, `remove_ads_tap`, `remove_ads` | `from` / `result`, `price` |
+| `notifications_answer`, `review_asked`, `rate_tap` | `allowed` |

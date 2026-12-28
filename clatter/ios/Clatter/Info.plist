@@ -25,6 +25,8 @@
 	<key>ShopBannerAdUnitID</key>
 	<string>ca-app-pub-3940256099942544/2934735716</string>
 	<key>AppStoreID</key>
+	<string>6852880809</string>
+	<key>MixpanelToken</key>
 	<string></string>
 	<key>SKAdNetworkItems</key>
 	<array>

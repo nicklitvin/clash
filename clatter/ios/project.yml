@@ -9,6 +9,9 @@ packages:
   GoogleMobileAds:          # AdMob, for the banner in the shop
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     majorVersion: 12.0.0
+  GoogleUserMessagingPlatform:   # the ad consent form
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    majorVersion: 3.0.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -24,6 +27,7 @@ targets:
       - path: Clatter
     dependencies:
       - package: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
     settings:
       base:
         PRODUCT_NAME: Clatter

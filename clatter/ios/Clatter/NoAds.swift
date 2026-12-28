@@ -56,18 +56,21 @@ final class NoAds {
             switch try await product.purchase() {
             case .success(.verified(let t)):
                 await t.finish()
+                Track.log("remove_ads", ["result": "bought", "price": product.displayPrice])
                 set(true)
                 say("Ads removed. Thank you!")
             case .success(.unverified):
                 say("The App Store couldn’t confirm that purchase")
             case .pending:
+                Track.log("remove_ads", ["result": "pending"])
                 say("Ads go away once the purchase is approved")
             case .userCancelled:
-                break
+                Track.log("remove_ads", ["result": "cancelled"])
             @unknown default:
                 break
             }
         } catch {
+            Track.log("remove_ads", ["result": "failed"])
             say("The purchase didn’t go through")
         }
     }
@@ -75,6 +78,7 @@ final class NoAds {
     private func restore() async {
         try? await AppStore.sync()
         await check()
+        Track.log("remove_ads", ["result": Self.remembered ? "restored" : "nothing to restore"])
         say(Self.remembered ? "Ads removed. Welcome back!" : "No purchase found for this Apple account")
     }
 

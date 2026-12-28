@@ -4,10 +4,12 @@
   'use strict';
   const h = window.webkit && window.webkit.messageHandlers, native = !!(h && h.ads), clip = !!window.CLIP;   // clip: the App Clip, a small free taste of the game (clatter/ios/ClatterClip)
   const send = (to, msg) => { try { h[to].postMessage(msg); } catch (e) { /* ignore */ } };
-  let ready = !native, shown = false, owned = clip || !!window.NO_ADS, price = '', nudge = false;
+  let ready = !native, shown = false, owned = clip || !!window.NO_ADS, price = '', nudge = false, choices = false;
   window.App = {
     native, clip, getApp: () => send('clip', 'get'),   // getApp: Apple's own sheet for installing the full app
     canRate: !!window.APP_STORE_ID,
+    track: (event, props) => { if (native) send('track', { event, props }); },   // usage counts (Track.swift)
+    get choices() { return choices; }, _choices(on) { choices = on; }, adChoices: () => send('ads', { op: 'choices' }),   // EU, UK and Switzerland: Google's form about ads, again
     // the shop only leaves room for an ad that has already loaded, so nothing jumps around
     adReady: () => { if (owned) return false; if (native && !ready) send('ads', { op: 'load' }); return ready; },
     showAd(el) { if (!native) { return; } const r = el.getBoundingClientRect(); shown = true; send('ads', { op: 'show', x: r.left + (r.width - 320) / 2, y: r.top + (r.height - 50) / 2 }); },

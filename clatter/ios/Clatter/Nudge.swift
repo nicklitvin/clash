@@ -58,7 +58,8 @@ enum Nudge {
     /// Asks for permission, the first time only.
     static func ask() async {
         guard wanted, await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let yes = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        Track.log("notifications_answer", ["allowed": yes])
         opened()
     }
 

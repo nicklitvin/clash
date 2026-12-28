@@ -3,6 +3,7 @@ import UIKit
 import WebKit
 import StoreKit
 import GoogleMobileAds
+import UserMessagingPlatform
 
 /// Hosts the game in a full-screen WKWebView.
 struct GameView: UIViewRepresentable {
@@ -23,6 +24,7 @@ struct GameView: UIViewRepresentable {
         contentController.add(context.coordinator, name: "noads")    // the "Remove ads" purchase (NoAds.swift)
         contentController.add(context.coordinator, name: "review")   // App Store reviews
         contentController.add(context.coordinator, name: "nudge")    // the weekly reminder (Nudge.swift)
+        contentController.add(context.coordinator, name: "track")    // usage counts (Track.swift)
         contentController.addUserScript(WKUserScript(source: NativeStore.bootstrapScript(),
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
@@ -75,6 +77,8 @@ struct GameView: UIViewRepresentable {
             case "nudge":
                 let op = message.body as? String, webView = message.webView
                 Task { @MainActor in Nudge.handle(op, in: webView) }
+            case "track":
+                Track.handle(message.body)
             case "review":
                 Reviews.handle(message.body, in: message.webView?.window?.windowScene)
             default:
@@ -131,8 +135,20 @@ final class AdSlot: NSObject, BannerViewDelegate {
     private var lastLoad = Date.distantPast
     private let refresh: TimeInterval = 60   // fetch a new ad after a visit to the shop, at most this often
 
+    /// Google's own test ads, which are safe to look at and tap: for debug builds and TestFlight.
+    private static let testUnit = "ca-app-pub-3940256099942544/2934735716"
+
+    /// True for debug builds and TestFlight installs (their App Store receipt is a sandbox one).
+    static var isTestBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
     private var adUnitID: String {
-        (Bundle.main.object(forInfoDictionaryKey: "ShopBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
+        Self.isTestBuild ? Self.testUnit : (Bundle.main.object(forInfoDictionaryKey: "ShopBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
     }
 
     func handle(_ body: Any, in webView: WKWebView) {
@@ -141,7 +157,7 @@ final class AdSlot: NSObject, BannerViewDelegate {
         self.webView = webView
         switch op {
         case "load":
-            load()
+            start()
             if loaded { notify("loaded") }   // the page may have restarted
         case "show":
             guard loaded, let banner else { return }
@@ -152,6 +168,11 @@ final class AdSlot: NSObject, BannerViewDelegate {
         case "hide":
             hide()
             load()
+        case "choices":
+            Task { @MainActor in
+                try? await ConsentForm.presentPrivacyOptionsForm(from: nil)
+                if ConsentInformation.shared.canRequestAds { self.begin() }
+            }
         default:
             break
         }
@@ -162,8 +183,44 @@ final class AdSlot: NSObject, BannerViewDelegate {
         banner?.isHidden = true
     }
 
+    private var asking = false, allowed = false
+
+    /// Asks first where the law requires it (the EU, UK and Switzerland), with Google's own form, written in AdMob under
+    /// Privacy & messaging. Everywhere else no form comes up. No answer, no ads.
+    private func start() {
+        if allowed { load(); return }
+        // Google's sample app ID has no form, so there is nothing to ask before Clatter has its own.
+        let app = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String ?? ""
+        if app.contains("3940256099942544") { begin(); return }
+        guard !asking else { return }
+        asking = true
+        Task { @MainActor in
+            defer { asking = false }
+            let info = ConsentInformation.shared
+            do {
+                try await info.requestConsentInfoUpdate(with: RequestParameters())
+                try await ConsentForm.loadAndPresentIfRequired(from: nil)
+            } catch {
+                print("Ad consent: \(error.localizedDescription)")
+            }
+            webView?.evaluateJavaScript("window.App && App._choices(\(info.privacyOptionsRequirementStatus == .required))", completionHandler: nil)
+            // With no connection this is still the last visit's answer.
+            if info.canRequestAds { begin() }
+        }
+    }
+
+    private func begin() {
+        if !allowed {
+            allowed = true
+            // Ads that don't follow you around: that's what the privacy policy and the App Store privacy label say.
+            MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState = .disabled
+            MobileAds.shared.start(completionHandler: nil)
+        }
+        load()
+    }
+
     private func load() {
-        guard let webView, !loading, Date().timeIntervalSince(lastLoad) > refresh else { return }
+        guard allowed, let webView, !loading, Date().timeIntervalSince(lastLoad) > refresh else { return }
         let banner = self.banner ?? makeBanner(in: webView)
         banner.rootViewController = webView.window?.rootViewController
         loading = true
@@ -191,6 +248,7 @@ final class AdSlot: NSObject, BannerViewDelegate {
         loading = false
         loaded = true
         bannerView.isHidden = !wanted
+        Track.log("ad_loaded")
         notify("loaded")
     }
 
@@ -198,4 +256,7 @@ final class AdSlot: NSObject, BannerViewDelegate {
         loading = false
         if !loaded { notify("failed") }   // an older ad is still fine to show
     }
+
+    func bannerViewDidRecordClick(_ bannerView: BannerView) { Track.log("ad_tap") }
+    func bannerViewDidRecordImpression(_ bannerView: BannerView) { Track.log("ad_seen") }
 }

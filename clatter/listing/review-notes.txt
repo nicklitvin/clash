@@ -1,0 +1,7 @@
+No account or sign-in is needed. Everything is available from first launch.
+
+To try it: tap Play, then Roll. Tap matching dice, then Score. Reach the target within four throws to open the shop.
+
+Clatter is a dice puzzle game. There is no betting and no real money or prizes. Coins are earned by clearing rounds and cannot be bought. The Lucky Wheel in the shop is paid for with those coins only.
+
+In-app purchase: Settings (the gear) > Remove ads, or the Remove ads button above the banner in the shop between rounds. It is a one-time, non-consumable purchase (com.nicklitvin.clatter.noads). Restore purchase is next to it in Settings.

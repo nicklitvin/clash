@@ -1,0 +1,58 @@
+// Makes the App Store screenshots from the real game, with captions: node clatter/listing/shoot.mjs   (needs Playwright)
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../../overcharm');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = createServer((q, r) => { try { const f = join(root, normalize(new URL(q.url, 'http://x').pathname)); const b = readFileSync(f); r.setHeader('Content-Type', TYPES[extname(f)] || 'application/octet-stream'); r.end(b); } catch { r.statusCode = 404; r.end(); } }).listen(0, '127.0.0.1');
+await new Promise((d) => server.once('listening', d));
+const url = `http://127.0.0.1:${server.address().port}/dice/index.html`, b64 = (f) => readFileSync(f).toString('base64');
+const lilita = b64(join(here, '../fonts/lilita-one.woff2')), nunito = b64(join(here, '../fonts/nunito.woff2'));
+
+const table = (o) => { const g = KitDebug.g; Object.assign(g, o); if (o.charms) g.charms = o.charms.map(([id, n]) => ({ id, n: n || 0 })); KitDebug.drawAll(); };
+const pick = async (p, on) => { for (const i of on) await p.click(`#board .dieb:nth-child(${i})`); await p.waitForTimeout(400); };
+const SHOTS = [
+  ['combo', 'Pick your best hand', 'Pairs, runs and full houses multiply your points', async (p) => {
+    await p.evaluate(table, { round: 4, target: 900, score: 312, coins: 9, vals: [6, 6, 6, 2, 2], charms: [['cat'], ['cherries'], ['crown']] }); await pick(p, [1, 2, 3, 4, 5]); }],
+  ['shop', 'Stack lucky charms', 'More than 60, and they all work together', async (p) => {
+    await p.evaluate(table, { round: 6, coins: 23, charms: [['cat'], ['bell'], ['egg', 1.8], ['mirror']] });
+    await p.evaluate(() => { const g = KitDebug.g; g.score = g.target; g.endRound([]); ['crystal', 'teapot', 'parrot'].forEach((id, i) => { g.offers[i].id = id; g.offers[i].price = [9, 6, 6][i]; }); KitDebug.openShop(); }); await p.waitForTimeout(900); }],
+  ['score', 'Watch the numbers fly', 'Every charm adds to the combo', async (p) => {
+    await p.evaluate(table, { round: 9, target: 5200, score: 1140, coins: 14, vals: [6, 6, 6, 6, 3], charms: [['cat'], ['bell'], ['egg', 2.2], ['mirror'], ['trophy']] }); await pick(p, [1, 2, 3, 4]);
+    await p.click('#cash'); await p.waitForFunction(() => +document.querySelector('#mult').textContent.replace(/,/g, '') > 60, null, { timeout: 15000 }); await p.waitForTimeout(250); }],
+  ['wheel', 'Spin the Lucky Wheel', 'Whatever it lands on is yours', async (p) => {
+    await p.evaluate(table, { round: 5, coins: 30, charms: [['cat'], ['bell']] });
+    await p.evaluate(() => { const g = KitDebug.g; g.score = g.target; g.endRound([]); g.offers[5] = Object.assign({}, g.offers[5], { kind: 'box', id: 'box', price: 4, sold: false }); KitDebug.openShop(); }); await p.waitForTimeout(600);
+    await p.click('[data-o="5"]'); await p.click('#tbuy'); await p.waitForSelector('#wheel button:not([disabled])', { timeout: 15000 }); await p.waitForTimeout(500); }],
+  ['challenges', 'Take on challenges', 'Each one changes the whole run', async (p) => { await p.evaluate(() => { KitDebug.g = null; }).catch(() => {}); await p.reload(); await p.waitForTimeout(900); await p.click('#modes'); await p.waitForTimeout(700); }],
+  ['charms', 'Collect them all', 'Achievements add new charms to the shop', async (p) => { await p.reload(); await p.waitForTimeout(900); await p.click('#all'); await p.waitForTimeout(700); }],
+];
+const browser = await chromium.launch();
+try {
+  await Promise.all([0, 1].map(async (lane) => {
+    for (const [i, [name, title, sub, play]] of SHOTS.entries()) {
+      if (i % 2 !== lane) continue;
+      const p = await browser.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 }); p.setDefaultTimeout(9000);
+      p.on('pageerror', (e) => { console.error(name, e.message); process.exitCode = 1; });
+      // like the app before an ad has loaded, so no grey box stands in for one
+      await p.addInitScript(() => { const seen = new Proxy({}, { get: () => ({ postMessage() {} }) }); window.webkit = { messageHandlers: seen }; localStorage.setItem('clatter-taught', '1'); });
+      await p.goto(url); await p.waitForTimeout(500);
+      if (await p.$('#sheet.in')) { await p.click('#sheet [data-x]'); await p.waitForTimeout(400); }   // what's new
+      await p.click('#new'); await p.waitForTimeout(400); if (i < 4) { await p.click('#swap'); await p.waitForTimeout(1600); }
+      await play(p); const shot = (await p.screenshot()).toString('base64'); await p.close();
+      const f = await browser.newPage({ viewport: { width: 1320, height: 2868 } });
+      await f.setContent(`<style>
+        @font-face { font-family: L; src: url(data:font/woff2;base64,${lilita}) } @font-face { font-family: N; src: url(data:font/woff2;base64,${nunito}); font-weight: 200 1000 }
+        * { margin: 0; box-sizing: border-box }
+        body { width: 1320px; height: 2868px; overflow: hidden; text-align: center; color: #fff; background: radial-gradient(1200px 1000px at 50% 30%, #4a86de, transparent), ${['#1f4d94', '#4a2a7a'][i % 2]} }
+        h1 { font: 124px/1.05 L; padding-top: 140px } p { font: 800 50px/1.3 N; color: #e3edff; margin: 22px 0 70px }
+        div { width: 1090px; margin: 0 auto; border-radius: 120px; overflow: hidden; border: 14px solid #14162b; box-shadow: 0 40px 120px #0008 } img { width: 100%; display: block }
+      </style><h1>${title}</h1><p>${sub}</p><div><img src="data:image/png;base64,${shot}"></div>`);
+      await f.evaluate(() => document.fonts.ready); await f.screenshot({ path: join(here, `screenshots/en-US/${i + 1}_${name}.png`) }); await f.close(); console.log(name);
+    }
+  }));
+} finally { await browser.close(); server.close(); }

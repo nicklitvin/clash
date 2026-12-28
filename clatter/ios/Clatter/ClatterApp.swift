@@ -14,8 +14,6 @@ struct ClatterApp: App {
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
         MobileAds.shared.audioVideoManager.isAudioSessionApplicationManaged = true
         _ = Haptics.shared   // starts the haptic engine early
-        // Ads only show in one small slot in the shop (see AdSlot in GameView.swift).
-        if !NoAds.remembered { MobileAds.shared.start(completionHandler: nil) }
     }
 
     var body: some Scene {
@@ -32,7 +30,8 @@ struct ClatterApp: App {
             .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { now in
-            if now == .active { Nudge.opened(); Nudge.tell() }
+            if now == .active { Nudge.opened(); Nudge.tell(); Track.open() }
+            if now == .background { Track.close() }
         }
     }
 }

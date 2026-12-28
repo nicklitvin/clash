@@ -255,7 +255,8 @@
       const p = this.picked, all = p.length ? this.fits(p) : null; if (all || p.length < 3) return all;
       const worth = (h) => (1 + h.mult) * h.on.reduce((n, i) => n + this.vals[i], 0); return this.options(p).sort((a, b) => worth(b) - worth(a) || b.mult - a.mult)[0] || null;
     }
-    finish() { if (!this.picked.length) return []; const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); if (h && ev.length) { this.prev = h.id; if (this.phase === 'play') this.done = (this.done || []).concat(h.id); }
+    finish() { if (!this.picked.length) return []; const h = this.hand(), was = { vals: this.vals.slice(), on: this.scoring(), used: this.used || 0, charms: this.charms.map((c) => c.id) }, ev = super.finish(); if (ev.length) this.note(h, was, ev); const sc = ev.find((e) => e.t === 'score'); if (sc) sc.hand = h ? h.id : 'none';
+      if (h && ev.length) { this.prev = h.id; if (this.phase === 'play') this.done = (this.done || []).concat(h.id); }
       if (this.phase === 'play') this.vals = was.vals.map((v, i) => (was.on.includes(i) ? 0 : v));   // only the dice that scored are thrown again
       return ev; }
     // remembers how the run was played, for the end screen
