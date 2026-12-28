@@ -27,7 +27,7 @@
 
   // die: runs for each die that scores. passive: changes what counts, so the preview shows it too.
   // clear: when a round is cleared. restock: when the shop is restocked. a.grow makes the charm itself bigger for the rest of the run.
-  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total: all dice, on: the dice that score }
+  // e = { v: this die, vals, same: biggest match, row: longest run, left: rolls not used, total: all dice, on: the dice that score, hand: the best hand's id }
   const CHARMS = Object.assign(COMMON('throw'), {
     boat: { name: 'Paper Boat', rar: 0, text: 'Every scoring die gives +4 points', die: (a) => a.pts(4) },
     bell: { name: 'Brass Bell', rar: 0, text: 'Scoring 6s give +8 points and +1 mult', die: (a, e) => { if (e.v === 6) { a.pts(8); a.mult(1); } } },
@@ -60,6 +60,13 @@
     chest: { name: 'Treasure Chest', rar: 1, text: '+2 points for every coin you hold, up to +50', now: (n, run) => `+${Math.min(50, run.coins * 2)} points`, add: (a, e) => a.pts(Math.min(50, e.run.coins * 2)) },
     mountain: { name: 'Mountain', rar: 1, text: 'Grows by +6 points each time you clear a round', n: 6, now: (n) => `+${n} points`, clear: (a) => a.grow(6), add: (a, e) => a.pts(e.n()) },
     crystal: { name: 'Crystal Ball', rar: 2, text: 'Doubles all your points', times: (a, e) => a.pts(e.run.pts) },
+    // for small hands. hand is the one that scored, so a better hand doesn't count
+    teddy: { name: 'Teddy Bear', rar: 0, text: 'Score just a Pair: +30 mult', add: (a, e) => e.hand === 'pair' && a.mult(30) },
+    shell: { name: 'Seashell', rar: 0, text: 'Score just a Run of 3: +25 mult', add: (a, e) => e.hand === 'row3' && a.mult(25) },
+    ant: { name: 'Ant', rar: 1, text: 'Scoring dice add up to 10 or less: ×3', times: (a, e) => e.on.reduce((n, i) => n + e.vals[i], 0) <= 10 && a.x(3) },
+    mouse: { name: 'Mouse', rar: 1, text: 'Score just a Pair: ×6', times: (a, e) => e.hand === 'pair' && a.x(6) },
+    snail: { name: 'Snail', rar: 1, text: 'Grows by +5 mult each time you score just a Pair or Two pair', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.hand === 'pair' || e.hand === 'pairs') a.grow(5); a.mult(e.n()); } },
+    duck: { name: 'Rubber Duck', rar: 2, text: 'Score just a Pair, Two pair or Run of 3: ×4', times: (a, e) => ['pair', 'pairs', 'row3'].includes(e.hand) && a.x(4) },
     // these keep growing through the whole run
     sprout: { name: 'Sprout', rar: 0, text: 'Grows by +2 points every throw', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(2); a.pts(e.n()); } },
     bag: { name: 'Shopping Bag', rar: 0, text: 'Grows by +2 mult each time you restock the shop', n: 2, now: (n) => `+${n} mult`, restock: (a) => a.grow(2), add: (a, e) => a.mult(e.n()) },
@@ -244,7 +251,7 @@
         if (m === 'bright') a.pts(12, '', on); if (m === 'charged') a.mult(5, '', on); if (m === 'gold' && !k) a.coin(on);
         this.fire(ev, 'die', Object.assign({ v }, e), on);
       });
-      const best = this.hand(); if (best) a.mult(best.mult, best.name, best.on);
+      const best = this.hand(); e.hand = best && best.id; if (best) a.mult(best.mult, best.name, best.on);
       all.forEach((i) => { if (this.die(i).mod === 'prism') a.x(1.4, '', [i]); });
       if (big >= 4) this.stats.a++; if (row.length >= 5) this.stats.b++;
       return e;

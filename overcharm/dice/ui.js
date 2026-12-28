@@ -61,6 +61,7 @@
       line(die(r.face.v), 'Lucky number', r.face.v, `${r.face.n} ${r.face.n === 1 ? 'time' : 'times'}`)}${line('<i>↻</i>', 'Rerolls', r.rerolls, 'this run')}</div></div>`;
   }
   const NOTES = [
+    { v: '1.10.0', date: 'Dec 27, 2026', notes: ['Six new charms that pay big for small hands: Teddy Bear, Seashell, Ant, Mouse, Snail and Rubber Duck.', 'How to play opens by itself the first time you press Play.'] },
     { v: '1.9.2', date: 'Dec 27, 2026', notes: ['Tap the round to restart or end your run.', 'Less text on the Coins and Challenges popups.'] },
     { v: '1.9.1', date: 'Dec 27, 2026', notes: ['The three big shop slots are always charms. Hand level-ups, die upgrades and the Lucky Wheel share the three small ones.'] },
     { v: '1.9.0', date: 'Dec 27, 2026', notes: ['Eight challenges on the main menu. Each one changes the whole run.', 'The music takes far less battery to start.', 'The end of a run shows how you played: your style, favourite hand, best throw, star charm and lucky number.'] },

@@ -321,6 +321,7 @@ window.Kit = function (def) {
     g.unlocked = open();
     was = records.round; $('cover').className = ''; $('app').classList.remove('off'); $('shop').classList.remove('in'); syncAd(); saveRun(); drawAll();
     if (g.phase === 'shop') openShop(); else if (g.phase === 'won') won(); else if (mode && !saved) big(g.M.name, g.M.text, 2600);
+    if (!saved && !mode && !store.get('taught')) { store.set('taught', 1); how(); }   // the first time Play is pressed
   }
   // the challenges. Starting one replaces the run in progress, so that asks twice
   const MODES = def.rules.MODES;
