@@ -15,7 +15,6 @@ html, body { background: #14305e; }
 .die small u { text-decoration: none; background: var(--ink); color: #fff; border-radius: 99px; padding: 1px 6px; font: 900 max(10px, calc(var(--d) * .13))/1.25 Nunito, sans-serif; white-space: nowrap; }
 .dieb.sel { translate: 0 calc(var(--u) * -1.6); }
 .dieb.sel .die { outline: calc(var(--u) * 1.3) solid #35a7ff; }
-.dieb.sel::after { content: "Reroll"; position: absolute; left: 50%; top: calc(var(--u) * -2.6); transform: translateX(-50%); background: #35a7ff; color: #fff; font: 400 calc(var(--u) * 3.7)/1.3 "Lilita One", sans-serif; padding: 0 calc(var(--u) * 2); border-radius: 99px; z-index: 2; }
 .own .die { --d: calc(var(--u) * 9); } .picks .die { --d: calc(var(--u) * 19); margin-bottom: 8px; } .offer .art .die { --d: calc(var(--u) * 9.4); }
 .fan .die { --d: calc(var(--u) * 27); position: absolute; }
 .line { position: relative; } .line .tip { position: absolute; left: 0; right: 0; top: calc(var(--u) * 7.5); text-align: center; }
@@ -51,3 +50,4 @@ html, body { background: #14305e; }
 #cover .fact p { flex: 1; font-size: calc(var(--u) * 3.6); line-height: 1.2; text-wrap: wrap; } .fact b { display: block; font: 400 calc(var(--u) * 5.6)/1.1 "Lilita One", sans-serif; }
 .fact .mini { gap: calc(var(--u) * .7); } .fact .mini .dieb { --d: calc(var(--u) * 5); } .fact .mini .dieb .die { --d: inherit; } .fact .mini:has(> :nth-child(6)) .dieb { --d: calc(var(--u) * 3.9); } .fact .charm { width: calc(var(--u) * 12); }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.8); } .duo .art { width: calc(var(--u) * 10); } .duo .art .die { --d: calc(var(--u) * 9); } .duo .art i { font: 900 calc(var(--u) * 9)/1 Nunito, sans-serif; color: #35a7ff; }
+#calc.live .box { opacity: 1; }   /* the player picked these dice, so the numbers are not a guess */

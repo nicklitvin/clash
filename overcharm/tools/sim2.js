@@ -2,15 +2,19 @@
 // Add "all" to play with every charm unlocked: node tools/sim2.js dice 100 all
 // MODE=avalanche node tools/sim2.js dice 50 plays a challenge.
 // A casual player and a careful one play full runs; prints how far each gets.
-const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, D = require(`../${which}/rules.js`), K = require('../shared/run.js');
+const which = process.argv[2] || 'dice', N = +process.argv[3] || 300, A = require('./auto.js'), D = require(`../${which}/rules.js`), K = require('../shared/run.js');
 const copy = (g) => { const o = Object.create(D.Game.prototype); Object.assign(o, g); o.charms = g.charms.map((c) => ({ ...c })); for (const k of ['vals', 'sel', 'grid']) if (g[k]) o[k] = g[k].slice(); o.levels = { ...g.levels }; o.stats = { ...g.stats }; o.rnd = Math.random; o.target = Infinity; return o; };
-const now = (g) => { const h = copy(g), s = h.score; h.hands = Math.max(2, h.hands); h.handsMax = g.hands === g.handsMax ? h.hands : 9; h.finish(); return h.score - s; };
+// charms and rules that can make a smaller hand the better one, so the careful player tries them all
+const FUSSY = ['teddy', 'mouse', 'shell', 'duck', 'snail', 'ant', 'parrot', 'chameleon', 'record', 'passport'];
+const choose = (g) => { if (which !== 'dice') return g; if (!g.charms.some((c) => FUSSY.includes(c.id)) && !['repeat', 'lock'].includes(g.rule) && !g.M.once && !g.M.lock) return A.auto(g); return A.put(g, A.options(g).map((o) => [o, raw(A.put(copy(g), o))]).sort((a, b) => b[1] - a[1])[0][0]); };
+const now = (g) => raw(which === 'dice' ? choose(copy(g)) : g);
+const raw = (g) => { const h = copy(g), s = h.score; h.hands = Math.max(2, h.hands); h.handsMax = g.hands === g.handsMax ? h.hands : 9; h.finish(); return h.score - s; };
 const play = {
   dice: {
     casual(g) {   // keeps the biggest match, rolls everything else, scores when 3 match or two rerolls are used
       g.roll();
-      for (let k = 0; g.rolls && k < 2; k++) { const s = g.groups(), m = s.same[s.same.length - 1]; if (s.row.length >= 4 || (m && m.length >= 3)) break; g.sel = g.vals.map((_, i) => !(m ? m.includes(i) : g.vals[i] === 6)); if (!g.roll().length) break; }
-      g.finish();
+      for (let k = 0; g.rolls && k < 2; k++) { const b = A.auto(g).hand(), m = A.options(g).filter((o) => o.every((i) => g.vals[i] === g.vals[o[0]])).sort((x, y) => y.length - x.length)[0]; if (b && (b.on.length >= 4 && b.id.startsWith('row') || m.length >= 3)) break; g.sel = g.vals.map((_, i) => !(m.length > 1 ? m.includes(i) : g.vals[i] === 6)); if (!g.roll().length) break; }
+      A.auto(g).finish();
     },
     careful(g) {   // tries keeping every set of dice and samples what a reroll brings
       g.roll(); const most = Math.ceil(g.rolls / g.hands) + 1, need = g.target - g.score;
@@ -19,7 +23,7 @@ const play = {
         for (let m = 0; m < (1 << n) - 1; m++) { let s = 0; const T = 14; for (let t = 0; t < T; t++) { const h = copy(g); h.sel = g.vals.map((_, i) => !(m >> i & 1)); h.roll(); s += now(h); } if (s / T > best * (used ? 1.15 : 1.05)) { best = s / T; keep = m; } }
         if (keep == null) break; g.sel = g.vals.map((_, i) => !(keep >> i & 1)); g.roll();
       }
-      g.finish();
+      choose(g).finish();
     },
   },
   slots: {

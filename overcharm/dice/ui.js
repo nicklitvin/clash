@@ -9,7 +9,7 @@
   const TILT = [-7, 5, -3, 6, -5, 4, -6];
   let K, els = [];
 
-  // the dice that score (the hand named under the table) have red dots, the others black
+  // the picked dice that score have red dots, the others black
   const light = (g) => { const on = g.ready ? g.scoring() : []; els.forEach((el, i) => el.classList.toggle('hot', on.includes(i))); };
   function place() {   // two rows, as big as the board allows
     const b = K.$('board'), n = els.length, u = K.$('app').offsetWidth / 100, W = b.clientWidth, H = b.clientHeight, top = Math.ceil(n / 2), size = Math.min(W / (top + 0.45), H / 2.45, u * 28), gap = Math.min((H - size * 2) / 3, u * 6), y0 = (H - size * 2 - gap) / 2;
@@ -19,7 +19,7 @@
     const b = K.$('board'), n = g.ready ? g.vals.length : g.count; b.innerHTML = '';
     els = Array.from({ length: n }, (_, i) => {
       const el = document.createElement('button'), v = g.ready ? g.vals[i] : 0; el.className = 'dieb' + (g.sel && g.sel[i] ? ' sel' : ''); el.innerHTML = die(v, g.die(i)); el.setAttribute('aria-label', v ? `Die showing ${v}` : 'Die not rolled yet');
-      el.onclick = () => { if (K.busy) return; if (!g.ready) { K.act(() => g.roll()); return; } if (!g.toggle(i)) { Sfx.cue('nope'); return; } Sfx.cue(g.sel[i] ? 'land' : 'click'); el.classList.toggle('sel', !!g.sel[i]); el.setAttribute('aria-pressed', !!g.sel[i]); K.punch(el, 1.1); K.drawHints(); };
+      el.onclick = () => { if (K.busy) return; if (!g.ready) { K.act(() => g.roll()); return; } if (!g.toggle(i)) { Sfx.cue('nope'); return; } Sfx.cue(g.sel[i] ? 'land' : 'click'); el.classList.toggle('sel', !!g.sel[i]); el.setAttribute('aria-pressed', !!g.sel[i]); K.punch(el, 1.1); light(g); K.drawHints(); };
       b.append(el); return el;
     });
     light(g); place();
@@ -35,8 +35,7 @@
       await K.anim(el, [{ transform: from }, { transform: `translate(${K.rand(-16, 16)}px,-34px) rotate(${K.rand(-60, 60)}deg) scale(1.18)`, offset: 0.68 }, { transform: 'none' }], ms, { easing: 'cubic-bezier(.3,.7,.5,1)', fill: 'backwards' }).finished;
       clearInterval(t); face(el, e.vals[i], d); el.setAttribute('aria-label', `Die showing ${e.vals[i]}`); Sfx.cue('land'); K.shake(3); const m = K.mid(el); K.FX.burst(m.x, m.y + m.w * 0.4, 6, ['#fff6df', '#9cc7ff'], 200);
     }));
-    light(g); const best = g.hand(), hot = best && best.on;
-    if (hot && hot.length >= 3) { hot.forEach((i, n) => setTimeout(() => { K.punch(els[i], 1.22); Sfx.play('pts', n * 2); }, n * 70)); if (hot.length >= 4) { Sfx.cue('one'); hot.forEach((i) => { const m = K.mid(els[i]); K.FX.burst(m.x, m.y, 10, K.GOLD, 380); }); } await K.wait(hot.length * 70 + 60); }
+    light(g);
   }
   const row = (vals, sel = [], hot = vals.map((_, i) => i)) => `<div class="mini">${vals.map((v, i) => `<span class="dieb${sel.includes(i) ? ' sel' : ''}${hot.includes(i) ? ' hot' : ''}">${die(v)}</span>`).join('')}</div>`;
   const step = (n, title, html) => `<div class="step"><h3><i>${n}</i>${title}</h3>${html}</div>`;
@@ -62,6 +61,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.11.0', date: 'Dec 27, 2026', notes: ['You pick the dice to score. Tap the dice that make a hand, then Score. Or tap dice and Reroll them.', 'Points and mult show up once you have picked dice.', 'Pairs and Runs of 3 are now yours to choose, so the charms for them pay a little less.', 'You get 2 rerolls a round instead of 3.'] },
     { v: '1.10.1', date: 'Dec 27, 2026', notes: ['Sound comes back when you return from another app.', 'Tap the round to see the target of every round.', 'A discounted target shows the old value crossed out.'] },
     { v: '1.10.0', date: 'Dec 27, 2026', notes: ['Repeat your hands or mix them up: four new charms (Parrot, Chameleon, Broken Record and Passport), three house rules (Stuck Record, Encore and Mix It Up) and two challenges (One Track and Collector).', 'Six new charms that pay big for small hands: Teddy Bear, Seashell, Ant, Mouse, Snail and Rubber Duck.', 'How to play opens by itself the first time you press Play.'] },
     { v: '1.9.2', date: 'Dec 27, 2026', notes: ['Tap the round to restart or end your run.', 'Less text on the Coins and Challenges popups.'] },
@@ -103,19 +103,20 @@
     id: 'clatter', name: 'Clatter', tagline: 'Roll dice. Multiply everything.', shout: 'Clattered!', rules: R, stats: ['times 4 or more matched', 'runs of 5'],
     draw, el: (i) => els[i], events: { roll: tumble }, scoring() { els.forEach((el) => el.classList.remove('sel')); },
     clear: () => Promise.all(els.map((el, i) => K.anim(el, [{ opacity: 1 }, { transform: `translate(${K.rand(-60, 60)}px,-50vh) rotate(${K.rand(-300, 300)}deg)`, opacity: 0 }], 300, { delay: i * 25 / K.fast, fill: 'forwards' }).finished)),
-    chips(g) { const h = g.hand(); return [h ? [h.name, h.mult] : ['Highest die only']]; },
+    chips(g) { if (!g.picked.length) return []; const h = g.hand(); return [h ? [h.name, h.mult] : [g.picked.length > 1 ? 'No hand: highest die only' : 'Highest die only']]; },
     pips: (g) => `<span>Rerolls</span>${Array.from({ length: Math.max(g.rollsMax || 0, g.rolls) }, (_, i) => `<i class="re${i < g.rolls ? ' on' : ''}"></i>`).join('')}`,
-    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : !g.canReroll ? (g.rolls ? 'No coins left to reroll' : learn ? 'Out of rerolls: score it' : '') : g.sel.some(Boolean) ? '' : 'Tap the dice to reroll'),
-    buttons: (g) => ({ side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && g.sel.some(Boolean)), sideOff: g.ready && !g.sel.some(Boolean), main: 'Score', mainOff: !g.ready, mainReady: g.ready && !g.canReroll }),
+    tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : g.picked.length ? '' : g.canReroll ? 'Tap dice to score or reroll' : g.rolls ? 'No coins left to reroll: tap dice to score' : 'Tap dice to score'),
+    // Reroll glows while the picks make nothing yet, Score once they can't be thrown again
+    buttons(g) { const any = g.picked.length > 0; return { side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && any && !g.hand()), sideOff: g.ready && (!any || !g.canReroll), main: 'Score', mainOff: !any, mainReady: any && !g.canReroll }; },
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
     offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
-    howAll: () => step(1, 'Roll', row([6, 6, 2, 6, 1], [], [0, 1, 3])) +
-      step(2, 'Tap dice, then reroll them', row([6, 6, 2, 6, 1], [2, 4], [0, 1, 3]) + '<div class="down"></div>' + row([6, 6, 3, 6, 6], [], [0, 1, 3, 4]) + `<p>${R.REROLLS} rerolls a round. Each one can throw any number of dice.</p>`) +
-      step(3, 'Score', `<div class="sum"><div class="box pts"><b>24</b><span>red dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${24 * (1 + R.HANDS.four.mult)}</b></div>`) +
+    howAll: () => step(1, 'Roll', row([6, 6, 2, 6, 1], [], [])) +
+      step(2, 'Tap dice, then Reroll', row([6, 6, 2, 6, 1], [2, 4], []) + '<div class="down"></div>' + row([6, 6, 3, 6, 6], [], []) + `<p>${R.REROLLS} rerolls a round. Each one can throw any number of dice.</p>`) +
+      step(3, 'Tap a hand, then Score', row([6, 6, 3, 6, 6], [0, 1, 3, 4], [0, 1, 3, 4]) + `<div class="sum"><div class="box pts"><b>24</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${24 * (1 + R.HANDS.four.mult)}</b></div>`) +
       step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
       step(5, 'Buy charms to score more', `<div class="mini charmrow">${['boat', 'cherries', 'cat', 'bullseye', 'crown'].map((id) => `<span class="charm r${R.CHARMS[id].rar}">${Art.charm(id)}</span>`).join('')}</div>`) +
-      `<h2>Hands</h2><p>Only the dice in your best hand score. They have red dots. With no hand, just your highest die scores. Level hands up in the shop.</p>${hands()}`,
+      `<h2>Hands</h2><p>Pick only the dice that make the hand. They turn red. If your picks make no hand, just the highest one scores. Level hands up in the shop.</p>${hands()}`,
   });
 })();
