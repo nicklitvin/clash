@@ -1,10 +1,10 @@
-// What only the iPhone app can do: the banner ad in the shop, the purchase that removes it, and App Store reviews (clatter/ios/Clatter/GameView.swift).
+// What only the iPhone app can do: the banner ad in the shop, the purchase that removes it, the weekly reminder, and App Store reviews (clatter/ios/Clatter/GameView.swift).
 // In a browser the ad's place shows a grey box, so the layout can be judged there too.
 (function () {
   'use strict';
   const h = window.webkit && window.webkit.messageHandlers, native = !!(h && h.ads);
   const send = (to, msg) => { try { h[to].postMessage(msg); } catch (e) { /* ignore */ } };
-  let ready = !native, shown = false, owned = !!window.NO_ADS, price = '';
+  let ready = !native, shown = false, owned = !!window.NO_ADS, price = '', nudge = false;
   window.App = {
     native, canRate: !!window.APP_STORE_ID,
     // the shop only leaves room for an ad that has already loaded, so nothing jumps around
@@ -17,7 +17,10 @@
     removeAds: () => send('noads', 'buy'), restore: () => send('noads', 'restore'),
     _noAds(o, p) { const was = owned + price; owned = o; price = p; if (o) App.hideAd(); if (was !== owned + price && App.onNoAds) App.onNoAds(); },
     _said(t) { if (App.onSaid) App.onSaid(t); },
+    // the weekly reminder (Nudge.swift). askNudge brings up iOS's question, the first time only
+    get nudge() { return nudge; }, onNudge: null, askNudge: () => send('nudge', 'ask'), setNudge: (on) => send('nudge', on ? 'on' : 'off'),
+    _nudge(on) { nudge = on; if (App.onNudge) App.onNudge(); },
     _ad(e) { ready = e === 'loaded'; },
   };
-  if (native) { send('noads', 'state'); if (!owned) send('ads', { op: 'load' }); }
+  if (native) { send('noads', 'state'); send('nudge', 'state'); if (!owned) send('ads', { op: 'load' }); }
 })();

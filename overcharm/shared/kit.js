@@ -179,6 +179,7 @@ window.Kit = function (def) {
   function syncAd() { if (!App) return; const a = $('ad'); if (a && !popUp && $('shop').classList.contains('in') && !$('sheet').classList.contains('in') && !$('cover').classList.contains('in')) App.showAd(a); else App.hideAd(); }
   if (App) {
     App.onSaid = (t) => pop({ x: innerWidth / 2, y: innerHeight * 0.3 }, 'n said', t);
+    App.onNudge = () => { const b = $('sheet').querySelector('#nudge'); if (b) b.setAttribute('aria-checked', App.nudge); };
     App.onNoAds = () => {   // bought, restored or refunded, or the price came in: redraw what shows it
       if ($('sheet').classList.contains('in') && $('sheet').querySelector('#noads')) settings(true);
       if (App.adsRemoved && adOn) { adOn = false; if (!busy && g && g.phase === 'shop' && $('shop').classList.contains('in')) openShop(); }
@@ -283,18 +284,21 @@ window.Kit = function (def) {
   addEventListener('pointerdown', (e) => { if (tipAt != null && !(e.target.closest && e.target.closest('#ctip, #charms button, .three .offer'))) closeTip(); }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTip(); });
   function settings(quiet) {
-    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">${def.music ? 'Sound effects' : 'Sound'}<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label>${def.music ? `<label class="row">Music<input id="mus" type="range" min="0" max="100" value="${Math.round(Sfx.settings.music * 100)}"></label>` : ''}<div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div><div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
+    if (quiet !== true) Sfx.cue('click'); const s = sheet(`<h2>Settings</h2><label class="row">${def.music ? 'Sound effects' : 'Sound'}<input id="vol" type="range" min="0" max="100" value="${Math.round(Sfx.settings.volume * 100)}"></label>${def.music ? `<label class="row">Music<input id="mus" type="range" min="0" max="100" value="${Math.round(Sfx.settings.music * 100)}"></label>` : ''}<div class="row">Vibration<button class="sw" id="vib" role="switch" aria-label="Vibration" aria-checked="${Sfx.settings.haptics}"></button></div>${App && App.native ? `<div class="row">Weekly reminder<button class="sw" id="nudge" role="switch" aria-label="Weekly reminder" aria-checked="${App.nudge}"></button></div>` : ''}<div class="pair"><button class="btn" id="how">How to play</button>${def.notes ? '<button class="btn" id="news">What’s new</button>' : ''}</div>${App && App.native ? (App.adsRemoved ? '<p class="ver">Ads removed. Thank you!</p>' : `<div class="pair"><button class="btn" id="noads">Remove ads</button><button class="btn" id="restore">Restore purchase</button></div>`) : ''}${App && App.canRate ? `<button class="btn" id="rate">Rate ${def.name}</button>` : ''}${g && !$('cover').classList.contains('in') ? '<button class="btn" id="quit">Give up this run</button>' : ''}<button class="btn cash" data-x>Done</button>${def.notes ? `<p class="ver">Version ${def.notes[0].v}</p>` : ''}`);
     if (def.notes) s.querySelector('#news').onclick = () => { Sfx.cue('click'); news(); }; const rate = s.querySelector('#rate'); if (rate) rate.onclick = () => { Sfx.cue('click'); App.rate(); };
     if (s.querySelector('#noads')) { s.querySelector('#noads').onclick = () => { Sfx.cue('click'); App.removeAds(); }; s.querySelector('#restore').onclick = () => { Sfx.cue('click'); App.restore(); }; }
     s.querySelector('#vol').oninput = (e) => { Sfx.settings.volume = e.target.value / 100; Sfx.level(); }; s.querySelector('#vol').onchange = () => { Sfx.save(); Sfx.play('mult', 5); };
     if (def.music) { const m = s.querySelector('#mus'); m.oninput = () => { Sfx.settings.music = m.value / 100; Sfx.level(); }; m.onchange = () => Sfx.save(); }
     s.querySelector('#vib').onclick = (e) => { Sfx.settings.haptics = !Sfx.settings.haptics; Sfx.save(); e.target.setAttribute('aria-checked', Sfx.settings.haptics); Sfx.cue('land'); };
+    const nu = s.querySelector('#nudge'); if (nu) nu.onclick = () => { Sfx.cue('click'); App.setNudge(!App.nudge); };
     s.querySelector('#how').onclick = () => { Sfx.cue('click'); how(); };
     const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); };
   }
   function news() { sheet(`<h2>What’s new</h2>${def.notes.map((n) => `<div class="patch"><h3>${n.v}<small>${n.date}</small></h3><ul>${n.notes.map((t) => `<li>${t}</li>`).join('')}</ul></div>`).join('')}<button class="btn cash stick" data-x>Done</button>`); }
   // asks for an App Store review after a run that went well, at most once per version. iOS decides whether to show it
-  function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); }
+  function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return false; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); return true; }
+  // after a run, unless a review was just asked for: may Clatter remind you to play? iOS asks this only once
+  function askNudge() { if (App && App.native) setTimeout(() => { if ($('cover').classList.contains('in')) App.askNudge(); }, 1600); }
   function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
 
   // every charm, upgrade and house rule in the game
@@ -346,7 +350,7 @@ window.Kit = function (def) {
     c.querySelector('#on').onclick = () => { Sfx.cue('buy'); g.phase = 'shop'; saveRun(); c.className = ''; openShop(); }; c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(); };
   }
   function over() {
-    syncAd(); askReview(records.round > was && records.round >= 4); const mode = g.mode;
+    syncAd(); if (!askReview(records.round > was && records.round >= 4)) askNudge(); const mode = g.mode;
     const c = cover(`<h1>Run over</h1><p>${g.score >= g.target * 0.9 && g.score < g.target ? 'So close! ' : ''}${g.mode ? `In ${g.M.name}, you` : 'You'} scored ${short(g.score)} of ${short(g.target)} in round ${g.round}.</p>${stats()}<button class="btn cash" id="new">Play again</button><button class="btn alt" id="home">Main menu</button>`, true);
     c.querySelector('#new').onclick = () => { Sfx.cue('buy'); start(null, mode); }; c.querySelector('#home').onclick = () => { Sfx.cue('click'); g = null; V.mult = 1; heat(); title(); };
   }

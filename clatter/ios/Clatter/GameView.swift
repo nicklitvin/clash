@@ -22,6 +22,7 @@ struct GameView: UIViewRepresentable {
         contentController.add(context.coordinator, name: "ads")      // the banner in the shop (dice/app.js)
         contentController.add(context.coordinator, name: "noads")    // the "Remove ads" purchase (NoAds.swift)
         contentController.add(context.coordinator, name: "review")   // App Store reviews
+        contentController.add(context.coordinator, name: "nudge")    // the weekly reminder (Nudge.swift)
         contentController.addUserScript(WKUserScript(source: NativeStore.bootstrapScript(),
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
@@ -66,6 +67,9 @@ struct GameView: UIViewRepresentable {
             case "noads":
                 let op = message.body as? String, webView = message.webView
                 Task { @MainActor in NoAds.shared.handle(op, in: webView) }
+            case "nudge":
+                let op = message.body as? String, webView = message.webView
+                Task { @MainActor in Nudge.handle(op, in: webView) }
             case "review":
                 Reviews.handle(message.body, in: message.webView?.window?.windowScene)
             default:

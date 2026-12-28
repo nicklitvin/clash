@@ -11,6 +11,8 @@ is `../overcharm/dice` plus the files it shares (`../overcharm/shared`, `../over
 - `ios/Clatter/Info.plist` holds the AdMob ids (Google's test ids until the user makes real ones; `GADApplicationIdentifier`
   and `ShopBannerAdUnitID`) and `AppStoreID`, the app's Apple ID, which turns on the Rate button in Settings.
 - `overcharm/shared` and `overcharm/game` are also used by the blackjack and fruit versions, which are kept but not in any app.
+- The weekly reminder (`ios/Clatter/Nudge.swift`) is a local notification that only comes if the app hasn't been opened in a week.
+  iOS asks for permission after a run ends; the switch is in Settings.
 - Icon source: `icon.svg`.
 - "Remove ads" is the non-consumable in-app purchase `com.nicklitvin.clatter.noads` (`ios/Clatter/NoAds.swift`). The
   "Clatter: Apple setup" workflow makes it in App Store Connect at $1.99 (`scripts/noads.py`). For the App Store it has to be

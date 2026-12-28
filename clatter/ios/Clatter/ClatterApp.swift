@@ -6,6 +6,8 @@ import GoogleMobileAds
 /// and runs offline inside a WKWebView.
 @main
 struct ClatterApp: App {
+    @Environment(\.scenePhase) private var phase
+
     init() {
         _ = Haptics.shared   // starts the haptic engine early
         // Ads only show in one small slot in the shop (see AdSlot in GameView.swift).
@@ -24,6 +26,9 @@ struct ClatterApp: App {
             .persistentSystemOverlays(.hidden)   // hide the home indicator while playing
             .defersSystemGestures(on: .all)      // swipes near the screen edges go to the game first
             .preferredColorScheme(.dark)
+        }
+        .onChange(of: phase) { now in
+            if now == .active { Nudge.opened(); Nudge.tell() }
         }
     }
 }
