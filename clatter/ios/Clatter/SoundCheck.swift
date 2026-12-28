@@ -26,13 +26,14 @@ enum SoundCheck {
         guard isOn, let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         let file = folder.appendingPathComponent("sound.txt")
         Task { @MainActor [weak webView] in
-            var lines = ""
+            var lines = "", loaded = 0
             for second in 1... {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard let webView else { return }
-                // One tap to begin with, as when Play is pressed; then a sound every second without another tap.
-                let tap = second == 6 ? "dispatchEvent(new Event('pointerdown'));" : ""
+                // One tap once the game has loaded, as when Play is pressed; then a sound every second without another tap.
+                let tap = loaded == 2 ? "dispatchEvent(new Event('pointerdown'));" : ""
                 let heard = try? await webView.evaluateJavaScript("\(tap) window.Sfx && Sfx.play('pts', 4); heard()")
+                if heard != nil { loaded += 1 }
                 lines += "\(second) \(heard as? String ?? "no answer")\n"
                 try? lines.write(to: file, atomically: true, encoding: .utf8)
             }
