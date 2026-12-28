@@ -62,6 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.13.0', date: 'Dec 27, 2026', notes: ['After an update, this list pops up once to show you what changed. It’s always in Settings too.'] },
     { v: '1.12.0', date: 'Dec 27, 2026', notes: ['A reminder to play if you haven’t opened Clatter in a week. At most one a week, and you can turn it off in Settings.'] },
     { v: '1.11.1', date: 'Dec 27, 2026', notes: ['The Copycat die now copies the die before it every time, and shows it. You can have one.'] },
     { v: '1.11.0', date: 'Dec 27, 2026', notes: ['You pick the dice to score. Tap the dice that make a hand, then Score. Or tap dice and Reroll them.', 'Points and mult show up once you have picked dice.', 'Pairs and Runs of 3 are now yours to choose, so the charms for them pay a little less.', 'You get 2 rerolls a round instead of 3.'] },

@@ -296,7 +296,13 @@ window.Kit = function (def) {
     const q = s.querySelector('#quit'); if (q) q.onclick = () => { if (!q.dataset.sure) { q.dataset.sure = 1; q.textContent = 'Really give up? Tap again'; Sfx.cue('nope'); return; } endRun(); };
   }
   function endRun() { closeSheet(); $('shop').classList.remove('in'); g.phase = 'over'; store.set('run', null); over(); }
-  function news() { sheet(`<h2>What’s new</h2>${def.notes.map((n) => `<div class="patch"><h3>${n.v}<small>${n.date}</small></h3><ul>${n.notes.map((t) => `<li>${t}</li>`).join('')}</ul></div>`).join('')}<button class="btn cash stick" data-x>Done</button>`); }
+  function news(list = def.notes, done = 'Done') { sheet(`<h2>What’s new</h2>${list.map((n) => `<div class="patch"><h3>${n.v}<small>${n.date}</small></h3><ul>${n.notes.map((t) => `<li>${t}</li>`).join('')}</ul></div>`).join('')}<button class="btn cash stick" data-x>${done}</button>`); }
+  // the first launch after an update: everything since the version played last. A new player sees nothing
+  function updated() {
+    if (!def.notes || clip) return; const now = def.notes[0].v, seen = store.get('seen'); if (seen === now) return;
+    const old = seen || store.get('records') || store.get('run') || store.get('taught'); store.set('seen', now); if (!old) return;
+    const i = def.notes.findIndex((n) => n.v === seen); news(def.notes.slice(0, i > 0 ? i : 1), 'Continue');   // before 1.13.0 nobody kept track: just the newest
+  }
   // asks for an App Store review after a run that went well, at most once per version. iOS decides whether to show it
   function askReview(good) { if (!good || !App || !App.native || records.hands < 25 || store.get('asked') === def.notes[0].v) return false; store.set('asked', def.notes[0].v); setTimeout(() => { if ($('cover').classList.contains('in')) App.review(); }, 1600); return true; }
   // after a run, unless a review was just asked for: may Clatter remind you to play? iOS asks this only once
@@ -390,6 +396,6 @@ window.Kit = function (def) {
   $('swap').onclick = () => { if (!busy) def.side(g); }; $('cash').onclick = () => { if (!busy) def.main(g); };
   addEventListener('resize', () => { if (g && !busy) def.draw(g); });
   const kit = { $, anim, wait, punch, mid, rand, shake, pop, FX, GOLD, calm, act, drawHints, get fast() { return fast; }, get g() { return g; }, get busy() { return busy; }, drawAll, openShop, start, save: () => saveRun() };
-  setTimeout(title, 0); window.KitDebug = kit;
+  setTimeout(() => { title(); updated(); }, 0); window.KitDebug = kit;
   return kit;
 };
