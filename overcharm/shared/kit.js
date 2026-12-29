@@ -328,7 +328,7 @@ window.Kit = function (def) {
   }
   // asks for an App Store review once ever, on the first win. It only counts as asked if the win screen is still up by then
   function askReview() { if (!App || !App.native || store.get('asked')) return; setTimeout(() => { if (!$('cover').classList.contains('in') || !g || g.phase !== 'won') return; store.set('asked', def.notes[0].v); track('review_asked'); App.review(); }, 1600); }
-  function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
+  function how() { if (def.howAll) { sheet(`<h2>How to play</h2>${def.howAll()}<h2>Die upgrades</h2>${tweakList()}<button class="btn cash stick" data-x>Got it</button>`); return; } sheet(`<h2>How to play</h2>${def.how}<p><b>Beat the target</b> before you run out of ${hand}s, then spend your coins on charms and upgrades. Every third round has a house rule. Clear round ${ROUNDS} to win.</p><button class="btn cash" data-x>Got it</button>`); }
 
   // every charm, upgrade and house rule in the game
   function all() {

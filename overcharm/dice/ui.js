@@ -63,6 +63,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.18.1', date: 'Dec 29, 2026', notes: ['How to play now explains the die upgrades too.'] },
     { v: '1.18.0', date: 'Dec 29, 2026', notes: ['Twelve new charms that give points: Domino, Shirt Button, Campfire, Telescope, Caterpillar, Spell Book, Toolbox, Suitcase, Rocket, Elephant, Whale and Volcano.'] },
     { v: '1.17.0', date: 'Dec 29, 2026', notes: ['A die can hold any two upgrades, like Charged and Prism together. A third one replaces the oldest, and you see which before you pick.'] },
     { v: '1.16.2', date: 'Dec 29, 2026', notes: ['The hands list also explains every die upgrade. Tap the hand under your dice, or Hand levels in the shop.'] },
@@ -123,7 +124,7 @@
     // Reroll glows while the picks make nothing yet, Score once they can't be thrown again
     buttons(g) { const any = g.picked.length > 0, h = g.hand(), made = h && h.id !== 'high'; return { side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && any && !made), sideOff: g.ready && (!any || !g.canReroll), main: 'Score', mainOff: !any, mainReady: any && !g.canReroll }; },
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
-    tweakNote: 'A die holds two upgrades. A third one replaces the oldest.', offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, { fx: [id] }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `<span>Die ${i + 1}${g.pick && g.loses(g.pick.id, i).length ? `<small>Loses ${g.loses(g.pick.id, i).map((k) => R.TWEAKS[k].name).join(' and ')}</small>` : ''}</span>`,
+    tweakNote: 'Buy them in the shop or win them on the wheel. A die holds two, and a third one replaces the oldest.', offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, { fx: [id] }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `<span>Die ${i + 1}${g.pick && g.loses(g.pick.id, i).length ? `<small>Loses ${g.loses(g.pick.id, i).map((k) => R.TWEAKS[k].name).join(' and ')}</small>` : ''}</span>`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
     howAll: () => step(1, 'Tap to roll', row([6, 6, 2, 6, 1], [], [])) +
