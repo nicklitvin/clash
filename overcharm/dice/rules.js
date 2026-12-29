@@ -7,7 +7,7 @@
   const { Run, COMMON, r1 } = typeof require !== 'undefined' ? require('../shared/run.js') : root.RunKit;
   const REROLLS = 2, HAND_PRICE = 3, BOX_PRICE = 4;
   const SHOP = { hand: 0.54, tweak: 0.82 };   // chances for a bottom slot, added up: 54% hand level-up, 28% die upgrade, 18% wheel
-  // every hand: its mult and dice that show it. rare: needs more than five dice, so only a charm that adds dice makes it possible
+  // every hand: its mult and dice that show it. rare: needs more than five dice, so only a charm that adds dice makes it possible. It scores, but never comes up as an upgrade
   const HANDS = {
     high: { name: 'High Roll', mult: 1, up: 8, eg: [6] },
     pair: { name: 'Pair', mult: 3, up: 6, eg: [6, 6] },
@@ -184,7 +184,7 @@
     levelUp(id, n = 1) { if (!this.levels) this.levels = {}; this.levels[id] = (this.levels[id] || 0) + n; }
     get variety() { return new Set(this.done).size; }   // different hands scored so far this round
     get gained() { return Object.values(this.levels || {}).reduce((a, b) => a + b, 0); }
-    pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => HANDS[k].eg.length <= this.count && !not.includes(k) && !(this.M.runs && !k.startsWith('row')) && !(this.M.max && k.startsWith('row') && HANDS[k].eg.length > this.M.max)); return pool[Math.floor(this.rnd() * pool.length)]; }
+    pickHand(not = []) { const pool = Object.keys(HANDS).filter((k) => !HANDS[k].rare && HANDS[k].eg.length <= this.count && !not.includes(k) && !(this.M.runs && !k.startsWith('row')) && !(this.M.max && k.startsWith('row') && HANDS[k].eg.length > this.M.max)); return pool[Math.floor(this.rnd() * pool.length)]; }
     // three charms, then three small slots that hold anything else. Hand level-ups come up more than die upgrades and the wheel
     rollOffers() {
       const out = [], of = (kind) => out.filter((o) => o.kind === kind).map((o) => o.id);

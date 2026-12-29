@@ -53,6 +53,10 @@ for (const which of ['dice', 'slots']) {
     s.vals = [6, 6, 4, 1, 2]; s.sel = [1, 1, 1]; s.finish(); assert.deepEqual(s.vals, [0, 0, 4, 1, 2], 'a picked die that sat out stays'); s.charms = [{ id: 'octopus', n: 0 }]; s.roll(); assert.equal(s.vals.length, s.count);
     s.target = 1; s.sel = [1]; s.finish(); assert.deepEqual(s.vals, [], 'a new round starts with nothing on the table');
   }
+  { // hands that need more than five dice still score, but never come up as an upgrade
+    const s = new P(null, 6, 'avalanche'), got = new Set(); assert.equal(s.count, 8); for (let i = 0; i < 3000; i++) got.add(s.pickHand()); assert.deepEqual([...got].sort(), Object.keys(D.HANDS).filter((k) => D.HANDS[k].eg.length < 6).sort());
+    s.rule = null; s.vals = [6, 6, 6, 6, 6, 6, 1, 2]; assert.equal(top1(s).id, 'six');
+  }
   { // house rules
     const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;
     assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), 'high'); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
