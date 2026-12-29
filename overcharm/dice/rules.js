@@ -74,6 +74,13 @@
     chameleon: { name: 'Chameleon', rar: 1, text: 'Score a different hand than last time: ×2', now: (n, run) => prevText(run, 'needs anything but'), times: (a, e) => e.hand && e.prev && e.hand !== e.prev && a.x(2) },
     record: { name: 'Broken Record', rar: 1, text: 'Grows by +7 mult each time you repeat your last hand. A different hand resets it', n: 0, now: (n, run) => `+${n} mult${run.prev ? `, last hand: ${HANDS[run.prev].name}` : ''}`, add: (a, e) => { if (e.hand && e.hand === e.prev) a.grow(7); else if (e.hand && e.n()) a.grow(-e.n()); a.mult(e.n()); } },
     passport: { name: 'Passport', rar: 1, text: 'Grows by +8 mult the first time you score each hand in a run', n: 0, now: (n) => `+${n} mult`, add: (a, e) => { if (e.hand && !(e.run.stats.hands_ || {})[e.hand]) a.grow(8); a.mult(e.n()); } },
+    // coins. pay: when a round is cleared, from the run, the charm's n and the coins held before the round pays. after: once it has paid
+    goose: { name: 'Golden Goose', rar: 0, text: '+3 coins each time you clear a round', pay: () => 3 },
+    penny: { name: 'Lucky Penny', rar: 0, text: 'Scoring 1s give +1 coin', die: (a, e) => e.v === 1 && a.coin() },
+    purse: { name: 'Coin Purse', rar: 0, text: 'Clear a round: +2 coins for each reroll you have left', now: (n, run) => `+${2 * run.rolls} coins`, pay: (run) => 2 * run.rolls },
+    magpie: { name: 'Magpie', rar: 1, text: '3 or more dice match: +2 coins', add: (a, e) => e.same >= 3 && a.coin(e.on, 2) },
+    safe: { name: 'Safe', rar: 1, text: 'Clear a round: +1 coin for every 4 coins you hold, up to +6', now: (n, run) => `+${Math.min(6, Math.floor(run.coins / 4))} coins`, pay: (run, n, held) => Math.min(6, Math.floor(held / 4)) },
+    tree: { name: 'Money Tree', rar: 1, text: 'Clear a round: +2 coins, and 1 more every time, up to +8', n: 2, now: (n) => `+${n} coins`, pay: (run, n) => n, after: (c) => { c.n = Math.min(8, c.n + 1); } },
     // these keep growing through the whole run
     sprout: { name: 'Sprout', rar: 0, text: 'Grows by +2 points every throw', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(2); a.pts(e.n()); } },
     bag: { name: 'Shopping Bag', rar: 0, text: 'Grows by +2 mult each time you restock the shop', n: 2, now: (n) => `+${n} mult`, restock: (a) => a.grow(2), add: (a, e) => a.mult(e.n()) },

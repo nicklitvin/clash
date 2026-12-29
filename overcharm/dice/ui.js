@@ -62,6 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.16.0', date: 'Dec 28, 2026', notes: ['Six new charms that earn coins: Golden Goose, Lucky Penny, Coin Purse, Magpie, Safe and Money Tree.', 'Tap your coins to see what each of them paid.'] },
     { v: '1.15.1', date: 'Dec 28, 2026', notes: ['The shop and the wheel only level up hands you can make with five dice.'] },
     { v: '1.15.0', date: 'Dec 28, 2026', notes: ['New hand: High Roll. When your dice make nothing else, the highest one scores with its own mult, and you can level it up in the shop.', 'How to play now starts with “Tap to roll”.'] },
     { v: '1.14.0', date: 'Dec 27, 2026', notes: ['Dice you don’t score stay on the table. Only the ones that scored are thrown again.', 'Extra dice in your pick no longer spoil the hand: 6, 6 and 4 is a Pair.', 'Music and effects also play when your iPhone is on silent. Turn both down to 0 for no sound.', 'The charm list is in alphabetical order.', 'Clatter asks about notifications the first time you open it.'] },

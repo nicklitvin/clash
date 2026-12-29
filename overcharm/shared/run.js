@@ -60,13 +60,13 @@
         pts: (v, label, on) => { if (v) { g.pts += v; push('pts', v, label, on); } },
         mult: (v, label, on) => { if (v) { g.mult = Math.round((g.mult + v) * 100) / 100; push('mult', v, label, on); } },
         x: (v, label, on) => { g.mult = Math.round(g.mult * v * 100) / 100; push('x', v, label, on); },
-        coin: (on) => { g.coins++; ev.push({ t: 'coin', on }); },
+        coin: (on, v = 1) => { g.coins += v; ev.push({ t: 'coin', on, v, slot }); },
         grow: (v) => { src.n = Math.round((src.n + v) * 100) / 100; ev.push({ t: 'grow', v: src.n, slot }); },
       };
     }
     // runs one kind of charm effect for every charm that has it, in the order you own them
     fire(ev, k, e, on) {
-      for (const ch of this.charms) { if (ch.off) continue; const f = this.D.CHARMS[ch.id][k]; if (!f) continue; const a = this.api(ev, ch); f(on ? { ...a, pts: (v) => a.pts(v, '', on), mult: (v) => a.mult(v, '', on) } : a, Object.assign({ run: this, rnd: this.rnd, n: () => ch.n }, e)); }
+      for (const ch of this.charms) { if (ch.off) continue; const f = this.D.CHARMS[ch.id][k]; if (!f) continue; const a = this.api(ev, ch); f(on ? { ...a, pts: (v) => a.pts(v, '', on), mult: (v) => a.mult(v, '', on), coin: (v) => a.coin(on, v) } : a, Object.assign({ run: this, rnd: this.rnd, n: () => ch.n }, e)); }
     }
     // what the table is worth before charms, for the live preview
     preview() {
@@ -97,6 +97,8 @@
       const h = this.D.hand, pay = [['Round cleared', this.isRule ? 7 : 4]];
       if (this.hands) pay.push([this.hands === 1 ? `1 ${h} left over` : `${this.hands} ${h}s left over`, this.hands]);
       if (this.M.nopay) pay.splice(0, 9, ['This challenge pays nothing', 0]);
+      // charms that pay when a round is cleared: pay(run, n) says how many coins
+      const held = this.coins; this.charms.forEach((c, slot) => { const d = this.D.CHARMS[c.id], v = d.pay ? d.pay(this, c.n, held) : 0; if (v) { pay.push([d.name, v]); ev.push({ t: 'paid', slot, v }); } if (d.after) d.after(c); });
       const sum = pay.reduce((n, p) => n + p[1], 0);
       this.coins += sum; this.phase = this.round === ROUNDS ? 'won' : 'shop'; ev.push({ t: 'clear', pay, sum }); this.openShop();
     }

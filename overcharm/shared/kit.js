@@ -145,7 +145,8 @@ window.Kit = function (def) {
         if (e.t === 'x') { shake(7); const m = mid($('multBox')); FX.burst(m.x, m.y, 24, RED, 460); } else if (e.t === 'mult' && e.v >= 10) { shake(5); const m = mid($('multBox')); FX.burst(m.x, m.y, 14, RED, 380); }
         chain++; await wait((e.t === 'x' ? 650 : e.label ? 600 : src ? 420 : 260) * quick);
       } else if (e.t === 'grow') { const s = charmAt(e); if (s) punch(s, 1.2); }
-      else if (e.t === 'coin') { Sfx.cue('coin'); pop(center((e.on || []).map(def.el)), 'g', '+1 coin'); $('coins').textContent = +$('coins').textContent + 1; punch($('coins').parentNode); await wait(280); }
+      else if (e.t === 'coin') { Sfx.cue('coin'); const s = charmAt(e); if (s) punch(s, 1.3); pop(center((e.on || []).map(def.el)), 'g', e.v > 1 ? `+${e.v} coins` : '+1 coin'); $('coins').textContent = +$('coins').textContent + (e.v || 1); punch($('coins').parentNode); await wait(280); }
+      else if (e.t === 'paid') { const s = charmAt(e), m = mid(s); Sfx.cue('coin'); punch(s, 1.35); FX.burst(m.x, m.y, 8, GOLD, 240); pop({ x: m.x, y: m.y + m.w * 0.9 }, 'g', `+${e.v} coin${e.v > 1 ? 's' : ''}`, 24); $('coins').textContent = +$('coins').textContent + e.v; punch($('coins').parentNode); await wait(420); }
       else if (e.t === 'score') await score(e);
       else if (e.t === 'phoenix') { Sfx.cue('saved'); FX.flames($('charms'), 60); big('Reborn!', 'The Phoenix Feather burns up'); await wait(1100); }
       else if (e.t === 'clear') { Sfx.cue('clear'); FX.confetti(); big(g.phase === 'won' ? 'You did it!' : 'Cleared!', ''); g.pay = e.pay; if (!g.mode) records.round = Math.max(records.round, g.round); await wait(1000); }
