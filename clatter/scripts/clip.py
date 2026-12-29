@@ -9,11 +9,11 @@ import base64, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'orbit-hop', 'scripts'))
 import asc
 
-APP, CLIP = 'com.nicklitvin.clatter', 'com.nicklitvin.clatter.Clip'
+APP, CLIP = 'com.nicklitvin.clatter', 'com.nicklitvin.clatter.clip'
 HOW = f"""The App Clip ID is not registered yet. Once, by hand:
 1. Open https://developer.apple.com/account/resources/identifiers/add/bundleId
 2. Pick "App IDs", then "App Clip". Parent App ID: Clatter ({APP}).
-3. Description: Clatter Clip. Bundle ID ending: Clip (so the whole ID is {CLIP}). Register.
+3. Description: Clatter Clip. Bundle ID ending: clip (so the whole ID is {CLIP}). Register.
 4. Run this workflow again."""
 
 

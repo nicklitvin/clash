@@ -1,5 +1,5 @@
 # The App Clip, added on top of project.yml:  include: [project.yml, clip.yml]
-# Kept apart because Apple only signs it once com.nicklitvin.clatter.Clip exists; the TestFlight workflow adds it when it can.
+# Kept apart because Apple only signs it once com.nicklitvin.clatter.clip exists; the TestFlight workflow adds it when it can.
 targets:
   Clatter:
     dependencies:
@@ -22,7 +22,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: ClatterClip
-        PRODUCT_BUNDLE_IDENTIFIER: com.nicklitvin.clatter.Clip
+        PRODUCT_BUNDLE_IDENTIFIER: com.nicklitvin.clatter.clip
         INFOPLIST_FILE: ClatterClip/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: ClatterClip/ClatterClip.entitlements

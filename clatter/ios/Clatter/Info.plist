@@ -21,13 +21,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-9446797371239289~8187519613</string>
 	<key>ShopBannerAdUnitID</key>
-	<string>ca-app-pub-3940256099942544/2934735716</string>
+	<string>ca-app-pub-9446797371239289/9278762518</string>
 	<key>AppStoreID</key>
 	<string>6852880809</string>
 	<key>MixpanelToken</key>
-	<string></string>
+	<string>c03b0564e0e367e849e8fa3c2bc9086d</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
