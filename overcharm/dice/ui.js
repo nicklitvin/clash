@@ -63,6 +63,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.18.0', date: 'Dec 29, 2026', notes: ['Twelve new charms that give points: Domino, Shirt Button, Campfire, Telescope, Caterpillar, Spell Book, Toolbox, Suitcase, Rocket, Elephant, Whale and Volcano.'] },
     { v: '1.17.0', date: 'Dec 29, 2026', notes: ['A die can hold any two upgrades, like Charged and Prism together. A third one replaces the oldest, and you see which before you pick.'] },
     { v: '1.16.2', date: 'Dec 29, 2026', notes: ['The hands list also explains every die upgrade. Tap the hand under your dice, or Hand levels in the shop.'] },
     { v: '1.16.1', date: 'Dec 29, 2026', notes: ['With a charm that takes dice away, die upgrades only offer the dice you still throw.'] },

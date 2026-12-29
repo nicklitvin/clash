@@ -62,6 +62,18 @@
     chest: { name: 'Treasure Chest', rar: 1, text: '+2 points for every coin you hold, up to +50', now: (n, run) => `+${Math.min(50, run.coins * 2)} points`, add: (a, e) => a.pts(Math.min(50, e.run.coins * 2)) },
     mountain: { name: 'Mountain', rar: 1, text: 'Grows by +6 points each time you clear a round', n: 6, now: (n) => `+${n} points`, clear: (a) => a.grow(6), add: (a, e) => a.pts(e.n()) },
     crystal: { name: 'Crystal Ball', rar: 2, text: 'Doubles all your points', times: (a, e) => a.pts(e.run.pts) },
+    domino: { name: 'Domino', rar: 0, text: 'Even scoring dice give +6 points', die: (a, e) => e.v % 2 === 0 && a.pts(6) },
+    button: { name: 'Shirt Button', rar: 0, text: 'Odd scoring dice give +6 points', die: (a, e) => e.v % 2 === 1 && a.pts(6) },
+    campfire: { name: 'Campfire', rar: 0, text: '+10 points for each throw you already used this round', now: (n, run) => `+${10 * (run.handsMax - run.hands)} points`, add: (a, e) => a.pts(10 * (e.run.handsMax - e.run.hands)) },
+    telescope: { name: 'Telescope', rar: 0, text: 'Score just a High Roll: +50 points', add: (a, e) => e.hand === 'high' && a.pts(50) },
+    caterpillar: { name: 'Caterpillar', rar: 1, text: 'Grows by +5 points each time you score a run of 3 or more', n: 0, now: (n) => `+${n} points`, add: (a, e) => { if (e.row >= 3) a.grow(5); a.pts(e.n()); } },
+    book: { name: 'Spell Book', rar: 1, text: '+10 points for every level of the hand you score', add: (a, e) => e.hand && a.pts(10 * e.run.level(e.hand)) },
+    toolbox: { name: 'Toolbox', rar: 1, text: '+6 points for every upgrade on your dice', now: (n, run) => `+${6 * run.upgrades} points`, add: (a, e) => a.pts(6 * e.run.upgrades) },
+    suitcase: { name: 'Suitcase', rar: 1, text: '+8 points for each charm you own', now: (n, run) => `+${8 * run.charms.length} points`, add: (a, e) => a.pts(8 * e.run.charms.length) },
+    rocket: { name: 'Rocket', rar: 1, text: 'First throw of the round: triple your points', times: (a, e) => e.first && a.pts(2 * e.run.pts) },
+    elephant: { name: 'Elephant', rar: 1, text: '4 or more dice score: +40 points', add: (a, e) => e.on.length >= 4 && a.pts(40) },
+    whale: { name: 'Whale', rar: 2, text: 'Every scoring die gives +12 points', die: (a) => a.pts(12) },
+    volcano: { name: 'Volcano', rar: 2, text: 'Grows by +1 point for every die that scores', n: 0, now: (n) => `+${n} points`, add: (a, e) => { a.grow(e.on.length); a.pts(e.n()); } },
     // for small hands. hand is the one that scored, so a better hand doesn't count
     teddy: { name: 'Teddy Bear', rar: 0, text: 'Score just a Pair: +20 mult', add: (a, e) => e.hand === 'pair' && a.mult(20) },
     shell: { name: 'Seashell', rar: 0, text: 'Score just a Run of 3: +20 mult', add: (a, e) => e.hand === 'row3' && a.mult(20) },
@@ -307,6 +319,7 @@
     }
     // the dice an upgrade can go on: only ones you throw, so not those a charm took away
     choices(id) { const t = TWEAKS[id], set = this.set.slice(0, this.count); if (t.echo && this.set.some((d) => d.fx.includes(id))) return []; return set.filter((d) => !d.fx.includes(id) && !(t.echo && d.id === 0)).map((d) => d.id); }
+    get upgrades() { return this.set.slice(0, this.count).reduce((n, d) => n + d.fx.length, 0); }   // on the dice you throw
     mods(i) { return this.die(i).fx.filter((k) => TWEAKS[k].mod); }
     // what die i gives up for this upgrade: whatever can't work with it, then the oldest if it's still full
     loses(id, i) { const fx = this.die(i).fx, out = fx.filter((k) => clash(k, id)), rest = fx.filter((k) => !out.includes(k)); return out.concat(rest.slice(0, Math.max(0, rest.length + 1 - FX))); }
