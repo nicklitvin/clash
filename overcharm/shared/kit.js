@@ -335,7 +335,7 @@ window.Kit = function (def) {
     const shut = (id) => CHARMS[id].locked && !did(GOALS.find((a) => a.charm === id)) && GOALS.find((a) => a.charm === id).text;
     const item = (art, d, lock) => `<div class="item${lock ? ' shut' : ''}">${art}<p><b>${d.name}</b>${d.text}${lock ? `<em>Locked: ${lock.toLowerCase()}</em>` : ''}</p></div>`, cost = (n) => `<span class="price">${coin}${n}</span>`;
     const charms = ['Common', 'Rare', 'Super rare'].map((n, r) => `<h3>${n} charms ${cost(RunKit.PRICE[r])}</h3>` + Object.keys(CHARMS).filter((id) => CHARMS[id].rar === r).sort((a, b) => CHARMS[a].name.localeCompare(CHARMS[b].name)).map((id) => item(`<span class="charm r${r}">${charmArt(id)}</span>`, CHARMS[id], shut(id))).join('')).join('');
-    sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${Object.keys(TWEAKS).map((id) => item(`<span class="art">${def.offerArt(id)}</span>`, TWEAKS[id])).join('')}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.keys(RULES).map((k) => { const won = (records.rules || {})[k]; return `<div class="rulerow${won ? ' won' : ''}">${item('', RULES[k])}<i role="img" aria-label="${won ? 'Beaten' : 'Not beaten yet'}">${won ? '✓' : ''}</i></div>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
+    sheet(`<h2>Charms</h2><p>You can hold ${MAX_CHARMS} at a time.</p>${charms}<h3>Upgrades</h3>${tweakList()}${def.more ? def.more() : ''}<h3>House rules, every third round</h3>${Object.keys(RULES).map((k) => { const won = (records.rules || {})[k]; return `<div class="rulerow${won ? ' won' : ''}">${item('', RULES[k])}<i role="img" aria-label="${won ? 'Beaten' : 'Not beaten yet'}">${won ? '✓' : ''}</i></div>`; }).join('')}<button class="btn cash stick" data-x>Done</button>`).firstChild.classList.add('list');
   }
 
   // achievements (rules.GOALS), each of which unlocks a charm
@@ -397,7 +397,9 @@ window.Kit = function (def) {
   }
 
   $('coinIco').innerHTML = Art.ICON.coin; $('gear').innerHTML = Art.ICON.gear;
-  function handSheet() { if (busy || !g) return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<button class="btn cash stick" data-x>Got it</button>`); }
+  // every die upgrade and what it does, by name
+  const tweakList = () => Object.keys(TWEAKS).sort((a, b) => (TWEAKS[a].name < TWEAKS[b].name ? -1 : 1)).map((id) => `<div class="item"><span class="art">${def.offerArt(id)}</span><p><b>${TWEAKS[id].name}</b>${TWEAKS[id].text}</p></div>`).join('');
+  function handSheet() { if (busy || !g) return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<h3>Die upgrades</h3>${tweakList()}<button class="btn cash stick" data-x>Got it</button>`).firstChild.classList.add('list'); }
   if (def.hands) $('chips').onclick = () => { if (g && g.phase === 'play') handSheet(); };
   // every round and the score it takes. Past the last one the list moves along with the run
   function targets() {
