@@ -301,7 +301,8 @@
       if (big >= 4) this.stats.a++; if (row >= 5) this.stats.b++;
       return e;
     }
-    choices(id) { const t = TWEAKS[id]; if (t.echo && this.set.some((d) => d.kind === id)) return []; return this.set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
+    // the dice an upgrade can go on: only ones you throw, so not those a charm took away
+    choices(id) { const t = TWEAKS[id], set = this.set.slice(0, this.count); if (t.echo && this.set.some((d) => d.kind === id)) return []; return set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
     apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
   }
   const api = { Game: Clatter, CHARMS, TWEAKS, RULES, MODES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };

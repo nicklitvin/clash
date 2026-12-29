@@ -62,6 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.16.1', date: 'Dec 29, 2026', notes: ['With a charm that takes dice away, die upgrades only offer the dice you still throw.'] },
     { v: '1.16.0', date: 'Dec 28, 2026', notes: ['Six new charms that earn coins: Golden Goose, Lucky Penny, Coin Purse, Magpie, Safe and Money Tree.', 'Tap your coins to see what each of them paid.'] },
     { v: '1.15.1', date: 'Dec 28, 2026', notes: ['The shop and the wheel only level up hands you can make with five dice.'] },
     { v: '1.15.0', date: 'Dec 28, 2026', notes: ['New hand: High Roll. When your dice make nothing else, the highest one scores with its own mult, and you can level it up in the shop.', 'How to play now starts with “Tap to roll”.'] },

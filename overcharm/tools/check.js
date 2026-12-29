@@ -57,6 +57,12 @@ for (const which of ['dice', 'slots']) {
     const s = new P(null, 6, 'avalanche'), got = new Set(); assert.equal(s.count, 8); for (let i = 0; i < 3000; i++) got.add(s.pickHand()); assert.deepEqual([...got].sort(), Object.keys(D.HANDS).filter((k) => D.HANDS[k].eg.length < 6).sort());
     s.rule = null; s.vals = [6, 6, 6, 6, 6, 6, 1, 2]; assert.equal(top1(s).id, 'six');
   }
+  { // die upgrades only go on dice you still throw
+    for (const [ids, n] of [[[], 5], [['plane'], 4], [['cactus'], 3], [['plane', 'cactus'], 2], [['magnet'], 5]]) {
+      const s = new D.Game(null, 7); s.phase = 'shop'; s.charms = ids.map((id) => ({ id, n: 0 })); assert.deepEqual(s.choices('gold'), [0, 1, 2, 3, 4].slice(0, n)); s.coins = 99; s.offers = [{ kind: 'tweak', id: 'gold', price: 4 }]; assert(s.buy(0)); assert.equal(s.pick.from.length, n); s.pick = null;
+      for (let i = 0; i < 300; i++) { s.gain({ kind: 'box' }); if (s.gift.box === 'die') assert(s.gift.die < n, 'the wheel upgraded a missing die'); }
+    }
+  }
   { // house rules
     const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;
     assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), 'high'); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
