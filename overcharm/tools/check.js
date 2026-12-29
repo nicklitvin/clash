@@ -30,7 +30,7 @@ for (const which of ['dice', 'slots']) {
   for (const k in D.HANDS) assert.equal(id(D.HANDS[k].eg), k);
   const seen = {}; for (let n = 0; n < 7776; n++) { const v = [1, 6, 36, 216, 1296].map((p) => 1 + Math.floor(n / p) % 6), h = id(v); seen[h] = (seen[h] || 0) + 1; }
   assert.equal(seen.five, 6); assert.equal(seen.four, 150); assert.equal(seen.full, 300); assert.equal(seen.row5, 240); assert.equal(seen.three, 1200 - 0);
-  assert.equal(id([1, 1, 4, 6, 3], 'ones'), null); { const pts = (v, rule = null) => { g.vals = v; g.rule = rule; return g.preview().pts; }; assert.equal(pts([3, 3, 1, 5, 6]), 6, 'only the pair scores'); assert.equal(pts([1, 1, 4, 6, 3]), 2, '1s in the hand score'); assert.equal(pts([1, 2, 3, 4, 6], 'ones'), 10, '1s score in a run'); assert.equal(pts([1, 2, 4, 6, 4]), 8); assert.equal(pts([1, 2, 4, 5, 6], 'norow'), 6, 'no hand: the highest die'); assert.equal(pts([1, 1, 4, 6, 3], 'ones'), 6); } assert.equal(id([1, 2, 3, 4, 5], 'norow'), null);
+  assert.equal(id([1, 1, 4, 6, 3], 'ones'), 'high'); { const pts = (v, rule = null) => { g.vals = v; g.rule = rule; return g.preview().pts; }; assert.equal(pts([3, 3, 1, 5, 6]), 6, 'only the pair scores'); assert.equal(pts([1, 1, 4, 6, 3]), 2, '1s in the hand score'); assert.equal(pts([1, 2, 3, 4, 6], 'ones'), 10, '1s score in a run'); assert.equal(pts([1, 2, 4, 6, 4]), 8); assert.equal(pts([1, 2, 4, 5, 6], 'norow'), 6, 'no hand: the highest die'); assert.equal(pts([1, 1, 4, 6, 3], 'ones'), 6); } assert.equal(id([1, 2, 3, 4, 5], 'norow'), 'high');
   const r = new P(null, 5); r.target = 1e9; r.roll(); assert.equal(r.rolls, D.REROLLS); assert.deepEqual(r.roll(), []);
   r.toggle(0); r.toggle(3); r.roll(); assert.equal(r.rolls, D.REROLLS - 1); r.finish(); r.roll(); assert.equal(r.rolls, D.REROLLS - 1);
   while (r.rolls) { r.toggle(1); assert(r.roll().length); } r.finish(); assert.equal(r.roll().length, 1, 'the first roll of a throw is always free'); assert(!r.canReroll);
@@ -43,7 +43,7 @@ for (const which of ['dice', 'slots']) {
   }
   { // only the picked dice count, and the best hand among them
     const s = new D.Game(null, 1), on = (v, ...o) => { s.vals = v; s.sel = v.map((_, i) => o.includes(i)); const b = s.hand(), p = s.preview(); return [b && b.id, p.pts]; }; s.rule = null;
-    assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), ['three', 18]); assert.deepEqual(on([6, 4, 6, 1, 2], 0, 1, 2), ['pair', 12]); assert.deepEqual(s.scoring(), [0, 2]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), [null, 2]);
+    assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1), ['pair', 12]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2), ['three', 18]); assert.deepEqual(on([6, 6, 6, 1, 2], 0, 1, 2, 3), ['three', 18]); assert.deepEqual(on([6, 4, 6, 1, 2], 0, 1, 2), ['pair', 12]); assert.deepEqual(s.scoring(), [0, 2]); assert.deepEqual(on([6, 6, 6, 1, 2], 3, 4), ['high', 2]); { s.levelUp('high', 9); assert.deepEqual(on([6, 6, 4, 1, 2], 0, 1, 2), ['pair', 12], 'never instead of another hand'); assert.deepEqual(on([6, 6, 4, 1, 2], 2), ['high', 4]); assert.equal(s.hand().mult, D.HANDS.high.mult + 9 * D.HANDS.high.up); s.levels = {}; }
     assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2), ['row3', 6]); assert.deepEqual(on([1, 2, 3, 5, 5], 0, 1, 2, 3), ['row3', 6]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3, 4), ['full', 21]); assert.deepEqual(on([5, 3, 5, 3, 5], 0, 1, 2, 3), ['pairs', 16]); assert.deepEqual(on([4, 1, 2, 6, 6]), [null, 0]);
     s.charms = [{ id: 'elastic', n: 0 }]; assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2)[0], 'row3'); assert.equal(on([1, 2, 4, 6, 6], 0, 1, 2, 3)[0], 'row3');
     s.charms = []; s.rolls = 0; s.vals = [3, 3, 1, 5, 6]; s.sel = []; s.target = 1e9; assert(s.toggle(0) && s.toggle(1), 'dice can be picked with no rerolls left'); assert.deepEqual(s.roll(), []); assert.equal(s.finish().find((e) => e.t === 'score').pts, 6);
@@ -55,8 +55,8 @@ for (const which of ['dice', 'slots']) {
   }
   { // house rules
     const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;
-    assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), undefined); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
-    const e = h('repeat', [4, 4, 4, 1, 6], { target: 1e9 }); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'pair'); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), undefined);
+    assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), 'high'); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
+    const e = h('repeat', [4, 4, 4, 1, 6], { target: 1e9 }); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'pair'); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'high'); e.hands = 9; e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), undefined); assert.equal(e.scoring().length, 1);
     assert.equal(top1(h('flat', [6, 6, 6, 6, 1])).mult, D.HANDS.four.mult / 2);
     const t = h('toll', [1, 2, 3, 4, 6], { coins: 1 }); assert(t.toggle(0)); t.roll(); assert.equal(t.coins, 0); assert(!t.canReroll); assert.deepEqual(t.roll(), []);
     const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].kind = 'six'; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
@@ -73,7 +73,7 @@ for (const which of ['dice', 'slots']) {
     assert.deepEqual(mults(h('lock', [], wide), TT, PP, [4, 4, 4, 4, 1], TT), [['three', M('three')], null, ['three', M('three')], ['three', M('three')]]);
     assert.deepEqual(mults(h('encore', [], wide), PP, PP, TT, PP), [['pair', 3], ['pair', 6], ['three', Math.ceil(M('three') / 2)], ['pair', 2]]);
     assert.deepEqual(mults(h('fresh', [], wide), PP, PP, TT), [['pair', 6], ['pair', 2], ['three', M('three') * 2]]);
-    assert.deepEqual(mults(h('', [], { ...wide, mode: 'loyal' }), PP, TT), [['pair', 9], ['pair', 9]]); assert.deepEqual(mults(h('', [], { ...wide, mode: 'once' }), PP, PP, TT), [['pair', 6], null, ['three', M('three') * 2]]);
+    assert.deepEqual(mults(h('', [], { ...wide, mode: 'loyal' }), PP, TT), [['pair', 9], ['pair', 9]]); assert.deepEqual(mults(h('', [], { ...wide, mode: 'once' }), PP, PP, TT), [['pair', 6], ['high', 2], ['three', M('three') * 2]]);
     const run4 = (id) => { const s = h('', [], { ...wide, charms: [{ id, n: 0 }] }); return [PP, PP, TT, TT, PP].map((v) => { s.vals = v; const ev = s.finish(), i = ev.findIndex((q) => q.t === 'score'); return ev.slice(0, i).filter((q) => q.slot === 0 && (q.t === 'mult' || q.t === 'x')).map((q) => q.v)[0] || 0; }); };
     assert.deepEqual(run4('parrot'), [0, 2.5, 0, 2.5, 0]); assert.deepEqual(run4('chameleon'), [0, 0, 2, 0, 2]); assert.deepEqual(run4('record'), [0, 7, 0, 7, 0]); assert.deepEqual(run4('passport'), [8, 8, 16, 16, 16]);
     // the small hand charms: only the hand they name, not a better one that contains it

@@ -49,7 +49,7 @@
     return `<svg viewBox="0 0 200 200" stroke="#231433" stroke-linejoin="round">${KEYS.map((k, i) => `<path d="M100 100L${at(i - 0.5, 92)}A92 92 0 0 1 ${at(i + 0.5, 92)}z" fill="${COLS[i % COLS.length]}" stroke-width="${text ? 3 : 8}"/>`).join('')}${text ? KEYS.map((k, i) => `<g transform="rotate(${i * 360 / n} 100 100)" fill="#231433" stroke="none" text-anchor="middle" font-family="Lilita One, sans-serif"><text x="100" y="37" font-size="20">${SLICE[k][0]}</text><text x="100" y="52" font-size="13">${SLICE[k][1]}</text></g>`).join('') : ''}<circle cx="100" cy="100" r="92" fill="none" stroke-width="${text ? 6 : 14}"/><circle cx="100" cy="100" r="${text ? 13 : 20}" fill="#fff6df" stroke-width="${text ? 5 : 10}"/></svg>`; };
   const BOX = wheel(false);
   // the end of a run: who you were at the table
-  const STYLE = { none: 'Lone Wolf', pair: 'The Matchmaker', row3: 'Baby Stepper', pairs: 'Double Dater', three: 'Triple Threat', row4: 'Stair Climber', full: 'Full House Host', four: 'Square Dealer', row5: 'Straight Shooter', five: 'High Fiver', six: 'Sixth Sense', row6: 'The Long Hauler', trips: 'Twin Triplets', pairs3: 'The Tripler' };
+  const STYLE = { none: 'Rule Breaker', high: 'Lone Wolf', pair: 'The Matchmaker', row3: 'Baby Stepper', pairs: 'Double Dater', three: 'Triple Threat', row4: 'Stair Climber', full: 'Full House Host', four: 'Square Dealer', row5: 'Straight Shooter', five: 'High Fiver', six: 'Sixth Sense', row6: 'The Long Hauler', trips: 'Twin Triplets', pairs3: 'The Tripler' };
   const handName = (id) => (R.HANDS[id] ? R.HANDS[id].name : 'Highest die');
   function recap(g, short) {
     const r = g.recap(), line = (art, small, big, sub) => `<div class="fact"><span class="art">${art}</span><p><small>${small}</small><b>${big}</b>${sub}</p></div>`; if (!r.hand) return '';
@@ -62,7 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
-    { v: '1.14.1', date: 'Dec 28, 2026', notes: ['How to play now starts with “Tap to roll”.'] },
+    { v: '1.15.0', date: 'Dec 28, 2026', notes: ['New hand: High Roll. When your dice make nothing else, the highest one scores with its own mult, and you can level it up in the shop.', 'How to play now starts with “Tap to roll”.'] },
     { v: '1.14.0', date: 'Dec 27, 2026', notes: ['Dice you don’t score stay on the table. Only the ones that scored are thrown again.', 'Extra dice in your pick no longer spoil the hand: 6, 6 and 4 is a Pair.', 'Music and effects also play when your iPhone is on silent. Turn both down to 0 for no sound.', 'The charm list is in alphabetical order.', 'Clatter asks about notifications the first time you open it.'] },
     { v: '1.13.0', date: 'Dec 27, 2026', notes: ['After an update, this list pops up once to show you what changed. It’s always in Settings too.'] },
     { v: '1.12.0', date: 'Dec 27, 2026', notes: ['A reminder to play if you haven’t opened Clatter in a week. At most one a week, and you can turn it off in Settings.'] },
@@ -114,7 +114,7 @@
     pips: (g) => `<span>Rerolls</span>${Array.from({ length: Math.max(g.rollsMax || 0, g.rolls) }, (_, i) => `<i class="re${i < g.rolls ? ' on' : ''}"></i>`).join('')}`,
     tip: (g, learn) => (!g.ready ? (learn ? 'Tap Roll' : '') : g.picked.length ? '' : g.canReroll ? 'Tap dice to score or reroll' : g.rolls ? 'No coins left to reroll: tap dice to score' : 'Tap dice to score'),
     // Reroll glows while the picks make nothing yet, Score once they can't be thrown again
-    buttons(g) { const any = g.picked.length > 0; return { side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && any && !g.hand()), sideOff: g.ready && (!any || !g.canReroll), main: 'Score', mainOff: !any, mainReady: any && !g.canReroll }; },
+    buttons(g) { const any = g.picked.length > 0, h = g.hand(), made = h && h.id !== 'high'; return { side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && any && !made), sideOff: g.ready && (!any || !g.canReroll), main: 'Score', mainOff: !any, mainReady: any && !g.canReroll }; },
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
     offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
@@ -124,6 +124,6 @@
       step(3, 'Tap a hand, then Score', row([6, 6, 3, 6, 6], [0, 1, 3, 4], [0, 1, 3, 4]) + `<div class="sum"><div class="box pts"><b>24</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${24 * (1 + R.HANDS.four.mult)}</b></div><p>Dice that didn’t score stay for your next throw.</p>`) +
       step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
       step(5, 'Buy charms to score more', `<div class="mini charmrow">${['boat', 'cherries', 'cat', 'bullseye', 'crown'].map((id) => `<span class="charm r${R.CHARMS[id].rar}">${Art.charm(id)}</span>`).join('')}</div>`) +
-      `<h2>Hands</h2><p>The dice that score turn red. If your picks make no hand, just the highest one scores. Level hands up in the shop.</p>${hands()}`,
+      `<h2>Hands</h2><p>The dice that score turn red. If your picks make nothing else, the highest one scores as a High Roll. Level hands up in the shop.</p>${hands()}`,
   });
 })();
