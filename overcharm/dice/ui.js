@@ -62,6 +62,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.14.1', date: 'Dec 28, 2026', notes: ['How to play now starts with “Tap to roll”.'] },
     { v: '1.14.0', date: 'Dec 27, 2026', notes: ['Dice you don’t score stay on the table. Only the ones that scored are thrown again.', 'Extra dice in your pick no longer spoil the hand: 6, 6 and 4 is a Pair.', 'Music and effects also play when your iPhone is on silent. Turn both down to 0 for no sound.', 'The charm list is in alphabetical order.', 'Clatter asks about notifications the first time you open it.'] },
     { v: '1.13.0', date: 'Dec 27, 2026', notes: ['After an update, this list pops up once to show you what changed. It’s always in Settings too.'] },
     { v: '1.12.0', date: 'Dec 27, 2026', notes: ['A reminder to play if you haven’t opened Clatter in a week. At most one a week, and you can turn it off in Settings.'] },
@@ -118,7 +119,7 @@
     offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
-    howAll: () => step(1, 'Roll', row([6, 6, 2, 6, 1], [], [])) +
+    howAll: () => step(1, 'Tap to roll', row([6, 6, 2, 6, 1], [], [])) +
       step(2, 'Tap dice, then Reroll', row([6, 6, 2, 6, 1], [2, 4], []) + '<div class="down"></div>' + row([6, 6, 3, 6, 6], [], []) + `<p>${R.REROLLS} rerolls a round. Each one can throw any number of dice.</p>`) +
       step(3, 'Tap a hand, then Score', row([6, 6, 3, 6, 6], [0, 1, 3, 4], [0, 1, 3, 4]) + `<div class="sum"><div class="box pts"><b>24</b><span>dice added up</span></div><em>×</em><div class="box mult"><b>${1 + R.HANDS.four.mult}</b><span>four of a kind</span></div><em>=</em><b class="tot">${24 * (1 + R.HANDS.four.mult)}</b></div><p>Dice that didn’t score stay for your next throw.</p>`) +
       step(4, 'Fill the bar in 4 throws', '<div class="bar"><i style="width:72%"></i></div>') +
