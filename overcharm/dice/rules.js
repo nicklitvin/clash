@@ -114,7 +114,9 @@
     ['Full House', 'Score a full house', (r) => made(r, 'full'), 1, 'mushroom'], ['All in a Row', 'Score a run of 5', (r) => made(r, 'row5'), 1, 'kite'], ['Four Square', 'Score four of a kind', (r) => made(r, 'four'), 1, 'clover'], ['High Five', 'Score five of a kind', (r) => made(r, 'five'), 1, 'cookie'],
     ['Regular', 'Score 100 throws', (r) => r.hands, 100, 'lantern'], ['Old Hand', 'Score 1,000 throws', (r) => r.hands, 1000, 'medal'],
   ].map(([name, text, at, of, charm]) => ({ name, text, at, of, charm }));
-  // a die can hold one scoring upgrade (mod) and one rolling upgrade (kind)
+  // a die holds up to two upgrades (its fx, oldest first); a third pushes out the oldest. mod: works when the die scores. The others change how
+  // it rolls, and those replace each other when they can't work together: a High Die can't also be a Low Die
+  const FX = 2, clash = (a, b) => !TWEAKS[a].mod && !TWEAKS[b].mod && !(a !== 'low' && a !== 'echo' && b !== 'low' && b !== 'echo');
   const TWEAKS = {
     gold: { name: 'Gilded', text: 'The die gives +1 coin when it scores', price: 4, mod: true },
     bright: { name: 'Shining', text: 'The die gives +12 points when it scores', price: 3, mod: true },
@@ -122,7 +124,7 @@
     prism: { name: 'Prism', text: 'The die gives ×1.4 mult when it scores', price: 6, mod: true },
     high: { name: 'High Die', text: 'Only rolls 4, 5 or 6', price: 4, faces: [4, 5, 6] },
     low: { name: 'Low Die', text: 'Only rolls 1, 2 or 3', price: 3, faces: [1, 2, 3] },
-    six: { name: 'Loaded Die', text: 'Rolls a 6 half of the time', price: 5, faces: [1, 2, 3, 4, 5, 6, 6, 6, 6, 6] },
+    six: { name: 'Loaded Die', text: 'Rolls a 6 half of the time', price: 5, half: 6 },
     echo: { name: 'Copycat', text: 'Always lands on the same number as the die before it. You can only have one', price: 6, echo: true },
   };
   // the lucky wheel: lands on one of these at random, all equally likely
@@ -168,10 +170,11 @@
   };
 
   class Clatter extends Run {
+    constructor(saved, seed, mode) { super(saved, seed, mode); for (const d of this.set) if (!d.fx) { d.fx = [d.mod, d.kind].filter(Boolean); delete d.mod; delete d.kind; } }   // runs saved before 1.17.0
     get D() { return api; }
-    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, mod: null, kind: null })); this.levels = {}; this.next = null; if (this.M.charm) this.charms.push({ id: this.M.charm, n: CHARMS[this.M.charm].n || 0 }); }
+    setup() { this.set = Array.from({ length: 5 }, (_, i) => ({ id: i, fx: [] })); this.levels = {}; this.next = null; if (this.M.charm) this.charms.push({ id: this.M.charm, n: CHARMS[this.M.charm].n || 0 }); }
     get count() { return Math.min(10, Math.max(2, 5 + (this.M.dice || 0) + this.sum('dice') - (this.rule === 'lost' && this.phase === 'play' ? 1 : 0))); }
-    die(i) { return this.set[i] || { id: i, mod: null, kind: null }; }
+    die(i) { return this.set[i] || { id: i, fx: [] }; }
     newHand() { this.vals = []; this.sel = []; this.used = 0; }   // vals: 0 is a die that still has to be thrown
     startRound() {
       const b = this.next || {}; this.next = null; this.done = []; super.startRound();
@@ -214,9 +217,10 @@
     }
     get ready() { return this.vals.length > 0 && this.vals.every((v) => v > 0); }
     face(i) {
-      const k = this.die(i).kind, t = k && TWEAKS[k];
-      if (t && t.echo && i) return this.vals[i - 1];
-      let f = (t && t.faces) || [1, 2, 3, 4, 5, 6]; if (this.rule === 'nosix') f = f.filter((v) => v < 6); if (this.M.max) { f = f.filter((v) => v <= this.M.max); if (!f.length) f = [this.M.max]; }
+      const fx = this.die(i).fx.map((k) => TWEAKS[k]), only = fx.find((t) => t.faces);
+      if (i && fx.some((t) => t.echo)) return this.vals[i - 1];
+      let f = only ? only.faces : [1, 2, 3, 4, 5, 6]; if (this.rule === 'nosix') f = f.filter((v) => v < 6); if (this.M.max) { f = f.filter((v) => v <= this.M.max); if (!f.length) f = [this.M.max]; }
+      for (const t of fx) if (f.includes(t.half)) f = f.concat(Array(Math.max(0, f.length - 2)).fill(t.half));   // as many of it as of all the others
       return f[Math.floor(this.rnd() * f.length)];
     }
     get canReroll() { return this.rolls > 0 && (this.rule !== 'toll' || this.coins > 0); }
@@ -228,7 +232,7 @@
       if (!first) { this.rolls--; this.used++; if (this.rule === 'toll') this.coins--; }
       for (const i of out) this.vals[i] = this.face(i);
       this.sel = [];
-      return [{ t: 'roll', out, vals: this.vals.slice(), copies: out.filter((i) => i && this.die(i).kind === 'echo') }];
+      return [{ t: 'roll', out, vals: this.vals.slice(), copies: out.filter((i) => i && this.die(i).fx.includes('echo')) }];
     }
     // picks a die, to score it or to throw it again
     toggle(i) { if (this.phase !== 'play' || !this.ready) return false; if (!this.sel) this.sel = []; this.sel[i] = !this.sel[i]; return true; }
@@ -247,7 +251,7 @@
     }
     // every hand some of these dice make
     options(on = this.vals.map((_, i) => i)) {
-      const at = {}; for (const i of on) (at[this.vals[i]] = at[this.vals[i]] || []).push(i); for (const v in at) at[v].sort((a, b) => (this.die(b).mod ? 1 : 0) - (this.die(a).mod ? 1 : 0));
+      const at = {}; for (const i of on) (at[this.vals[i]] = at[this.vals[i]] || []).push(i); for (const v in at) at[v].sort((a, b) => this.mods(b).length - this.mods(a).length);
       const vs = Object.keys(at).map(Number), out = [], take = (v, n) => at[v].slice(0, n), two = vs.filter((v) => at[v].length > 1);
       for (const v of vs) for (let n = 1; n <= at[v].length; n++) out.push(take(v, n));
       for (const v of two) for (const w of two) {
@@ -292,18 +296,21 @@
       const all = e.on, again = this.has('twice') ? all.slice().sort((x, y) => this.vals[y] - this.vals[x]).slice(0, 2) : [];
       all.concat(again).forEach((i, n) => {
         const v = this.vals[i], k = n >= all.length;
-        const m = this.die(i).mod, on = [i]; a.pts(v, '', on);
-        if (m === 'bright') a.pts(12, '', on); if (m === 'charged') a.mult(5, '', on); if (m === 'gold' && !k) a.coin(on);
+        const m = this.mods(i), on = [i]; a.pts(v, '', on);
+        if (m.includes('bright')) a.pts(12, '', on); if (m.includes('charged')) a.mult(5, '', on); if (m.includes('gold') && !k) a.coin(on);
         this.fire(ev, 'die', Object.assign({ v }, e), on);
       });
       e.hand = best && best.id; e.prev = this.prev; if (best) a.mult(best.mult, best.name, best.on);
-      all.forEach((i) => { if (this.die(i).mod === 'prism') a.x(1.4, '', [i]); });
+      all.forEach((i) => { if (this.mods(i).includes('prism')) a.x(1.4, '', [i]); });
       if (big >= 4) this.stats.a++; if (row >= 5) this.stats.b++;
       return e;
     }
     // the dice an upgrade can go on: only ones you throw, so not those a charm took away
-    choices(id) { const t = TWEAKS[id], set = this.set.slice(0, this.count); if (t.echo && this.set.some((d) => d.kind === id)) return []; return set.filter((d) => (t.mod ? d.mod !== id : d.kind !== id && !(t.echo && d.id === 0))).map((d) => d.id); }
-    apply(id, i) { this.set[i][TWEAKS[id].mod ? 'mod' : 'kind'] = id; }
+    choices(id) { const t = TWEAKS[id], set = this.set.slice(0, this.count); if (t.echo && this.set.some((d) => d.fx.includes(id))) return []; return set.filter((d) => !d.fx.includes(id) && !(t.echo && d.id === 0)).map((d) => d.id); }
+    mods(i) { return this.die(i).fx.filter((k) => TWEAKS[k].mod); }
+    // what die i gives up for this upgrade: whatever can't work with it, then the oldest if it's still full
+    loses(id, i) { const fx = this.die(i).fx, out = fx.filter((k) => clash(k, id)), rest = fx.filter((k) => !out.includes(k)); return out.concat(rest.slice(0, Math.max(0, rest.length + 1 - FX))); }
+    apply(id, i) { const gone = this.loses(id, i), d = this.set[i]; d.fx = d.fx.filter((k) => !gone.includes(k)).concat(id); }
   }
   const api = { Game: Clatter, CHARMS, TWEAKS, RULES, MODES, TARGETS, hand: 'throw', HANDS, BOX, REROLLS, GOALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;

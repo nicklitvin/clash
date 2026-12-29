@@ -5,7 +5,8 @@
   const PIPS = { 0: [], 1: [[M, M]], 2: [[C, C], [F, F]], 3: [[C, C], [M, M], [F, F]], 4: [[C, C], [F, C], [C, F], [F, F]], 5: [[C, C], [F, C], [M, M], [C, F], [F, F]], 6: [[C, C], [F, C], [C, M], [F, M], [C, F], [F, F]] };
   const TAG = { gold: 'coin', bright: '+12', charged: '+5', prism: '×1.4', high: '4–6', low: '1–3', six: '6s', echo: 'copy' };
   const pips = (v) => PIPS[v].map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join('');
-  const die = (v, d = {}, st = '') => `<span class="die v${v}${d.mod ? ' m-' + d.mod : ''}" style="${st}">${pips(v)}${d.mod || d.kind ? `<small>${[d.mod, d.kind].filter(Boolean).map((k) => `<u>${TAG[k]}</u>`).join('')}</small>` : ''}</span>`;
+  // fx: its upgrades. The newest one that has a color gives the die its look
+  const die = (v, { fx = [] } = {}, st = '') => `<span class="die v${v}${fx.filter((k) => R.TWEAKS[k].mod).slice(-1).map((k) => ' m-' + k).join('')}" style="${st}">${pips(v)}${fx.length ? `<small>${fx.map((k) => `<u>${TAG[k]}</u>`).join('')}</small>` : ''}</span>`;
   const TILT = [-7, 5, -3, 6, -5, 4, -6];
   let K, els = [];
 
@@ -62,6 +63,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.17.0', date: 'Dec 29, 2026', notes: ['A die can hold any two upgrades, like Charged and Prism together. A third one replaces the oldest, and you see which before you pick.'] },
     { v: '1.16.2', date: 'Dec 29, 2026', notes: ['The hands list also explains every die upgrade. Tap the hand under your dice, or Hand levels in the shop.'] },
     { v: '1.16.1', date: 'Dec 29, 2026', notes: ['With a charm that takes dice away, die upgrades only offer the dice you still throw.'] },
     { v: '1.16.0', date: 'Dec 28, 2026', notes: ['Six new charms that earn coins: Golden Goose, Lucky Penny, Coin Purse, Magpie, Safe and Money Tree.', 'Tap your coins to see what each of them paid.'] },
@@ -120,7 +122,7 @@
     // Reroll glows while the picks make nothing yet, Score once they can't be thrown again
     buttons(g) { const any = g.picked.length > 0, h = g.hand(), made = h && h.id !== 'high'; return { side: g.ready ? 'Reroll' : 'Roll', count: g.ready ? g.rolls : null, sideReady: !g.ready || (g.canReroll && any && !made), sideOff: g.ready && (!any || !g.canReroll), main: 'Score', mainOff: !any, mainReady: any && !g.canReroll }; },
     side: () => K.act(() => K.g.roll()), main: () => K.act(() => K.g.finish()),
-    offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, R.TWEAKS[id].mod ? { mod: id } : { kind: id }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `Die ${i + 1}`,
+    tweakNote: 'A die holds two upgrades. A third one replaces the oldest.', offerArt: (id) => die(R.TWEAKS[id].mod ? 5 : id === 'low' ? 2 : 6, { fx: [id] }), pickText: 'Pick a die to change', pickHtml: (g, i) => die([5, 3, 6, 2, 4][i], g.die(i)) + `<span>Die ${i + 1}${g.pick && g.loses(g.pick.id, i).length ? `<small>Loses ${g.loses(g.pick.id, i).map((k) => R.TWEAKS[k].name).join(' and ')}</small>` : ''}</span>`,
     fan: die(6, {}, 'left:4%;top:24%;rotate:-14deg') + die(6, {}, 'left:33%;top:8%;rotate:5deg') + die(6, {}, 'left:62%;top:26%;rotate:15deg'),
     floaters: [['cat', 0, 0], ['crown', 63, 0], ['cherries', 16, 43], ['snowball', 47, 43]],
     howAll: () => step(1, 'Tap to roll', row([6, 6, 2, 6, 1], [], [])) +

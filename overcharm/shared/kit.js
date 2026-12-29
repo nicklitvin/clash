@@ -398,7 +398,7 @@ window.Kit = function (def) {
 
   $('coinIco').innerHTML = Art.ICON.coin; $('gear').innerHTML = Art.ICON.gear;
   // every die upgrade and what it does, by name
-  const tweakList = () => Object.keys(TWEAKS).sort((a, b) => (TWEAKS[a].name < TWEAKS[b].name ? -1 : 1)).map((id) => `<div class="item"><span class="art">${def.offerArt(id)}</span><p><b>${TWEAKS[id].name}</b>${TWEAKS[id].text}</p></div>`).join('');
+  const tweakList = () => (def.tweakNote ? `<p>${def.tweakNote}</p>` : '') + Object.keys(TWEAKS).sort((a, b) => (TWEAKS[a].name < TWEAKS[b].name ? -1 : 1)).map((id) => `<div class="item"><span class="art">${def.offerArt(id)}</span><p><b>${TWEAKS[id].name}</b>${TWEAKS[id].text}</p></div>`).join('');
   function handSheet() { if (busy || !g) return; Sfx.cue('click'); sheet(`<h2>Hands</h2>${def.hands()}<h3>Die upgrades</h3>${tweakList()}<button class="btn cash stick" data-x>Got it</button>`).firstChild.classList.add('list'); }
   if (def.hands) $('chips').onclick = () => { if (g && g.phase === 'play') handSheet(); };
   // every round and the score it takes. Past the last one the list moves along with the run

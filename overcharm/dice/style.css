@@ -15,7 +15,7 @@ html, body { background: #14305e; }
 .die small u { text-decoration: none; background: var(--ink); color: #fff; border-radius: 99px; padding: 1px 6px; font: 900 max(10px, calc(var(--d) * .13))/1.25 Nunito, sans-serif; white-space: nowrap; }
 .dieb.sel { translate: 0 calc(var(--u) * -1.6); }
 .dieb.sel .die { outline: calc(var(--u) * 1.3) solid #35a7ff; }
-.own .die { --d: calc(var(--u) * 9); } .picks .die { --d: calc(var(--u) * 19); margin-bottom: 8px; } .offer .art .die { --d: calc(var(--u) * 9.4); }
+.own .die { --d: calc(var(--u) * 9); } .picks { align-items: start; } .picks span { text-align: center; } .picks button > span > small { display: block; color: var(--gold); font-size: calc(var(--u) * 3.2); max-width: calc(var(--u) * 26); } .picks .die { --d: calc(var(--u) * 19); margin-bottom: 8px; } .offer .art .die { --d: calc(var(--u) * 9.4); }
 .fan .die { --d: calc(var(--u) * 27); position: absolute; }
 .line { position: relative; } .line .tip { position: absolute; left: 0; right: 0; top: calc(var(--u) * 7.5); text-align: center; }
 .pips i.re.on { background: #35a7ff; }

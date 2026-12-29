@@ -63,13 +63,20 @@ for (const which of ['dice', 'slots']) {
       for (let i = 0; i < 300; i++) { s.gain({ kind: 'box' }); if (s.gift.box === 'die') assert(s.gift.die < n, 'the wheel upgraded a missing die'); }
     }
   }
+  { // a die holds two upgrades, and a third pushes out the oldest
+    const s = new D.Game(null, 3), put = (...ids) => { s.set[1].fx = []; ids.forEach((id) => s.apply(id, 1)); return s.set[1].fx.join(); }; s.rule = null; s.charms = [];
+    assert.equal(put('gold', 'prism'), 'gold,prism'); assert.equal(put('gold', 'prism', 'charged'), 'prism,charged'); assert.equal(put('gold', 'high', 'bright'), 'high,bright'); assert.equal(put('high', 'six'), 'high,six'); assert.equal(put('high', 'low'), 'low'); assert.equal(put('high', 'six', 'echo'), 'echo'); assert.equal(put('gold', 'low', 'high'), 'gold,high'); assert(!s.choices('gold').includes(1));
+    const odds = (...ids) => { put(...ids); const n = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 6000; i++) n[s.face(1)]++; return n.map((q) => q / 6000); }, near = (a, b) => assert(Math.abs(a - b) < 0.04, a + ' not ' + b); let o = odds('six'); near(o[6], 0.5); near(o[1], 0.1); o = odds('high', 'six'); near(o[6], 0.5); near(o[4], 0.25); assert.equal(o[3], 0); o = odds('low'); near(o[1], 1 / 3); assert.equal(o[4], 0); near(odds()[6], 1 / 6);
+    put('charged', 'prism'); s.vals = [1, 6, 2, 3, 5]; s.sel = [0, 1]; s.target = 1e9; const e = s.finish(); assert(e.some((q) => q.t === 'mult' && q.v === 5) && e.some((q) => q.t === 'x' && q.v === 1.4), 'both work');
+    const old = s.save(); old.set = [{ id: 0, mod: 'gold', kind: 'six' }, { id: 1, mod: null, kind: 'low' }, { id: 2, mod: null, kind: null }]; assert.deepEqual(new D.Game(old).set.map((d) => d.fx.join()), ['gold,six', 'low', '']);
+  }
   { // house rules
     const h = (rule, v, x = {}) => { const s = new P(null, 4); s.rule = rule; s.vals = v; Object.assign(s, x); return s; }, hid = (s) => (top1(s) || {}).id;
     assert.equal(hid(h('nopair', [3, 3, 5, 5, 1])), 'high'); assert.equal(hid(h('nopair', [3, 3, 3, 5, 5])), 'full');
     const e = h('repeat', [4, 4, 4, 1, 6], { target: 1e9 }); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'pair'); e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), 'high'); e.hands = 9; e.finish(); e.vals = [4, 4, 4, 1, 6]; assert.equal(hid(e), undefined); assert.equal(e.scoring().length, 1);
     assert.equal(top1(h('flat', [6, 6, 6, 6, 1])).mult, D.HANDS.four.mult / 2);
     const t = h('toll', [1, 2, 3, 4, 6], { coins: 1 }); assert(t.toggle(0)); t.roll(); assert.equal(t.coins, 0); assert(!t.canReroll); assert.deepEqual(t.roll(), []);
-    const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].kind = 'six'; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
+    const n = h('nosix', []); for (let i = 0; i < 300; i++) { n.set[0].fx = ['six']; n.vals = []; n.roll(); assert(n.vals.every((v) => v < 6)); }
     const l = h('lost', []); l.roll(); assert.equal(l.vals.length, 4);
     const z = h('sleep', [1, 2, 4, 6, 6], { charms: [{ id: 'trophy', n: 0, off: true }], target: 1 }); assert.equal(z.finish().filter((q) => q.t === 'x').length, 0); assert(!z.charms[0].off, 'the charm stayed asleep');
     const w = h('', [6, 6, 1, 2, 4], { charms: [{ id: 'ribbon', n: 0 }], target: 1e9 }), xs = () => w.finish().filter((q) => q.t === 'x').map((q) => q.v);
