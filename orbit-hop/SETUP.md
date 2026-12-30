@@ -97,7 +97,7 @@ A continued run sends `orbit_run_end` at each death; `continues` says how many c
 4. Privacy & messaging > **European regulations** > create a consent message for the app (Google requires it in the EEA and UK).
 5. TestFlight and debug builds always show Google's "Test Ad" banners and test videos (`AdConsent.isTestBuild`), which is expected.
 
-Steps 1 to 3 are done (the IDs are in Info.plist). Without step 4 players in the EEA, UK and Switzerland get no ads.
+Steps 1 to 4 are done (the IDs are in Info.plist, the message is "Orbit Hop ad consent").
 
 **The continue ad:** when a run ends, a green **Continue** button offers one more life per run for watching a
 rewarded video. Only a video watched to the end counts; closing it early keeps the game over. The advertiser
@@ -118,13 +118,11 @@ then the web version has no Continue button.
 ## 7. Publish on the App Store
 
 **Once, on the website** (App Store Connect > Orbit Hop), Apple only allows these by hand:
-- **App Privacy** > Get Started: "Yes, we collect data" >
-  - Product Interaction: used for Analytics; not linked to the user; not used for tracking.
-  - Device ID: used for Analytics; not linked; not used for tracking.
-  - Advertising Data (from AdMob): Third-Party Advertising; not linked; not used for tracking.
-  - Then Publish. Privacy policy URL: `https://clash-teal-five.vercel.app/orbit-hop/privacy.html`.
+- **App Privacy** (published December 29, 2026, for Google's ads): Coarse Location, Device ID, Product Interaction,
+  Advertising Data and Performance Data are linked to the user, Crash Data is not. All are used for Third-Party
+  Advertising and Analytics, none for tracking. Privacy policy URL: `https://clash-teal-five.vercel.app/orbit-hop/privacy.html`.
 - **Age Rating**: answer "None" to everything (no violence, gambling, user content, web browsing): 4+.
-- **Pricing and Availability**: Free, all countries.
+- **Pricing and Availability**: Free, every country except mainland China (it needs extra paperwork).
 - **App Information** > Content Rights: "does not contain third-party content".
 - On the 1.0 version page: **App Review Information** (your name, phone and email for Apple's reviewer;
   no sign-in needed), and select **Manually release** or **Automatically release**.
