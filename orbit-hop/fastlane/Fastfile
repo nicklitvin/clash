@@ -2,7 +2,7 @@
 default_platform(:ios)
 
 BUNDLE_ID = "com.nicklitvin.orbithop"
-LISTING = __dir__
+LISTING = File.expand_path(".", __dir__)
 APP_VERSION = File.read(File.expand_path("../ios/project.yml", __dir__))[/MARKETING_VERSION: "([^"]+)"/, 1]
 
 platform :ios do
