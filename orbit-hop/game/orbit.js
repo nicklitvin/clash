@@ -495,6 +495,11 @@ function revive() {
   G.rocks = G.rocks.filter((r) => Math.hypot(r.x - p.x, r.y - p.y) > 220);   // a clear sky to start again
   G.why = null; G.newBest = false; G.confetti = false; G.hudFx = []; G.lastShown = 0;
   G.landT = G.t; G.flash = 0.8; G.shake = 0;
+  // the camera was left where the run ended, far above this planet: bring it back so the planet is around the middle of the
+  // screen, a little lower when the next one would be off the top
+  while (G.planets[G.planets.length - 1].y > p.y - VH * 1.5) addPlanet();
+  const next = G.planets.find((q) => q.id > p.id && !q.dead);
+  G.backOn = p; G.backAt = clamp(next ? (p.y - next.y + next.r) / VH + 0.08 : 0, 0.5, 0.6); G.camY = p.y - VH * G.backAt;
   G.banner = { text: 'BACK IN ORBIT', sub: 'shield on', col: '#7dffb2', t: 0, big: true };
   G.fx.push({ ring: true, x: p.x, y: p.y, t: 0, life: 0.6, col: '#7dffb2', grow: p.r + 60, w: 3 });
   state = 'play'; deadT = 0;
@@ -602,7 +607,8 @@ function update(rdt) {
   m.o2Show += ((state === 'play' && (m.mode === 'fly' || m.o2 < o2Max() - 0.05) ? 1 : 0) - m.o2Show) * Math.min(1, dt * 8);
   // camera: keep the planet you're on low on the screen
   const focus = m.mode === 'orbit' || m.mode === 'pad' ? m.p.y : m.y;
-  const want = focus - VH * 0.66;
+  // after a continue the planet waits around the middle of the screen until you launch
+  const want = focus - VH * (m.mode === 'orbit' && m.p === G.backOn ? G.backAt : 0.66);
   if (want < G.camY && state === 'play') G.camY += (want - G.camY) * Math.min(1, dt * 3);
   G.zoom += ((state === 'title' || (state === 'intro' && G.introT < IGNITE_END) ? 2 : 1) - G.zoom) * Math.min(1, rdt * 2.2);
   G.planets = G.planets.filter((p) => p.y < G.camY + VH + 200 || p === m.p);
@@ -1291,19 +1297,18 @@ contBtn.onclick = (e) => {
   e.stopPropagation();
   if (state !== 'dead' || !G.offer || Ads.reward.busy) return;
   Sfx.cue('click'); Arcade.track('orbit_continue_ad', { score: G.score, planets: G.maxId });
-  Ads.hide();
+  Ads.hide(); Arcade.hush(true);
   Ads.reward.show((ok) => {
+    Arcade.hush(false);
     if (ok) { revive(); return; }
     Arcade.track('orbit_continue_ad_closed', { score: G.score });
     Arcade.toast('<span class="tt-txt"><i>NO CONTINUE</i><b>Watch the whole ad to keep flying</b></span>', '#ff8a6a');
     Ads.reward.prepare();   // the next ad, if there is one, keeps the offer open
   });
 };
-const canAfford = () => TREE.some((n) => !has(n.id) && nodeOpen(n.id) && wallet >= n.cost);
 function showButtons() {
   dock.hidden = !(state === 'title' || state === 'dead');
   if (state === 'dead') dock.style.opacity = 0;
-  shopBtn.classList.toggle('glow', canAfford());
   shopBtn.querySelector('b').textContent = wallet;
   const nc = toClaim().length;
   achBtn.querySelector("b").textContent = nc ? `Claim ${nc}` : `${achCount()}/${ACH.length}`;
@@ -1594,11 +1599,29 @@ function openMenu() {
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
-    ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}${window.AD_CHOICES ? row('mAds', '#7dfcff', '<path d="M12 3l7 3v5.5c0 4.4-2.9 7.6-7 9.5-4.1-1.9-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'Ad privacy choices', 'Change your answer about ads', '›') : ''}</div>`, (s) => {
+    ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}
+    ${row('mNotes', '#ffd166', '<path d="M6 3.5h9l3.5 3.5v13.5H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.2 11h6M9.2 15h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', 'Patch notes', "What's new in every version", '›')}${window.AD_CHOICES ? row('mAds', '#7dfcff', '<path d="M12 3l7 3v5.5c0 4.4-2.9 7.6-7 9.5-4.1-1.9-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'Ad privacy choices', 'Change your answer about ads', '›') : ''}</div>`, (s) => {
     const adsRow = s.el.querySelector('#mAds');
     if (adsRow) adsRow.onclick = () => { Sfx.cue('click'); window.webkit.messageHandlers.ads.postMessage({ op: 'choices' }); };
     s.el.querySelector('#mHow').onclick = () => { Sfx.cue('click'); openGuide('menu'); };
+    s.el.querySelector('#mNotes').onclick = () => { Sfx.cue('click'); openNotes('menu'); };
   }, { noLefty: true }));
+}
+// ---------------------------------------------------------------- what's new (game/notes.js)
+const noteHtml = (p) => `<section class="pn"><header><b>${p.v}</b><time>${p.date}</time></header><ul>${p.notes.map((n) => `<li>${n}</li>`).join('')}</ul></section>`;
+function openNotes(from) {
+  takeSheet(Arcade.sheet('PATCH NOTES', PATCH_NOTES.map(noteHtml).join(''), { cls: 'notes', ...backTo(from) }));
+  Arcade.track('orbit_notes_open', {});
+}
+// Comes up by itself the first time a new version opens. Not on a first install: everything is new then.
+function whatsNew() {
+  const cur = PATCH_NOTES[0].v, seen = store.get('orbit-seen-version', '');
+  if (seen === cur) return;
+  store.set('orbit-seen-version', cur);
+  if (!seen && !stats.runs) return;
+  const at = PATCH_NOTES.findIndex((p) => p.v === seen);
+  const sh = takeSheet(Arcade.sheet("WHAT'S NEW", `${PATCH_NOTES.slice(0, at > 0 ? at : 1).map(noteHtml).join('')}<button class="pn-ok">Let's fly</button>`, { cls: 'notes' }));
+  sh.el.querySelector('.pn-ok').onclick = () => { Sfx.cue('click'); sh.close(); };
 }
 // sheets opened from the menu get a back arrow to it
 const backTo = (from) => (from === 'menu' ? { back: openMenu } : {});
@@ -1612,7 +1635,7 @@ window.addEventListener('keydown', (e) => {
   if (n >= 0) useItem(Object.keys(ITEMS)[n]);
 });
 
-newGame(); showButtons(); checkAch();
+newGame(); showButtons(); checkAch(); whatsNew();
 // the title camera is set from the screen height, so set it again if the size changes before the first launch
 window.addEventListener('resize', () => { if (state === 'title') G.camY = G.planets[0].y - VH * 0.66; });
 let last = performance.now(), itemTick = 0;

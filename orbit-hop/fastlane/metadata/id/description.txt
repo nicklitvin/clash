@@ -1,0 +1,14 @@
+Ketuk untuk meninggalkan orbit. Capai planet berikutnya sebelum udaramu habis.
+
+Orbit Hop adalah game arcade luar angkasa untuk satu jempol. Roketmu mengitari sebuah planet; ketuk di saat yang tepat dan roket melesat ke planet berikutnya. Lewati planet untuk kombo lebih besar, kumpulkan kristal di jalan, dan lihat seberapa jauh kamu bisa pergi.
+
+• Kontrol satu ketukan, dibuat untuk satu tangan
+• Dunia lava yang meledak, planet yang bergerak, bulan mungil, serta planet yang mempercepat atau memperlambatmu
+• Lompatan cepat dan planet yang dilewati menaikkan kombo hingga x25
+• Pohon keahlian: dorongan, gravitasi, magnet, perisai, udara tambahan, dan lainnya
+• 12 cat, masing-masing dengan jejak dan corak sendiri
+• Pencapaian berhadiah kristal
+• Panduan bergambar cara bermain
+• Bisa dimainkan offline, tanpa akun
+
+Aplikasi saat ini berbahasa Inggris.

@@ -1,0 +1,1 @@
+cohete,espacio,órbita,arcade,gravedad,saltar,combo,sin conexión,astronauta,galaxia,casual,juego

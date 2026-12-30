@@ -1,0 +1,14 @@
+Toca para salir de la órbita. Llega al siguiente planeta antes de quedarte sin aire.
+
+Orbit Hop es un arcade espacial para jugar con un pulgar. Tu cohete gira alrededor de un planeta; toca en el momento justo y saldrá disparado hacia el siguiente. Sáltate planetas para lograr combos mayores, recoge cristales por el camino y descubre hasta dónde llegas.
+
+• Control de un solo toque, pensado para una mano
+• Mundos de lava que explotan, planetas a la deriva, lunas diminutas y planetas que te aceleran o te frenan
+• Los saltos rápidos y los planetas saltados suben el combo hasta x25
+• Un árbol de habilidades: impulso, gravedad, imanes, escudos, más aire y más
+• 12 pinturas, cada una con su estela y sus marcas
+• Logros con cristales de recompensa
+• Una guía visual para aprender a jugar
+• Funciona sin internet y sin cuenta
+
+Por ahora, la app está en inglés.

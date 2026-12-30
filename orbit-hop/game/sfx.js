@@ -1,4 +1,4 @@
-// Orbit Hop's sound effects and vibration. Everything is synthesized: no audio files.
+// Orbit Hop's sound effects, theme tune and vibration. Everything is synthesized: no audio files.
 // Sfx.cue('launch') plays a moment's sound together with its vibration.
 //
 // Three voices make every sound: a glassy pluck (notes), a filtered rush of air (movement) and a soft low
@@ -117,6 +117,52 @@
     revive: (r) => { r.air(0.7, 400, 3600, 0.22, 0, { rise: 0.6 }); [3, 5, 7, 10].forEach((n, i) => r.pluck(note(n), 0.17, 0.7, i * 0.09, 0.5)); r.thump(120, 55, 0.3, 0.4); },
   };
 
+  // ---- the theme: 16 floating bars in the same key as the sounds, so they never clash. Built once into a buffer that loops ----
+  const BEAT = 0.6, BARS = 16, BAR = BEAT * 4, LOOP = BAR * BARS, TAIL = 3, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // each bar: bass note, the arpeggio's four notes, then the tune as [beat, note]
+  const Am = [45, [57, 60, 64, 67]], F = [41, [57, 60, 65, 67]], C = [48, [55, 60, 64, 67]], G = [43, [55, 59, 62, 67]];
+  const SONG = [
+    [...Am, [0, 76], [3, 74]], [...F, [0, 72]], [...C, [0, 79], [2, 76]], [...G, [0, 74]],
+    [...Am, [0, 76], [3, 79]], [...F, [0, 81]], [...C, [0, 79], [2, 76]], [...G, [0, 74], [2, 71]],
+    [...F, [0, 72], [1.5, 76], [3, 79]], [...G, [0, 79], [2, 74]], [...Am, [0, 76], [1.5, 79], [3, 81]], [...C, [0, 84], [2, 79]],
+    [...F, [0, 81], [2, 76]], [...G, [0, 74], [2, 79]], [...Am, [0, 76]], [...G],
+  ];
+  // Bar by bar, so the phone never stalls. What rings on past the end lands on the start, so the loop has no seam
+  function theme(ac, done) {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!O) return;
+    const sr = 24000, n = Math.round(LOOP * sr), buf = ac.createBuffer(2, n, sr), len = Math.round((BAR + TAIL) * sr);
+    const bar = (i) => {
+      if (i === BARS) { done(buf); return; }
+      const oc = new O(2, len, sr), r = rig(oc, oc.destination), [bass, arp, ...tune] = SONG[i], at = (b) => b * BEAT;
+      arp.slice(0, 3).forEach((m) => r.glide(hz(m), hz(m), BAR, 0.024, 0, { type: 'triangle', cut: 800, send: 0.6 }));
+      [0, 1.5, 2.5].forEach((b) => r.glide(hz(bass), hz(bass), 0.55, 0.1, at(b), { type: 'triangle', cut: 520, send: 0 }));
+      [0, 1, 2, 3, 2, 1, 2, 3].forEach((a, k) => r.pluck(hz(arp[a] + 12), k % 4 ? 0.026 : 0.038, 0.4, at(k * 0.5), 0.6));
+      tune.forEach(([b, m]) => r.pluck(hz(m), 0.09, 1.3, at(b), 0.7));
+      oc.oncomplete = (e) => {
+        const from = Math.round(i * BAR * sr);
+        for (let c = 0; c < 2; c++) { const a = e.renderedBuffer.getChannelData(c), b = buf.getChannelData(c); for (let k = 0, q = from; k < len; k++) { b[q] += a[k]; if (++q === n) q = 0; } }
+        setTimeout(() => bar(i + 1), 30);
+      };
+      oc.startRendering();
+    };
+    bar(0);
+  }
+  // starts, stops or fades the theme to match the Music slider, and carries on where it was after an ad or another app
+  let tune = null, making = false, src = null, srcAc = null, began = 0;
+  function music() {
+    const a = Arcade.band, vol = Arcade.settings.music;
+    if (!a) return;
+    if (src && srcAc !== a.ac) { began = (((srcAc.currentTime - began) % LOOP) + LOOP) % LOOP; src.disconnect(); src = null; }
+    if (!vol) { if (src) { src.stop(); src.disconnect(); src = null; began = 0; } return; }
+    if (!tune) { if (!making) { making = true; theme(a.ac, (b) => { tune = b; music(); }); } return; }
+    if (src) { a.band.gain.setTargetAtTime(Math.pow(vol, 1.6), a.ac.currentTime, 0.05); return; }
+    srcAc = a.ac; src = srcAc.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(a.band);
+    a.band.gain.setValueAtTime(0, srcAc.currentTime); src.start(0, began); began = srcAc.currentTime - began;
+    a.band.gain.setTargetAtTime(Math.pow(vol, 1.6), srcAc.currentTime, 0.8);
+  }
+  Arcade.onAudio = music;
+
   // Which vibration goes with each sound (ios/OrbitHop/Haptics.swift has the patterns). No entry: sound only.
   const FEEL = {
     click: 'tap', pick: 'tap', nope: 'nope', buy: 'win', claim: 'win', achieve: 'win', ignite: 'rumble', liftoff: 'liftoff',
@@ -137,5 +183,5 @@
     play(name, k);
     if (FEEL[name]) Arcade.buzz(FEEL[name], FORCE[name] ? FORCE[name](k) : 1);
   }
-  window.Sfx = { cue, play, rig, SOUNDS, FEEL };
+  window.Sfx = { cue, play, rig, SOUNDS, FEEL, theme, get playing() { return !!src; } };
 })();

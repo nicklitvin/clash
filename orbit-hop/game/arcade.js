@@ -10,27 +10,68 @@
   ];
 
   const KEY = 'clash-settings-v1';
-  const settings = Object.assign({ volume: 0.8, haptics: true, lefty: false },
-    (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const settings = Object.assign({ volume: 0.8, music: 0.5, haptics: true, lefty: false },
+    (() => {
+      try {
+        const old = JSON.parse(localStorage.getItem(KEY)) || {};
+        if (old.music == null && (old.volume === 0 || old.sound === false)) old.music = 0;   // whoever had the sound off gets no music either
+        return old;
+      } catch (e) { return {}; }
+    })());
   // there used to be a sound switch next to the volume: off is now volume 0
   if (settings.sound === false) settings.volume = 0;
   delete settings.sound;
   function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } applySettings(); }
   function applySettings() {
     document.body.classList.toggle('lefty', !!settings.lefty);
-    if (master) master.gain.value = Math.pow(settings.volume, 1.6);   // the ear's idea of an even slider
+    level();
   }
 
-  // ---- sound: the audio context and its volume; the sounds themselves are in sfx.js ----
-  let ac = null, master = null;
-  function unlock() {
-    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }   // an ad or a phone call can leave it 'interrupted'
-    const C = window.AudioContext || window.webkitAudioContext;
-    if (!C) return;
-    ac = new C(); master = ac.createGain(); master.connect(ac.destination); applySettings();
+  // ---- sound: the audio context and its two volumes; the sounds and the theme themselves are in sfx.js ----
+  let ac = null, master = null, band = null, quiet = false, tries = 0, waking = 0, onAudio = null;
+  // iPhones count web sound as background sound, which the silent switch turns off and other sounds can cut. "playback" is for
+  // apps where the sound matters: it always plays. With both sliders at 0 it's given up again
+  function session() { try { if (navigator.audioSession) navigator.audioSession.type = settings.volume || settings.music ? 'playback' : 'ambient'; } catch (e) { /* older iOS */ } }
+  function level() {
+    session();
+    if (master) master.gain.value = Math.pow(settings.volume, 1.6);   // the ear's idea of an even slider
+    if (onAudio) onAudio();
   }
-  window.addEventListener('pointerdown', unlock, { capture: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) unlock(); });
+  function unlock() {
+    if (quiet) return;
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      session();
+      ac = new C(); master = ac.createGain(); master.connect(ac.destination); band = ac.createGain(); band.connect(ac.destination);
+      level();
+    }
+    if (ac.state !== 'running') wake();   // an ad or a phone call can leave it 'interrupted'
+  }
+  // iOS can hand back a dead context after an ad or another app was in front: it says it runs but stays silent.
+  // So a fresh one is made on every return
+  function renew() {
+    const old = ac; ac = null;
+    if (old) old.close().catch(() => {});
+    unlock();
+  }
+  // resumes, and starts over if the clock still doesn't move
+  function wake() {
+    if (!ac || quiet || document.hidden) return;
+    const mine = ac, t = ac.currentTime;
+    ac.resume().catch(() => {}); clearTimeout(waking);
+    waking = setTimeout(() => {
+      if (ac !== mine || quiet || document.hidden) return;
+      if (mine.state === 'running' && mine.currentTime > t) { tries = 0; return; }
+      if (tries < 4) { tries++; renew(); }
+    }, 500);
+  }
+  // an iPhone only lets sound start at the end of a touch, not when the finger goes down
+  for (const e of ['pointerdown', 'touchend', 'click']) window.addEventListener(e, () => { tries = 0; unlock(); }, { capture: true, passive: true });
+  const back = () => { if (ac && !quiet && !document.hidden) { tries = 0; renew(); wake(); } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ac) ac.suspend().catch(() => {}); } else back(); });
+  // silence while a full-screen ad plays its own sound
+  function hush(on) { quiet = on; if (on) { if (ac) ac.suspend().catch(() => {}); } else back(); }
   // what sfx.js plays into; nothing when the volume is at zero
   const audio = () => (ac && settings.volume > 0 ? { ac, master } : null);
 
@@ -190,6 +231,7 @@
   const ICON = {
     haptics: '<rect x="8" y="3.5" width="8" height="17" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8v8M19.5 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     lefty: '<path d="M9 21v-6.5L6.2 11a1.6 1.6 0 0 1 2.4-2.1L10 10.5V4.8a1.4 1.4 0 0 1 2.8 0V10l.1-1.2a1.4 1.4 0 0 1 2.8.2v1.4a1.4 1.4 0 0 1 2.7.4V15c0 3-1.8 6-4.4 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    music: '<path d="M9.5 17.5V6l9-2v11.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="2.7" fill="currentColor"/><circle cx="16" cy="15.5" r="2.7" fill="currentColor"/>',
     vol: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>',
   };
   const ico = (k) => `<span class="arc-ico"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
@@ -198,7 +240,8 @@
     const tog = (k, label, sub) => `<button class="arc-row" data-set="${k}">${ico(k)}<span class="arc-rt"><b>${label}</b>${sub ? `<i>${sub}</i>` : ''}</span><span class="arc-switch${settings[k] ? ' on' : ''}"><i></i></span></button>`;
     const s = sheet('SETTINGS', `
       <div class="arc-group">
-        <div class="arc-row arc-vol">${ico('vol')}<span class="arc-rt"><b>Sound</b></span><input type="range" id="arcVol" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output id="arcVolN">${Math.round(settings.volume * 100)}</output></div>
+        <div class="arc-row arc-vol">${ico('vol')}<span class="arc-rt"><b>Sound</b></span><input type="range" id="arcVol" aria-label="Sound" min="0" max="100" value="${Math.round(settings.volume * 100)}"><output>${Math.round(settings.volume * 100)}</output></div>
+        <div class="arc-row arc-vol">${ico('music')}<span class="arc-rt"><b>Music</b></span><input type="range" id="arcMus" aria-label="Music" min="0" max="100" value="${Math.round(settings.music * 100)}"><output>${Math.round(settings.music * 100)}</output></div>
         ${tog('haptics', 'Vibration')}${opts.noLefty ? '' : tog('lefty', 'Left-hand mode', 'Moves the buttons to the other side')}</div>
       ${extra ? `<div class="arc-label">HELP</div>${extra}` : ''}
       ${GAMES.length > 1 ? `<div class="arc-label">GAMES</div>
@@ -214,11 +257,13 @@
         if (window.onArcadeSettings) window.onArcadeSettings(k);
       };
     });
-    const vol = s.el.querySelector('#arcVol'), volN = s.el.querySelector('#arcVolN');
-    const paintVol = () => vol.style.setProperty('--v', vol.value + '%');
-    paintVol();
-    vol.oninput = () => { settings.volume = vol.value / 100; volN.textContent = vol.value; paintVol(); applySettings(); };
-    vol.onchange = () => { saveSettings(); Sfx.play('land', 3); };
+    const slider = (id, key, after) => {
+      const el = s.el.querySelector(id), paint = () => { el.style.setProperty('--v', el.value + '%'); el.nextElementSibling.textContent = el.value; };
+      paint();
+      el.oninput = () => { settings[key] = el.value / 100; paint(); applySettings(); };
+      el.onchange = () => { saveSettings(); if (after) after(); };
+    };
+    slider('#arcVol', 'volume', () => Sfx.play('land', 3)); slider('#arcMus', 'music');
     if (wire) wire(s);
     return s;
   }
@@ -241,5 +286,7 @@
 
   document.addEventListener('DOMContentLoaded', applySettings);
   if (document.body) applySettings();
-  window.Arcade = { GAMES, settings, saveSettings, applySettings, audio, buzz, sheet, menu, games, go, enter, best, unlock, track, flush, toast, get openSheet() { return open; } };
+  window.Arcade = { GAMES, settings, saveSettings, applySettings, audio, hush, buzz, sheet,
+    get band() { return ac && { ac, band }; }, set onAudio(f) { onAudio = f; },
+     menu, games, go, enter, best, unlock, track, flush, toast, get openSheet() { return open; } };
 })();

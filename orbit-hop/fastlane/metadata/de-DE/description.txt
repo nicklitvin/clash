@@ -1,0 +1,14 @@
+Tippe, um die Umlaufbahn zu verlassen. Erreiche den nächsten Planeten, bevor dir die Luft ausgeht.
+
+Orbit Hop ist ein Weltraum-Arcade-Spiel für einen Daumen. Deine Rakete kreist um einen Planeten; tippst du im richtigen Moment, schießt sie zum nächsten. Überspringe Planeten für größere Kombos, sammle unterwegs Kristalle und finde heraus, wie weit du kommst.
+
+• Steuerung mit einem Tipp, gemacht für eine Hand
+• Lavawelten, die explodieren, wandernde Planeten, winzige Monde und Planeten, die dich beschleunigen oder bremsen
+• Schnelle Sprünge und übersprungene Planeten steigern die Kombo bis x25
+• Ein Fähigkeitenbaum: Schub, Schwerkraft, Magnete, Schilde, mehr Luft und mehr
+• 12 Lackierungen, jede mit eigener Flugspur und eigenem Muster
+• Erfolge mit Kristallen als Belohnung
+• Eine Anleitung in Bildern
+• Offline spielbar, ohne Konto
+
+Die App ist derzeit auf Englisch.

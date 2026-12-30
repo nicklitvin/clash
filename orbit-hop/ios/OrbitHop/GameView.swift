@@ -178,6 +178,7 @@ final class AdConsent {
         allowed = true
         // Ads that don't follow you around: that's what the privacy policy and the App Store privacy label say.
         MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState = .disabled
+        MobileAds.shared.audioVideoManager.isAudioSessionApplicationManaged = true   // see OrbitHopApp
         MobileAds.shared.start(completionHandler: nil)
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 /// Orbit Hop for iOS: a native shell around the web game.
 /// The game itself (index.html, game/, fonts, icons) is copied into the app bundle at build time
@@ -6,6 +7,8 @@ import SwiftUI
 @main
 struct OrbitHopApp: App {
     init() {
+        // The game's sound plays with the silent switch on too, and neither the haptic engine nor an ad may cut it off.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
         _ = Haptics.shared   // starts the haptic engine early
         // Ads start later, on the first game-over screen, after any consent question (see AdConsent in GameView.swift).
     }

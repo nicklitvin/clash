@@ -1,0 +1,14 @@
+Touchez pour quitter l’orbite. Rejoignez la planète suivante avant de manquer d’air.
+
+Orbit Hop est un jeu d’arcade spatial qui se joue d’un pouce. Votre fusée tourne autour d’une planète ; touchez au bon moment et elle file vers la suivante. Sautez des planètes pour de plus gros combos, ramassez des cristaux en chemin et voyez jusqu’où vous irez.
+
+• Une seule touche, pensé pour une main
+• Mondes de lave qui explosent, planètes mobiles, lunes minuscules et planètes qui vous accélèrent ou vous freinent
+• Sauts rapides et planètes sautées font monter le combo jusqu’à x25
+• Un arbre de compétences : propulsion, gravité, aimants, boucliers, plus d’air et plus encore
+• 12 peintures, chacune avec sa traînée et ses motifs
+• Des succès récompensés en cristaux
+• Un guide en images pour apprendre à jouer
+• Jouable hors ligne, sans compte
+
+L’app est actuellement en anglais.

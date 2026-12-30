@@ -1,0 +1,14 @@
+Yörüngeden çıkmak için dokun. Havan bitmeden sonraki gezegene ulaş.
+
+Orbit Hop, tek başparmakla oynanan bir uzay arcade oyunudur. Roketin bir gezegenin çevresinde döner; doğru anda dokunursan bir sonrakine fırlar. Daha büyük kombolar için gezegenleri atla, yolda kristal topla ve ne kadar uzağa gidebildiğini gör.
+
+• Tek dokunuşla kontrol, tek el için tasarlandı
+• Patlayan lav dünyaları, sürüklenen gezegenler, minik uydular ve seni hızlandıran ya da yavaşlatan gezegenler
+• Hızlı sıçrayışlar ve atlanan gezegenler komboyu x25’e kadar çıkarır
+• Yetenek ağacı: itiş, yerçekimi, mıknatıs, kalkan, daha fazla hava ve dahası
+• Her birinin kendi izi ve deseni olan 12 boya
+• Kristal ödüllü başarımlar
+• Görsel oynanış rehberi
+• Çevrimdışı oynanır, hesap gerekmez
+
+Uygulama şu anda İngilizcedir.
