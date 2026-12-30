@@ -672,9 +672,8 @@ function land(p, dx, dy, d) {
       burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166', hot], 26 + skipped * 10, 200, 2.6);
       for (const q of G.planets) if (q.id < p.id && q.id > G.maxIdPrev) { G.fx.push({ star: true, x: q.x, y: q.y, t: 0, life: 0.9, col: '#ffd166' }); burst(q.x, q.y, ['#ffd166', '#fff'], 8, 90, 1.8); }
     }
-    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; Sfx.play('cool'); }
+    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; }
     if (skipped) Sfx.cue('skip', skipped); else Sfx.cue('land', G.mult);
-    if (G.mult > was && tier !== wasTier && tier[1]) Sfx.play('heat', TIERS.length - 1 - TIERS.indexOf(tier));
     if (p.zone) G.fx.push({ text: p.zone === 'fast' ? 'SPEED UP' : 'SLOW DOWN', x: p.x, y: p.y + p.r + 30, t: 0, life: 1.1, col: p.zone === 'fast' ? '#ffb13d' : '#7fb6ff' });
     while (G.planets.length < 8 || G.planets[G.planets.length - 1].y > G.camY - VH) addPlanet();
   } else Sfx.cue('back');

@@ -93,11 +93,10 @@
     liftoff: (r) => { r.air(1.1, 900, 130, 0.75, 0, 0.06); r.knock(95, 0.5, 0.3); },
     // flying
     launch: (r) => { r.air(0.22, 1500, 380, 0.6, 0, 0.08); r.knock(150, 0.45, 0.1); },
-    land: (r, k) => { r.knock(210, 0.32, 0.08); r.pluck(note(3 + Math.min(12, k - 1)), 0.55, 0.9); },   // the string climbs the scale with your combo
-    back: (r) => { r.knock(180, 0.26, 0.08); r.pluck(note(2), 0.2, 0.3); },
-    skip: (r, k) => { r.knock(130, 0.4, 0.14); r.pluck(note(5), 0.34, 1, 0.02); r.pluck(note(8 + Math.min(3, k)), 0.34, 1.2, 0.1); },
-    heat: (r, k) => { r.pluck(note(Math.min(5, k)), 0.26, 1.2, 0.05); r.pluck(note(3 + Math.min(5, k)), 0.2, 1.2, 0.05); },
-    cool: (r) => r.pluck(note(4), 0.28, 0.7, 0.08, 0.75),
+    // arriving is felt more than heard: the vibration does the work, over a faint pat with no note in it, so it never fights the music
+    land: (r) => r.air(0.09, 700, 220, 0.34, 0, 0.1),
+    back: (r) => r.air(0.09, 600, 200, 0.26, 0, 0.1),
+    skip: (r) => { r.air(0.09, 700, 220, 0.38, 0, 0.1); r.air(0.35, 500, 1100, 0.07, 0.03, 0.5); },
     gem: (r) => {   // crystals picked up in a row climb
       const t = r.now(); gemRun = t - gemAt < 2.5 ? Math.min(6, gemRun + 1) : 0; gemAt = t;
       r.pluck(note(10 + gemRun), 0.42, 0.9);
@@ -164,7 +163,7 @@
   // Which vibration goes with each sound (ios/OrbitHop/Haptics.swift has the patterns). No entry: sound only.
   const FEEL = {
     click: 'tap', pick: 'tap', nope: 'nope', buy: 'win', claim: 'win', achieve: 'win', ignite: 'rumble', liftoff: 'liftoff',
-    launch: 'launch', land: 'land', back: 'land', skip: 'skip', cool: 'soft', gem: 'gem',
+    launch: 'launch', land: 'land', back: 'land', skip: 'skip', gem: 'gem',
     boost: 'boost', magnet: 'power', shield: 'power', o2: 'power', warp: 'power', saved: 'hit', collapse: 'hit', die: 'crash', best: 'win', revive: 'win',
   };
   // how strong, 0 to 1: landings hit harder as the combo grows, skips with every planet jumped

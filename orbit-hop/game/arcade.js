@@ -263,7 +263,7 @@
       el.oninput = () => { settings[key] = el.value / 100; paint(); applySettings(); };
       el.onchange = () => { saveSettings(); if (after) after(); };
     };
-    slider('#arcVol', 'volume', () => Sfx.play('land', 3)); slider('#arcMus', 'music');
+    slider('#arcVol', 'volume', () => Sfx.play('gem')); slider('#arcMus', 'music');
     if (wire) wire(s);
     return s;
   }
