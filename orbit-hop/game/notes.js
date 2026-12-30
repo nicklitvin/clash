@@ -1,6 +1,9 @@
 // Patch notes, newest first. The first one must match the app version (scripts/bump.sh checks), and comes up as
 // "What's new" the first time that version opens.
 const PATCH_NOTES = [
+  { v: '1.1.1', date: 'December 29, 2026', notes: [
+    'New, simpler music and sounds: one soft plucked string, wooden knocks and puffs of air',
+  ] },
   { v: '1.1.0', date: 'December 29, 2026', notes: [
     'A theme tune, with its own Music slider in Settings',
     'Sound now plays when the phone is on silent, and comes back after an ad or another app',
