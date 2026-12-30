@@ -35,3 +35,4 @@ jobs:
           python3 orbit-hop/scripts/asc.py ${{ inputs.only_status && 'status' || 'setup' }}
           python3 clatter/scripts/noads.py ${{ inputs.only_status && 'status' || 'setup' }}
           python3 clatter/scripts/clip.py ${{ inputs.only_status && 'status' || 'setup' }}
+          python3 clatter/scripts/clipcard.py ${{ inputs.only_status && 'status' || 'setup' }}
