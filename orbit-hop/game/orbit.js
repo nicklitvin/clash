@@ -1594,7 +1594,9 @@ function openMenu() {
   const row = (id, col, svg, title, sub, val) => `<button class="arc-row" id="${id}"><span class="arc-ico" style="color:${col};background:${hexA(col, 0.1)}"><svg viewBox="0 0 24 24">${svg}</svg></span>
     <span class="arc-rt"><b>${title}</b><i>${sub}</i></span><span class="arc-val">${val}</span></button>`;
   takeSheet(Arcade.menu(`<div class="arc-group">
-    ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}</div>`, (s) => {
+    ${row('mHow', '#c79bff', '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>', 'How to play', 'Planets, combos and tips', '›')}${window.AD_CHOICES ? row('mAds', '#7dfcff', '<path d="M12 3l7 3v5.5c0 4.4-2.9 7.6-7 9.5-4.1-1.9-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>', 'Ad privacy choices', 'Change your answer about ads', '›') : ''}</div>`, (s) => {
+    const adsRow = s.el.querySelector('#mAds');
+    if (adsRow) adsRow.onclick = () => { Sfx.cue('click'); window.webkit.messageHandlers.ads.postMessage({ op: 'choices' }); };
     s.el.querySelector('#mHow').onclick = () => { Sfx.cue('click'); openGuide('menu'); };
   }, { noLefty: true }));
 }

@@ -9,10 +9,13 @@ packages:
   GoogleMobileAds:          # AdMob, for the banner on the game-over TV
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     majorVersion: 12.0.0
+  GoogleUserMessagingPlatform:   # the ad consent form
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    majorVersion: 3.0.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.4"
+    MARKETING_VERSION: "1.0.5"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""          # pick your team in Xcode (Signing & Capabilities)
 targets:
@@ -24,6 +27,7 @@ targets:
       - path: OrbitHop
     dependencies:
       - package: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
     settings:
       base:
         PRODUCT_NAME: OrbitHop

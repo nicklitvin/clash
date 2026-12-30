@@ -1,0 +1,5 @@
+No account or sign-in is needed. Everything is available from first launch, and the game plays offline.
+
+To try it: tap to launch the rocket off its planet, and land on the next planet before the air runs out. Crystals collected in play buy skills and paint jobs from the title and game-over screens. They cannot be bought with money, and there are no in-app purchases.
+
+Ads (Google AdMob): a banner can show on the TV on the game-over screen. When a video ad is available, a green Continue button there offers one more life per run for watching it. Watching is optional.

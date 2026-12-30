@@ -95,7 +95,9 @@ A continued run sends `orbit_run_end` at each death; `continues` says how many c
    - and replace `SKAdNetworkItems` with the full list from Google's iOS quick start
      (developers.google.com/admob/ios/quick-start, "Update your Info.plist").
 4. Privacy & messaging > **European regulations** > create a consent message for the app (Google requires it in the EEA and UK).
-5. Until then the app uses Google's test IDs: TestFlight builds show "Test Ad" banners and test videos, which is expected.
+5. TestFlight and debug builds always show Google's "Test Ad" banners and test videos (`AdConsent.isTestBuild`), which is expected.
+
+Steps 1 to 3 are done (the IDs are in Info.plist). Without step 4 players in the EEA, UK and Switzerland get no ads.
 
 **The continue ad:** when a run ends, a green **Continue** button offers one more life per run for watching a
 rewarded video. Only a video watched to the end counts; closing it early keeps the game over. The advertiser
@@ -120,18 +122,18 @@ then the web version has no Continue button.
   - Product Interaction: used for Analytics; not linked to the user; not used for tracking.
   - Device ID: used for Analytics; not linked; not used for tracking.
   - Advertising Data (from AdMob): Third-Party Advertising; not linked; not used for tracking.
-  - Then Publish. Privacy policy URL: `https://nicklitvin.github.io/orbit-hop/privacy.html`.
+  - Then Publish. Privacy policy URL: `https://clash-teal-five.vercel.app/orbit-hop/privacy.html`.
 - **Age Rating**: answer "None" to everything (no violence, gambling, user content, web browsing): 4+.
 - **Pricing and Availability**: Free, all countries.
 - **App Information** > Content Rights: "does not contain third-party content".
 - On the 1.0 version page: **App Review Information** (your name, phone and email for Apple's reviewer;
   no sign-in needed), and select **Manually release** or **Automatically release**.
 
-Also turn on GitHub Pages (Settings > Pages > Source: **GitHub Actions**), so the privacy policy URL works.
+The privacy and support pages are served from https://clash-teal-five.vercel.app/orbit-hop/.
 
-**Then, every release** (Actions > **Release to App Store** > Run workflow): it uploads the listing in
+**Then, every release** (Actions > **Orbit Hop: App Store** > Run workflow > **submit**): it uploads the listing in
 `fastlane/metadata` and the screenshots in `fastlane/screenshots`, picks the newest TestFlight build of the
 version in `ios/project.yml`, and submits it for review. Apple usually answers within a day or two.
 
 For an update later: `scripts/bump.sh 1.0.1`, write the "What's new" text in
-`fastlane/metadata/en-US/release_notes.txt`, push (TestFlight build), then run Release to App Store.
+`fastlane/metadata/en-US/release_notes.txt`, push (TestFlight build), then run Orbit Hop: App Store.

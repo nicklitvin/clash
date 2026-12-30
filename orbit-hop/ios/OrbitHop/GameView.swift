@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import WebKit
 import GoogleMobileAds
+import UserMessagingPlatform
 
 /// Hosts the game in a full-screen WKWebView.
 struct GameView: UIViewRepresentable {
@@ -68,8 +69,11 @@ struct GameView: UIViewRepresentable {
             case "ads":
                 guard let webView else { break }
                 switch (message.body as? [String: Any])?["op"] as? String {
-                case "rewardLoad": rewarded.load()
+                case "rewardLoad": AdConsent.shared.ready(webView) { [weak self] ok in
+                    if ok { self?.rewarded.load() } else { self?.notifyAds("rewardFailed") }
+                }
                 case "rewardShow": rewarded.show(from: webView)
+                case "choices": AdConsent.shared.change()
                 default: ads.handle(message.body, in: webView)
                 }
             default:
@@ -119,6 +123,65 @@ final class GameWebView: WKWebView {
     }
 }
 
+/// Asks for ad consent first where the law requires it (the EU, UK and Switzerland), with Google's own form, written in
+/// AdMob under Privacy & messaging. Everywhere else no form comes up. No answer, no ads.
+final class AdConsent {
+    static let shared = AdConsent()
+    private var allowed = false, asking = false
+    private var waiting: [(Bool) -> Void] = []
+
+    /// True for debug builds and TestFlight installs (their App Store receipt is a sandbox one). They show Google's
+    /// own test ads, which are safe to look at and tap.
+    static var isTestBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        #endif
+    }
+
+    /// Calls back with true once ads may load. Call on the main thread.
+    func ready(_ webView: WKWebView, _ done: @escaping (Bool) -> Void) {
+        if allowed { done(true); return }
+        waiting.append(done)
+        guard !asking else { return }
+        asking = true
+        Task { @MainActor [weak webView] in
+            let info = ConsentInformation.shared
+            do {
+                try await info.requestConsentInfoUpdate(with: RequestParameters())
+                try await ConsentForm.loadAndPresentIfRequired(from: nil)
+            } catch {
+                print("Ad consent: \(error.localizedDescription)")
+            }
+            // Settings shows "Ad privacy choices" where the answer can be changed.
+            _ = try? await webView?.evaluateJavaScript("window.AD_CHOICES = \(info.privacyOptionsRequirementStatus == .required); 0")
+            self.asking = false
+            // With no connection this is still the last visit's answer.
+            if info.canRequestAds { self.begin() }
+            let calls = self.waiting
+            self.waiting = []
+            calls.forEach { $0(self.allowed) }
+        }
+    }
+
+    /// "Ad privacy choices" in Settings.
+    func change() {
+        Task { @MainActor in
+            try? await ConsentForm.presentPrivacyOptionsForm(from: nil)
+            if ConsentInformation.shared.canRequestAds { self.begin() } else { self.allowed = false }
+        }
+    }
+
+    private func begin() {
+        guard !allowed else { return }
+        allowed = true
+        // Ads that don't follow you around: that's what the privacy policy and the App Store privacy label say.
+        MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState = .disabled
+        MobileAds.shared.start(completionHandler: nil)
+    }
+}
+
 /// One AdMob banner (320x100) that the page places over a rectangle it draws, the game-over TV screen.
 /// The page sends {op: "show", x, y, w, h} in CSS pixels (the same as points here) or {op: "hide"};
 /// this answers with Ads._native("loaded") or Ads._native("failed"), and the page shows its own house ad on failure.
@@ -133,7 +196,8 @@ final class AdSlot: NSObject, BannerViewDelegate {
     init(notify: @escaping (String) -> Void) { self.notify = notify }
 
     private var adUnitID: String {
-        (Bundle.main.object(forInfoDictionaryKey: "OrbitBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
+        AdConsent.isTestBuild ? "ca-app-pub-3940256099942544/2435281174"
+            : (Bundle.main.object(forInfoDictionaryKey: "OrbitBannerAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
     }
 
     func handle(_ body: Any, in webView: WKWebView) {
@@ -141,6 +205,15 @@ final class AdSlot: NSObject, BannerViewDelegate {
         if op == "hide" { hide(); return }
         guard op == "show" else { return }
         guard !adUnitID.isEmpty else { notify("failed"); return }
+        wanted = true
+        AdConsent.shared.ready(webView) { [weak self, weak webView] ok in
+            // the player may have left the game-over screen while the question was up
+            guard let self, let webView, self.wanted else { return }
+            if ok { self.place(msg, in: webView) } else { self.notify("failed") }
+        }
+    }
+
+    private func place(_ msg: [String: Any], in webView: WKWebView) {
         let num = { (k: String) in CGFloat((msg[k] as? NSNumber)?.doubleValue ?? 0) }
         let banner = self.banner ?? makeBanner(in: webView)
         banner.frame = CGRect(x: num("x"), y: num("y"), width: 320, height: 100)
@@ -197,7 +270,8 @@ final class RewardedSlot: NSObject, FullScreenContentDelegate {
     init(notify: @escaping (String) -> Void) { self.notify = notify }
 
     private var adUnitID: String {
-        (Bundle.main.object(forInfoDictionaryKey: "OrbitRewardedAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
+        AdConsent.isTestBuild ? "ca-app-pub-3940256099942544/1712485313"
+            : (Bundle.main.object(forInfoDictionaryKey: "OrbitRewardedAdUnitID") as? String ?? "").trimmingCharacters(in: .whitespaces)
     }
 
     func load() {

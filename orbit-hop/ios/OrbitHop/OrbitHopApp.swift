@@ -1,5 +1,4 @@
 import SwiftUI
-import GoogleMobileAds
 
 /// Orbit Hop for iOS: a native shell around the web game.
 /// The game itself (index.html, game/, fonts, icons) is copied into the app bundle at build time
@@ -8,8 +7,7 @@ import GoogleMobileAds
 struct OrbitHopApp: App {
     init() {
         _ = Haptics.shared   // starts the haptic engine early
-        // Ads only show in a small slot on the game-over screen (see AdSlot in GameView.swift).
-        MobileAds.shared.start(completionHandler: nil)
+        // Ads start later, on the first game-over screen, after any consent question (see AdConsent in GameView.swift).
     }
 
     var body: some Scene {
