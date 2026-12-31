@@ -22,8 +22,8 @@ is `../overcharm/dice` plus the files it shares (`../overcharm/shared`, `../over
   added to an app version there by hand once.
 - App Store: the listing lives in `listing/` (texts, screenshots, age rating, notes for review) and `fastlane/`. Pushing a change to it
   on `main` updates the draft; only "Clatter: App Store" > submit, run by hand, sends it to Apple. Never submit unless the user says so.
-  It is in 21 languages and regions (the app itself is in English, and the descriptions say so). A new feature line goes in all of them. Screenshots come from
-  the real game, with captions from `listing/captions/`: `node clatter/listing/shoot.mjs FONTS` (see its top). `privacy.html` and `support.html` are served from
+  It is in 21 languages and regions (the app itself is in English, and the descriptions say so). A new feature line goes in all of them. Screenshots are close-ups
+  of pieces of the real game, with a few big words from `listing/captions/`: `node clatter/listing/shoot.mjs FONTS` (see its top). `privacy.html` and `support.html` are served from
   https://clash-teal-five.vercel.app/clatter/; keep the privacy page true when what the app collects changes.
 - Ads: TestFlight and debug builds always show Google's test ads (`AdSlot.isTestBuild`). In the EU, UK and Switzerland Google's consent form comes first.
 

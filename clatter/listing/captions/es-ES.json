@@ -1,26 +1,9 @@
 {
-  "combo": [
-    "Elige tu mejor mano",
-    "Parejas, escaleras y fulls multiplican tus puntos"
-  ],
-  "shop": [
-    "Acumula amuletos",
-    "Más de 60, y todos se combinan"
-  ],
-  "score": [
-    "Mira volar los números",
-    "Cada amuleto suma al combo"
-  ],
-  "wheel": [
-    "Gira la rueda",
-    "Lo que salga es tuyo"
-  ],
-  "challenges": [
-    "Acepta los desafíos",
-    "Cada uno cambia toda la partida"
-  ],
-  "charms": [
-    "Consíguelos todos",
-    "Los logros añaden amuletos nuevos"
-  ]
+  "dice": "¡Saca una escalera!",
+  "dice_end": "Cada número cuenta.",
+  "charms": "Colecciona amuletos",
+  "score": "Consigue puntos enormes",
+  "wheel": "Gira y gana ventajas",
+  "challenges": "Prueba nuevos retos",
+  "shop": "Gasta tus monedas"
 }

@@ -1,26 +1,9 @@
 {
-  "combo": [
-    "En iyi elini seç",
-    "Çiftler, sıralar ve full house puanını katlar"
-  ],
-  "shop": [
-    "Tılsım biriktir",
-    "60’tan fazla, hepsi birlikte çalışır"
-  ],
-  "score": [
-    "Sayıların uçuşunu izle",
-    "Her tılsım komboya katkı yapar"
-  ],
-  "wheel": [
-    "Şans çarkını çevir",
-    "Ne çıkarsa senindir"
-  ],
-  "challenges": [
-    "Meydan okumalara katıl",
-    "Her biri bütün oyunu değiştirir"
-  ],
-  "charms": [
-    "Hepsini topla",
-    "Başarılar yeni tılsımlar ekler"
-  ]
+  "dice": "Sıralı at!",
+  "dice_end": "Her sayı önemli.",
+  "charms": "Tılsım topla",
+  "score": "Dev puanlar kovala",
+  "wheel": "Çarkı çevir",
+  "challenges": "Yeni görevleri dene",
+  "shop": "Paranı harca"
 }
