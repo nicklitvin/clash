@@ -168,7 +168,7 @@
     try {
       const q = readQ();
       // $insert_id lets Mixpanel drop an event it already has, so a retry never counts twice
-      q.push({ event, properties: Object.assign({ time: Date.now(), distinct_id: uid, $insert_id: uuid(), game: current, platform, app_version: appVersion, mp_lib: 'orbit-hop' }, props || {}) });
+      q.push({ event, properties: Object.assign({ time: Date.now(), distinct_id: uid, $insert_id: uuid(), game: current, platform, app_version: appVersion, test_build: !!window.NATIVE_TEST, mp_lib: 'orbit-hop' }, props || {}) });
       writeQ(q);
       clearTimeout(flushTimer); flushTimer = setTimeout(flush, 2000);
     } catch (e) { /* never let analytics break a game */ }
@@ -252,7 +252,7 @@
     s.el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { Sfx.cue('click'); if (b.dataset.go === current) s.close(); else go(b.dataset.go); }; });
     s.el.querySelectorAll('[data-set]').forEach((b) => {
       b.onclick = () => {
-        const k = b.dataset.set; settings[k] = !settings[k]; saveSettings(); Sfx.cue('pick');
+        const k = b.dataset.set; settings[k] = !settings[k]; saveSettings(); Sfx.cue('pick'); track('setting', { name: k, value: settings[k] });
         b.querySelector('.arc-switch').classList.toggle('on', settings[k]);
         if (window.onArcadeSettings) window.onArcadeSettings(k);
       };
@@ -261,7 +261,7 @@
       const el = s.el.querySelector(id), paint = () => { el.style.setProperty('--v', el.value + '%'); el.nextElementSibling.textContent = el.value; };
       paint();
       el.oninput = () => { settings[key] = el.value / 100; paint(); applySettings(); };
-      el.onchange = () => { saveSettings(); if (after) after(); };
+      el.onchange = () => { saveSettings(); track('setting', { name: key, value: settings[key] }); if (after) after(); };
     };
     slider('#arcVol', 'volume', () => Sfx.play('gem')); slider('#arcMus', 'music');
     if (wire) wire(s);

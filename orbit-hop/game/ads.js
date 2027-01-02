@@ -121,7 +121,7 @@
 
   // called by the iOS shell
   function _native(what) {
-    if (what === 'loaded') { mode = 'ad'; el.hidden = true; }
+    if (what === 'loaded') { mode = 'ad'; el.hidden = true; Arcade.track('orbit_ad_loaded', {}); }
     else if (what === 'failed') { if (mode !== 'house') house(); el.hidden = !shown; }
     else if (what === 'rewardReady') rwReady = true;
     else if (what === 'rewardFailed') { rwReady = false; if (rwCb) rwDone(false); }

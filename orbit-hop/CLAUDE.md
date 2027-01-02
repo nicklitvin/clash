@@ -17,3 +17,5 @@ This folder is the stand-alone Orbit Hop app inside the Clash repository; its wo
   AdMob ids in `ios/OrbitHop/Info.plist`. All are public ids, not secrets.
 - The store listing is in 20 languages (`fastlane/metadata`), plus es-MX and fr-CA. `en-US` is the source: when it changes, change the others too.
   Limits: name and subtitle 30 characters, keywords 100, promotional text 170. Each description says the game is in English.
+- Store pictures: `node fastlane/shoot.mjs FONTS` (see its top) draws six per language with the game's own code; the words are in `fastlane/captions/`.
+  Redraw them when the look of the game changes.

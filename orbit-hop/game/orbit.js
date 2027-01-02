@@ -408,6 +408,7 @@ function startIntro() {
   fillInv(); G.mult = G.bestMult = 1 + upg.hot; G.me.shield = upg.hull > 0; G.me.o2 = o2Max();
   state = 'intro'; G.introT = 0; showButtons();
   Sfx.cue('ignite');
+  Arcade.track('orbit_run_start', { run: stats.runs + 1, best, paint: paint.id, skills: owned.size, wallet });
 }
 function finishIntro() {
   const m = G.me, p = G.planets[0];
@@ -436,6 +437,7 @@ function useItem(id) {
   if (state !== 'play' || !(inv[id] > 0) || !canUse(id)) { Sfx.cue('nope'); return; }
   const m = G.me;
   inv[id]--; G.used[id] = (G.used[id] || 0) + 1;
+  Arcade.track('orbit_item_use', { item: id, left: inv[id], planets: G.maxId, score: G.score });
   if (id === 'boost') {
     if (m.mode === 'orbit') launch(true);
     m.boostT = 0.9;
@@ -1394,7 +1396,7 @@ function openShop(from) {
     sh.el.querySelectorAll('[data-paint]').forEach((b) => {
       b.onclick = () => {
         const pt = PAINTS.find((x) => x.id === b.dataset.paint);
-        if (paints.includes(pt.id)) { paint = pt; saveProgress(); Sfx.cue('pick'); refresh(); return; }
+        if (paints.includes(pt.id)) { if (paint !== pt) Arcade.track('orbit_paint_use', { paint: pt.id }); paint = pt; saveProgress(); Sfx.cue('pick'); refresh(); return; }
         if (wallet < pt.price) { nope(); return; }
         wallet -= pt.price; paints.push(pt.id); paint = pt; saveProgress(); cheer();
         Arcade.track('orbit_paint_buy', { paint: pt.id, cost: pt.price, wallet });

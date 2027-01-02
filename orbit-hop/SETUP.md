@@ -62,17 +62,21 @@ If a run sits in "Queued" and then is cancelled, GitHub had no macOS machine fre
 
 Events are kept on the phone and sent in batches when there is a connection, so playing offline loses
 nothing (events older than about 4 days are dropped, which is Mixpanel's limit). Every event has
-`distinct_id` (an anonymous random ID), `platform` (`ios` or `web`) and `app_version`.
+`distinct_id` (an anonymous random ID), `platform` (`ios` or `web`), `app_version` and `test_build` (true on TestFlight: filter it out).
 
 | Event | Properties |
 |---|---|
 | `game_open` | |
+| `orbit_run_start` | run, best, paint, skills, wallet |
+| `orbit_item_use` | item, left, planets, score |
 | `orbit_run_end` | score, planets, top_combo, biggest_skip, cause, seconds, crystals, scoop_bonus, achievements_completed, new_best, skills, tree, items_used, paint |
 | `orbit_skill_buy` | node, skill, level, cost |
 | `orbit_skill_reset` | refunded, fee, wallet, tree |
-| `orbit_paint_buy` | paint, cost |
+| `orbit_paint_buy` / `orbit_paint_use` | paint, cost / paint (switched to one already owned) |
 | `orbit_achievement` / `orbit_achievement_claim` | id, reward |
-| `orbit_shop_open`, `orbit_achievements_open`, `orbit_guide_open` | |
+| `orbit_shop_open`, `orbit_achievements_open`, `orbit_guide_open`, `orbit_notes_open` | |
+| `orbit_ad_loaded` | (an ad arrived for the game-over screen) |
+| `setting` | name (volume, music, haptics), value |
 | `orbit_continue_ad` | score, planets (tapped Continue) |
 | `orbit_continue_ad_closed` | score (closed the ad early) |
 | `orbit_continue` | score, planets, combo, seconds, continues (watched it and flew on) |

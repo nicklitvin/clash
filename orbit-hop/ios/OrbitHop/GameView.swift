@@ -25,7 +25,7 @@ struct GameView: UIViewRepresentable {
                                                      forMainFrameOnly: true))
 
         // The real screen scale, so the canvas never draws at 1x while the web view is still starting.
-        contentController.addUserScript(WKUserScript(source: "window.NATIVE_SCALE = \(UIScreen.main.scale);",
+        contentController.addUserScript(WKUserScript(source: "window.NATIVE_SCALE = \(UIScreen.main.scale); window.NATIVE_TEST = \(AdConsent.isTestBuild);",
                                                      injectionTime: .atDocumentStart,
                                                      forMainFrameOnly: true))
 
