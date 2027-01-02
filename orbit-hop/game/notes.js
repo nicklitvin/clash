@@ -1,6 +1,9 @@
 // Patch notes, newest first. The first one must match the app version (scripts/bump.sh checks), and comes up as
 // "What's new" the first time that version opens.
 const PATCH_NOTES = [
+  { v: '1.3.2', date: 'January 2, 2027', notes: [
+    'Achievements are harder, with a few new ones to chase. You keep the crystals you already earned',
+  ] },
   { v: '1.3.1', date: 'January 2, 2027', notes: [
     'Just one ring around your combo now: the orange one that shows it cooling',
   ] },

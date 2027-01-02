@@ -151,29 +151,31 @@ const RESET_FEE = 25;
 const TROPHY = '<path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H4.2a2.8 2.8 0 0 0 3.3 4.4M17 5.5h2.8a2.8 2.8 0 0 1-3.3 4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v4M8 20.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
 const ACH = [
   // the long haul
-  ['runs25', 'Regular', 'Fly 25 times', 'runs', 25, 10], ['runs100', 'Frequent flyer', 'Fly 100 times', 'runs', 100, 80],
-  ['p25', 'Deep space', 'Reach 25 planets in one run', 'bestPlanets', 25, 10], ['p50', 'Voyager', 'Reach 50 planets in one run', 'bestPlanets', 50, 30],
-  ['p100', 'Edge of the map', 'Reach 100 planets in one run', 'bestPlanets', 100, 160],
-  ['sc250', 'High flyer', 'Score 250 in one run', 'bestScore', 250, 10], ['sc500', 'Star captain', 'Score 500 in one run', 'bestScore', 500, 25],
-  ['sc1000', 'Legend', 'Score 1,000 in one run', 'bestScore', 1000, 110], ['sc2500', 'Myth', 'Score 2,500 in one run', 'bestScore', 2500, 260],
-  ['c6', 'Blazing', 'Hit a x6 combo', 'bestMult', 6, 5], ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 20],
-  ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 75], ['c25', 'Off the charts', 'Hit the x25 combo cap', 'bestMult', 25, 220],
-  ['s2', 'Double skip', 'Skip 2 planets in one hop', 'bestSkip', 2, 10], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 30],
+  ['runs50', 'Regular', 'Fly 50 times', 'runs', 50, 15], ['runs250', 'Frequent flyer', 'Fly 250 times', 'runs', 250, 110],
+  ['p35', 'Deep space', 'Reach 35 planets in one run', 'bestPlanets', 35, 15], ['p60', 'Voyager', 'Reach 60 planets in one run', 'bestPlanets', 60, 45],
+  ['p120', 'Edge of the map', 'Reach 120 planets in one run', 'bestPlanets', 120, 180],
+  ['sc600', 'High flyer', 'Score 600 in one run', 'bestScore', 600, 15], ['sc1500', 'Star captain', 'Score 1,500 in one run', 'bestScore', 1500, 40],
+  ['sc3000', 'Legend', 'Score 3,000 in one run', 'bestScore', 3000, 120], ['sc6000', 'Myth', 'Score 6,000 in one run', 'bestScore', 6000, 270],
+  ['c10', 'Inferno', 'Hit a x10 combo', 'bestMult', 10, 5], ['c15', 'Cosmic', 'Hit a x15 combo', 'bestMult', 15, 15],
+  ['c25', 'Off the charts', 'Hit the x25 combo cap', 'bestMult', 25, 50], ['max15', 'Overheated', 'Stay at x25 for 15 hops in a row', 'maxRun', 15, 200],
+  ['s2x3', 'Double skip', 'Skip 2 planets in one hop, 3 times in one run', 'doubles', 3, 20], ['s3', 'Triple skip', 'Skip 3 planets in one hop', 'bestSkip', 3, 30],
   ['s4', 'Quad skip', 'Skip 4 planets in one hop', 'bestSkip', 4, 150],
-  ['sk250', 'Leapfrog', 'Skip 250 planets in total', 'skipsTotal', 250, 70], ['g1000', 'Hoarder', 'Collect 1,000 crystals in total', 'crystalsTotal', 1000, 70],
+  ['sk500', 'Leapfrog', 'Skip 500 planets in total', 'skipsTotal', 500, 90], ['g2500', 'Hoarder', 'Collect 2,500 crystals in total', 'crystalsTotal', 2500, 100],
   // the odd ones
-  ['lava2', 'Chain reaction', 'Hop from a collapsing lava planet straight onto another one', 'lavaChain', 1, 40],
-  ['fast2', 'Speed demon', 'Hop from a FAST planet straight onto another FAST planet', 'fastChain', 1, 25],
-  ['needle', 'Thread the needle', 'Skip a planet and land on a tiny moon', 'needle', 1, 40],
-  ['gasp', 'Last gasp', 'Land with less than a tenth of your oxygen left', 'gasp', 1, 15],
-  ['lava3', 'Hot feet', 'Land on 3 lava planets in a row', 'lavaRow', 3, 80],
-  ['burn', 'Keep it burning', 'Stay at x10 or higher for 12 hops in a row', 'hotRun', 12, 110],
-  ['tour', 'Tourist', 'Land on all 8 kinds of planet in one run', 'tour', 8, 40],
-  ['bare', 'Bare hands', 'Score 400 without using a power-up', 'bestBare', 400, 80],
+  ['lava2', 'Chain reaction', 'Hop from a collapsing lava planet straight onto another one', 'lavaChain', 1, 30],
+  ['fast3', 'Speed demon', 'Land on 3 FAST planets in a row', 'fastRow', 3, 50],
+  ['needle2', 'Thread the needle', 'Skip 2 planets and land on a tiny moon', 'needle2', 1, 60],
+  ['gasp5', 'Last gasp', 'Land with less than 5% of your oxygen left', 'gasp5', 1, 25],
+  ['lava4', 'Hot feet', 'Land on 4 lava planets in a row', 'lavaRow', 4, 120],
+  ['clean', 'No chill', 'Reach 30 planets without circling any for 2 seconds', 'cleanRun', 30, 100],
+  ['tour25', 'Tourist', 'Land on all 8 kinds of planet within 25 planets', 'tour25', 8, 50],
+  ['bare1000', 'Bare hands', 'Score 1,000 without using a power-up', 'bestBare', 1000, 90],
   ['saved', 'Not today', 'Let a shield save you from a collapsing planet', 'shieldLava', 1, 20],
-  ['long', 'Marathon', 'Stay alive for 3 minutes in one run', 'bestTime', 180, 50],
-  ['n10', 'Fast learner', 'Learn 10 skills', 'nodes', 10, 30], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
+  ['pure50', 'First try', 'Reach 50 planets without continuing', 'bestPure', 50, 50],
+  ['n15', 'Fast learner', 'Learn 15 skills', 'nodes', 15, 35], ['nall', 'Fully loaded', 'Learn every skill in the tree', 'nodes', TREE.length, 400],
 ].map(([id, name, desc, stat, goal, reward]) => ({ id, name, desc, stat, goal, reward }));
+// 1.3.2 made these harder under new ids: a finished one that was never claimed still pays
+for (const [id, pay] of Object.entries({ runs25: 10, runs100: 80, p25: 10, p50: 30, p100: 160, sc250: 10, sc500: 25, sc1000: 110, sc2500: 260, c6: 5, s2: 10, sk250: 70, g1000: 70, fast2: 25, needle: 40, gasp: 15, lava3: 80, burn: 110, tour: 40, bare: 80, long: 50, n10: 30 })) if (achDone[id] && !achClaimed[id]) { achClaimed[id] = Date.now(); wallet += pay; }
 const achCount = () => ACH.filter((a) => achDone[a.id]).length;
 const toClaim = () => ACH.filter((a) => achDone[a.id] && !achClaimed[a.id]);
 function checkAch() {
@@ -433,6 +435,7 @@ const COOL = (mult) => 0.9 / (1 + mult * 0.08);   // seconds of circling that co
 // Once the quick hop is missed, the combo cools down 1 at a time until you leave. Never in flight, and never on the launch pad.
 const cooling = () => G.me.mode === 'orbit' && G.me.p && G.me.p.kind !== 'home' && G.mult > 1 && G.t - G.landT >= QUICK;
 function coolDown(dt) {
+  if (G.me.mode === 'orbit' && G.me.p && G.me.p.kind !== 'home' && G.t - G.landT > 2) G.lingered = true;
   if (!cooling()) { G.coolT = 0; return; }
   G.coolT += dt;
   if (G.coolT >= COOL(G.mult)) { G.coolT = 0; G.mult--; }
@@ -659,12 +662,15 @@ function land(p, dx, dy, d) {
     // the odd achievements
     const from = m.from;
     if (p.kind === 'unstable' && from && from.kind === 'unstable') stats.lavaChain = 1;
-    if (p.zone === 'fast' && from && from.zone === 'fast') stats.fastChain = 1;
-    if (skipped && p.kind === 'tiny') stats.needle = 1;
-    if (m.o2 < o2Max() * 0.1) stats.gasp = 1;
+    G.fastRow = p.zone === 'fast' ? (G.fastRow || 0) + 1 : 0; hi('fastRow', G.fastRow);
+    if (skipped > 1 && p.kind === 'tiny') stats.needle2 = 1;
+    if (skipped > 1) hi('doubles', G.doubles = (G.doubles || 0) + 1);
+    if (m.o2 < o2Max() * 0.05) stats.gasp5 = 1;
     G.lavaRow = p.kind === 'unstable' ? (G.lavaRow || 0) + 1 : 0; hi('lavaRow', G.lavaRow);
-    G.hotRun = G.mult >= 10 ? (G.hotRun || 0) + 1 : 0; hi('hotRun', G.hotRun);
-    (G.types || (G.types = new Set())).add(p.type); hi('tour', G.types.size);
+    G.maxRun = G.mult >= MULT_MAX ? (G.maxRun || 0) + 1 : 0; hi('maxRun', G.maxRun);
+    if (!G.lingered) hi('cleanRun', G.maxId);
+    if (!G.continues) hi('bestPure', G.maxId);
+    if (G.maxId <= 25) { (G.types || (G.types = new Set())).add(p.type); hi('tour25', G.types.size); }
     if (!Object.keys(G.used).length) hi('bestBare', G.score);
     hi('bestTime', Math.floor(G.t));
     checkAch();
