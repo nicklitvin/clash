@@ -95,6 +95,12 @@ drawRocket = function (g, x, y, ang, pt, thrust, t, hatch = 0) {
   if (!hatch) { g.fillStyle = '#9cc4ee'; g.beginPath(); g.arc(0.5, 0, 1.6, 0, 7); g.fill(); }
   g.restore();
 };
+// the magnet a planet holds out while it pulls you in. a: which way the rocket is, k: how far out it is, 0 to 1
+drawMagnet = function (g, p, a, k) {
+  const r = p.r - 4 + 11 * k; g.save(); g.translate(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); g.rotate(a); g.scale(k, k);
+  g.strokeStyle = RED; g.lineWidth = 5.5; g.lineCap = 'butt'; g.beginPath(); g.moveTo(5, -6.5); g.lineTo(0, -6.5); g.arc(0, 0, 6.5, -Math.PI / 2, Math.PI / 2, true); g.lineTo(5, 6.5); g.stroke();
+  g.fillStyle = CREAM; g.fillRect(4.5, -9.25, 4.5, 5.5); g.fillRect(4.5, 3.75, 4.5, 5.5); g.restore();
+};
 drawPad = function (g, p) { g.save(); g.translate(p.x, p.y - p.r); g.fillStyle = CREAM; g.fillRect(-9, -1.5, 18, 3); g.restore(); };
 // the ad, or a tip, on a plain paper card
 drawTV = function (x, y, w, h, scr) {

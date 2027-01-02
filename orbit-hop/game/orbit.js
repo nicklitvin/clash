@@ -339,6 +339,7 @@ function planetSprite(p, px) {
 }
 
 // ---------------------------------------------------------------- game state
+let drawMagnet;   // in paper.js
 const T = {};   // the look's own colours and title, filled in by paper.js
 let G, state = 'title', deadT = 0, best = Arcade.best('orbit'), scorePop = 0;
 const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math.random() * 2000, z: rand(0.1, 0.6), s: Math.random() < 0.85 ? 1 : 2, tw: Math.random() * 7 }));
@@ -1021,10 +1022,6 @@ function draw() {
   }
   // tractor beam
   if (state === 'play' && m.magnet) {
-    if (m.mode === 'fly' && m.magTarget) {
-      ctx.strokeStyle = 'rgba(255,90,110,.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -now * 30;
-      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.magTarget.x, m.magTarget.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
-    }
     ctx.strokeStyle = 'rgba(255,90,110,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(m.x, m.y, 15 + Math.sin(now * 6), 0, 7); ctx.stroke();
   }
   // the paint job's trail, then the combo's coloured puffs
@@ -1033,11 +1030,14 @@ function draw() {
     if (s.col) { const k = s.t / 0.75; ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, (2.6 + Math.min(G.mult, 15) * 0.12) * (1 - k * 0.6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     else { const k = s.t / 0.5; ctx.fillStyle = `rgba(200,205,215,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(s.x, s.y, 1.5 + k * 4, 0, 7); ctx.fill(); }
   }
-  // magnetic hull pulling you in
-  if (state === 'play' && m.mode === 'fly' && m.pull) {
-    const p = m.pull; ctx.strokeStyle = `rgba(255,209,102,${0.25 + 0.45 * m.pullK})`; ctx.lineWidth = 1.2; ctx.setLineDash([2, 5]); ctx.lineDashOffset = now * 40;
-    for (const o of [-0.35, 0, 0.35]) { const a = Math.atan2(m.y - p.y, m.x - p.x) + o * 0.5; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.quadraticCurveTo((m.x + p.x) / 2 + Math.cos(a + 1.57) * 14 * o, (m.y + p.y) / 2 + Math.sin(a + 1.57) * 14 * o, p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  // a planet pulling you in (Tractor beam or Magnetic hull) holds out a little magnet, and puts it away once you land
+  const puller = state === 'play' && m.mode === 'fly' ? (m.magnet && m.magTarget) || m.pull : null, mg = G.mag;
+  if (puller && (!mg || mg.p !== puller)) G.mag = { p: puller, k: 0, t };
+  if (G.mag) {
+    const g = G.mag, want = puller ? (m.magnet ? 1 : Math.min(1, m.pullK * 2.6)) : 0, d = Math.max(0, t - g.t) * 9; g.t = t;
+    g.k += clamp(want - g.k, -d, d);
+    if (puller) g.a = Math.atan2(m.y - g.p.y, m.x - g.p.x);
+    if (g.k > 0.02 && !g.p.dead) drawMagnet(ctx, g.p, g.a, g.k * g.k * (3 - 2 * g.k)); else if (!puller) G.mag = null;
   }
   // the rocket
   if (state !== 'dead') {
