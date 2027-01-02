@@ -1,4 +1,4 @@
-// Orbit Hop's sound effects, theme tune and vibration. Everything is synthesized: no audio files.
+// Orbit Hop's sound effects, theme tune and vibration. The effects are synthesized; the theme is a recording (theme.mp3).
 // Sfx.cue('launch') plays a moment's sound together with its vibration.
 //
 // One plucked string, a wooden knock and a puff of air make every sound. They're dry, low and short on purpose:
@@ -6,9 +6,9 @@
 // Every note comes from one scale, the theme's, so sounds that overlap still fit together.
 (function () {
   'use strict';
-  // D major pentatonic, from the D below middle C up. Whole numbers are steps on the scale.
+  // C major pentatonic (the track is in C), from the C below middle C up. Whole numbers are steps on the scale.
   const STEPS = [0, 2, 4, 7, 9];
-  const note = (i) => 146.83 * Math.pow(2, (STEPS[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
+  const note = (i) => 130.81 * Math.pow(2, (STEPS[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 
   // A plucked string (Karplus-Strong): a soft burst of noise goes round and round a loop one wave long, losing its
   // top a little each time, the way a real string does. Made once for each pitch and length, then kept.
@@ -117,47 +117,26 @@
     revive: (r) => { r.air(0.5, 300, 1300, 0.25, 0, 0.7); r.pluck(note(3), 0.32, 1, 0.1); r.pluck(note(5), 0.32, 1.2, 0.24); },
   };
 
-  // ---- the theme: the string on its own, picked slowly, with room to breathe. Built once into a buffer that loops ----
-  const BEAT = 0.82, BARS = 16, BAR = BEAT * 4, LOOP = BAR * BARS, TAIL = 3, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  // each bar: [beat, note]
-  const SONG = [
-    [[0, 50], [1, 57], [2.5, 66]], [[0, 50], [1, 57], [2, 64]], [[0, 55], [1, 59], [2.5, 66]], [[0, 55], [1, 62]],
-    [[0, 50], [1, 57], [2.5, 66], [3, 69]], [[0, 50], [1, 57], [2, 64]], [[0, 52], [1, 59], [2.5, 67], [3, 66]], [[0, 45], [1, 57], [2, 64]],
-    [[0, 47], [1, 54], [2, 66], [3, 69]], [[0, 47], [1, 54], [2.5, 64]], [[0, 55], [1, 59], [2, 62], [3, 66]], [[0, 55], [1, 59], [2.5, 64]],
-    [[0, 52], [1, 59], [2, 67], [3.5, 66]], [[0, 45], [1, 57], [2.5, 64]], [[0, 50], [1, 57], [2, 62]], [[0, 50]],
-  ];
-  // Bar by bar, so the phone never stalls. What rings on past the end lands on the start, so the loop has no seam
-  function theme(ac, done) {
-    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!O) return;
-    const sr = 24000, n = Math.round(LOOP * sr), buf = ac.createBuffer(2, n, sr), len = Math.round((BAR + TAIL) * sr);
-    const bar = (i) => {
-      if (i === BARS) { done(buf); return; }
-      const oc = new O(2, len, sr), r = rig(oc, oc.destination);
-      // a hand is never exactly on the beat, or equally hard twice
-      SONG[i].forEach(([b, m], k) => { const h = Math.sin(i * 12.9 + k * 78.2); r.pluck(hz(m), (k ? 0.3 : 0.34) + 0.04 * h, 3.2, 0.02 + b * BEAT + 0.012 * h); });
-      oc.oncomplete = (e) => {
-        const from = Math.round(i * BAR * sr);
-        for (let c = 0; c < 2; c++) { const a = e.renderedBuffer.getChannelData(c), b = buf.getChannelData(c); for (let k = 0, q = from; k < len; k++) { b[q] += a[k]; if (++q === n) q = 0; } }
-        setTimeout(() => bar(i + 1), 30);
-      };
-      oc.startRendering();
-    };
-    bar(0);
-  }
-  // starts, stops or fades the theme to match the Music slider, and carries on where it was after an ad or another app
-  let tune = null, making = false, src = null, srcAc = null, began = 0;
+  // ---- the theme: the recorded track, 114 BPM. It loops over 20 whole bars, so the beat never slips ----
+  const BPM = 114, SPB = 60 / BPM, FROM = 0.104, LEN = SPB * 80, TO = FROM + LEN;
+  let tune = null, making = false, src = null, srcAc = null, began = 0, at = FROM;
   function music() {
     const a = Arcade.band, vol = Arcade.settings.music;
     if (!a) return;
-    if (src && srcAc !== a.ac) { began = (((srcAc.currentTime - began) % LOOP) + LOOP) % LOOP; src.disconnect(); src = null; }
-    if (!vol) { if (src) { src.stop(); src.disconnect(); src = null; began = 0; } return; }
-    if (!tune) { if (!making) { making = true; theme(a.ac, (b) => { tune = b; music(); }); } return; }
+    if (src && srcAc !== a.ac) { at = place(srcAc.currentTime); src.disconnect(); src = null; }
+    if (!vol) { if (src) { src.stop(); src.disconnect(); src = null; at = FROM; } return; }
+    if (!tune) {
+      if (making) return; making = true;
+      fetch('game/theme.mp3').then((r) => r.arrayBuffer()).then((d) => new Promise((ok, no) => a.ac.decodeAudioData(d, ok, no))).then((d) => { tune = d; music(); }).catch(() => { making = false; });
+      return;
+    }
     if (src) { a.band.gain.setTargetAtTime(Math.pow(vol, 1.6), a.ac.currentTime, 0.05); return; }
-    srcAc = a.ac; src = srcAc.createBufferSource(); src.buffer = tune; src.loop = true; src.connect(a.band);
-    a.band.gain.setValueAtTime(0, srcAc.currentTime); src.start(0, began); began = srcAc.currentTime - began;
-    a.band.gain.setTargetAtTime(Math.pow(vol, 1.6), srcAc.currentTime, 0.8);
+    srcAc = a.ac; src = srcAc.createBufferSource(); src.buffer = tune; src.loop = true; src.loopStart = FROM; src.loopEnd = TO;
+    src.connect(a.band);
+    a.band.gain.setValueAtTime(0, srcAc.currentTime); began = srcAc.currentTime - (at - FROM); src.start(0, at);
+    a.band.gain.setTargetAtTime(Math.pow(vol, 1.6), srcAc.currentTime, 0.25);
   }
+  const place = (t) => FROM + ((((t - began) % LEN) + LEN) % LEN);
   Arcade.onAudio = music;
 
   // Which vibration goes with each sound (ios/OrbitHop/Haptics.swift has the patterns). No entry: sound only.
@@ -180,5 +159,5 @@
     play(name, k);
     if (FEEL[name]) Arcade.buzz(FEEL[name], FORCE[name] ? FORCE[name](k) : 1);
   }
-  window.Sfx = { cue, play, rig, SOUNDS, FEEL, theme, get playing() { return !!src; } };
+  window.Sfx = { cue, play, rig, SOUNDS, FEEL, get playing() { return !!src; } };
 })();

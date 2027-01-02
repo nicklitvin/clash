@@ -339,6 +339,7 @@ function planetSprite(p, px) {
 }
 
 // ---------------------------------------------------------------- game state
+const T = {};   // the look's own colours and title, filled in by paper.js
 let G, state = 'title', deadT = 0, best = Arcade.best('orbit'), scorePop = 0;
 const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math.random() * 2000, z: rand(0.1, 0.6), s: Math.random() < 0.85 ? 1 : 2, tw: Math.random() * 7 }));
 
@@ -936,7 +937,7 @@ function drawPlanet(g, p, t, onIt, px) {
       for (const off of [0, 5]) { const bx = cx - Math.cos(dir) * off, by = cy - Math.sin(dir) * off; g.beginPath(); g.moveTo(bx + Math.cos(dir + 2.4) * 4, by + Math.sin(dir + 2.4) * 4); g.lineTo(bx, by); g.lineTo(bx + Math.cos(dir - 2.4) * 4, by + Math.sin(dir - 2.4) * 4); g.stroke(); }
     }
     g.globalAlpha = 1; g.lineCap = 'butt';
-    if (!p.visited) { g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(fast ? 'FAST' : 'SLOW', x, y + wr + 13); }
+    if (!p.visited) { g.font = '800 9px "Londrina Solid", sans-serif'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(fast ? 'FAST' : 'SLOW', x, y + wr + 13); }
   }
   if (p.kind === 'moving') {
     g.strokeStyle = p.col; g.globalAlpha = 0.55; g.lineWidth = 1.4; g.lineJoin = 'round';
@@ -1009,7 +1010,7 @@ function draw() {
   for (const p of G.planets) if (!p.dead) drawPlanet(ctx, p, t, p === m.p && m.mode === 'orbit', p.kind === 'home' ? scale * dpr * 2 : px);
   if (G.planets[0] && G.planets[0].kind === 'home') drawPad(ctx, G.planets[0]);
   // crystals
-  for (const g of G.gems) if (!g.got) crystal(ctx, g.x, g.y + Math.sin(t * 3 + g.ph) * 2.5, 7, Math.sin(t * 1.5 + g.ph) * 0.25);
+  if (state !== 'title') for (const g of G.gems) if (!g.got) crystal(ctx, g.x, g.y + Math.sin(t * 3 + g.ph) * 2.5, 7, Math.sin(t * 1.5 + g.ph) * 0.25);
   // space rocks
   for (const r of G.rocks) {
     ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.a);
@@ -1048,8 +1049,8 @@ function draw() {
   for (const f of G.fx) {
     const k = f.t / f.life;
     if (f.text) {
-      ctx.globalAlpha = 1 - k * k; ctx.font = `800 ${f.huge ? 22 : f.big ? 16 : 14}px "Exo 2", sans-serif`; ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(f.text, f.x + 0.8, f.y - k * 24 + 0.8); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y - k * 24);
+      ctx.globalAlpha = 1 - k * k; ctx.font = `800 ${f.huge ? 22 : f.big ? 16 : 14}px "Londrina Solid", sans-serif`; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(f.text, f.x + 0.8, f.y - k * 24 + 0.8); ctx.fillStyle = T.tint(f.col); ctx.fillText(f.text, f.x, f.y - k * 24);
     } else if (f.ring) {
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.col || '#ffd08a'; ctx.lineWidth = f.w || 2; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + k * (f.grow || 40), 0, 7); ctx.stroke();
     } else if (f.star) {
@@ -1061,8 +1062,6 @@ function draw() {
   }
   ctx.globalAlpha = 1;
   ctx.restore();
-  if (G.flash > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,220,180,${G.flash * 0.35})`; ctx.fillRect(0, 0, cv.width, cv.height); }
-  if (G.slowT > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(150,110,255,${Math.min(0.12, G.slowT * 0.1)})`; ctx.fillRect(0, 0, cv.width, cv.height); }
 }
 // Oxygen countdown: a ring around the rocket that empties while you fly between planets.
 function drawO2(m, now) {
@@ -1079,7 +1078,7 @@ function drawO2(m, now) {
 
 // ---------------------------------------------------------------- HUD and screens
 function txt(s, x, y, size, col, weight = 800, align = 'center') {
-  ctx.font = `${weight} ${size}px "Exo 2", sans-serif`; ctx.textAlign = align;
+  ctx.font = `${weight} ${size}px "Londrina Solid", sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s, x + 1, y + 1.5);
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
@@ -1104,10 +1103,10 @@ function hud(dt) {
         if (Math.random() < 0.5 + Math.min(0.5, G.mult / 20)) G.hudFx.push({ x: bx + rand(-R, R) * 0.8, y: by + rand(-R, R) * 0.5, vy: -rand(30, 70), t: 0, life: rand(0.4, 0.8), col, s: rand(2, 4.5) });
         ctx.shadowColor = col; ctx.shadowBlur = 12 + Math.min(18, G.mult);
       }
-      ctx.fillStyle = G.mult > 1 ? '#0a0c16' : 'rgba(10,12,22,.6)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+      ctx.fillStyle = G.mult > 1 ? T.ink : 'rgba(10,12,22,.6)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 3; ctx.strokeStyle = G.mult > 1 ? col : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
-      if (left > 0) { ctx.strokeStyle = '#8fe8ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke(); ctx.lineCap = 'butt'; }
+      if (left > 0) { ctx.strokeStyle = T.tint('#8fe8ff'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke(); ctx.lineCap = 'butt'; }
       if (G.mult > 1) { txt('x' + G.mult, 0, R * 0.32, Math.round(R * 0.95), '#fff'); }
       else { ctx.globalAlpha = 0.7; txt('QUICK', 0, 4, 10, '#8fe8ff'); ctx.globalAlpha = 1; }
       ctx.restore();
@@ -1121,12 +1120,6 @@ function hud(dt) {
       txt('x' + G.broke.mult, bx - 14 - k * 30, by + k * k * 120, 24, G.broke.col); txt('COMBO LOST', bx + 10 + k * 20, by + 30 + k * k * 90, 13, '#ff8a6a');
       ctx.globalAlpha = 1;
     }
-    // the screen edges glow at a big combo
-    if (G.mult >= 6) {
-      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-      v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, hexA(G.mult >= 15 ? '#7dfcff' : tier[2], Math.min(0.3, 0.08 + (G.mult - 6) * 0.015) * (0.8 + 0.2 * Math.sin(now * 6))));
-      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    }
     // the big banner: skips and new heat levels
     if (G.banner) {
       const b = G.banner, k = b.t / 1.5, inK = Math.min(1, b.t / 0.18), sc = (b.big ? 1.15 : 1) * (0.6 + 0.4 * (1 - Math.pow(1 - inK, 3))) + (inK < 1 ? 0 : 0.04 * Math.sin(b.t * 20) * (1 - k));
@@ -1138,7 +1131,7 @@ function hud(dt) {
     if (G.crystals) { crystal(ctx, W - 58, top + 20, 8, 0); txt(G.crystals, W - 44, top + 26, 18, '#fff', 800, 'left'); }
   }
   if (state === 'title') {
-    txt('ORBIT HOP', W / 2, H * 0.17, 46, '#ffffff', 800);
+    T.title();
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 3.5); txt('TAP TO LAUNCH', W / 2, H * 0.82, 20, '#fff'); ctx.globalAlpha = 1;
     txt(`best ${best}`, W / 2, H * 0.82 + 26, 14, '#8d97b3', 600);
     placeShop(H * 0.82 - 88, 1);
@@ -1180,11 +1173,11 @@ function hud(dt) {
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(px + 20, py + ph - 46, pw - 40, 1);
     const fy = py + ph - 19;
     crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals + G.bonus}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
-    ctx.font = '800 15px "Exo 2", sans-serif'; let ex = px + 44 + ctx.measureText(`+${G.crystals + G.bonus}`).width + 8;
+    ctx.font = '800 15px "Londrina Solid", sans-serif'; let ex = px + 44 + ctx.measureText(`+${G.crystals + G.bonus}`).width + 8;
     const extra = [];
     if (G.bonus) extra.push([`${G.bonus} scoop`, '#8ff0ff']);
     if (G.achNew) extra.push([`${G.achNew} to claim`, '#ffd166']);
-    for (const [t, c] of extra) { txt(t, ex, fy - 1, 10.5, hexA(c, 0.85), 800, 'left'); ctx.font = '800 10.5px "Exo 2", sans-serif'; ex += ctx.measureText(t).width + 8; }
+    for (const [t, c] of extra) { txt(t, ex, fy - 1, 10.5, hexA(c, 0.85), 800, 'left'); ctx.font = '800 10.5px "Londrina Solid", sans-serif'; ex += ctx.measureText(t).width + 8; }
     if (G.newBest) {
       const nb = 1 + 0.05 * Math.sin(now * 8);
       ctx.save(); ctx.translate(px + pw - 26, fy - 5); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12; txt('★ NEW BEST', 0, 5, 15, '#ffd166', 800, 'right'); ctx.restore();
@@ -1510,7 +1503,7 @@ function drawArt(c, id, t) {
     const v = (Math.sin(t * 1.2) + 1) / 2, low = v < 0.3;
     g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(-30, -5, 60, 10);
     g.fillStyle = low ? '#ff6a6a' : '#7dffb2'; g.fillRect(-30, -5, 60 * v, 10);
-    g.fillStyle = '#e6ecf8'; g.font = '800 12px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('O\u2082', 0, -12);
+    g.fillStyle = '#e6ecf8'; g.font = '800 12px "Londrina Solid", sans-serif'; g.textAlign = 'center'; g.fillText('O\u2082', 0, -12);
   } else if (id === 'gem') {
     crystal(g, 0, Math.sin(t * 3) * 3, 14, Math.sin(t * 1.5) * 0.3);
   } else if (id === 'rock') {
@@ -1539,12 +1532,12 @@ function drawArt(c, id, t) {
     g.fillStyle = '#0a0c16'; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill();
     g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.stroke();
     if (id === 'quick') { const left = 1 - (t % 1.6) / 1.6; g.strokeStyle = '#8fe8ff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + 6.28 * left); g.stroke(); g.lineCap = 'butt'; }
-    g.fillStyle = '#fff'; g.font = '800 17px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('x' + m, 0, 6);
-    if (id === 'combo' && tierOf(m)[1]) { g.fillStyle = col; g.font = '800 8px "Exo 2", sans-serif'; g.fillText(tierOf(m)[1], 0, 34); }
+    g.fillStyle = '#fff'; g.font = '800 17px "Londrina Solid", sans-serif'; g.textAlign = 'center'; g.fillText('x' + m, 0, 6);
+    if (id === 'combo' && tierOf(m)[1]) { g.fillStyle = col; g.font = '800 8px "Londrina Solid", sans-serif'; g.fillText(tierOf(m)[1], 0, 34); }
   } else if (id === 'skip') {
     [-28, 0, 28].forEach((x, i) => { const p = fakePlanet('s' + i, i === 1 ? 'rock' : 'terra', 8, { well: 0 }); p.x = x; p.y = 12; P(p); });
     g.strokeStyle = '#7dffb2'; g.lineWidth = 1.6; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(-28, 2); g.quadraticCurveTo(0, -34, 28, 2); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#7dffb2'; g.font = '800 9px "Exo 2", sans-serif'; g.textAlign = 'center'; g.fillText('SKIP!', 0, -20 + Math.sin(t * 4) * 1.5);
+    g.fillStyle = '#7dffb2'; g.font = '800 9px "Londrina Solid", sans-serif'; g.textAlign = 'center'; g.fillText('SKIP!', 0, -20 + Math.sin(t * 4) * 1.5);
 
   }
 }
@@ -1649,7 +1642,6 @@ function frame(now) {
   }
   draw(); hud(dt);
   if (document.body.dataset.state !== state) document.body.dataset.state = state;   // the settings button is fainter in flight
-}
-requestAnimationFrame(frame);
+}   // paper.js starts it, once the look is in place
 window.OrbitDebug = { get G() { return G; }, tap, update, die, useItem, launch, get state() { return state; }, get inv() { return inv; }, get upg() { return upg; },
   setWallet: (n) => { wallet = n; showButtons(); }, openShop, openAch, openGuide, o2Max, SKILLS, TREE, owned, stats, achDone, achClaimed, toClaim, checkAch, spent };
