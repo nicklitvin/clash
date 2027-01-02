@@ -1174,7 +1174,14 @@ function hud(dt) {
     // footer: crystals earned, and your best
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(px + 20, py + ph - 46, pw - 40, 1);
     const fy = py + ph - 19;
-    crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals + G.bonus}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
+    crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
+    // what the Crystal scoop skill added pops in beside what you picked up yourself
+    const bk = G.bonus ? clamp((deadT - 0.9) / 0.3, 0, 1) : 0;
+    if (bk) {
+      ctx.font = '800 15px "Londrina Solid", sans-serif';
+      const bx = px + 52 + ctx.measureText(`+${G.crystals}`).width, s = 1 + 0.35 * Math.sin(bk * Math.PI);
+      ctx.save(); ctx.globalAlpha = ease * bk; ctx.translate(bx, fy); ctx.scale(s, s); txt(`+${G.bonus} from skill`, 0, 0, 15, '#ffd166', 800, 'left'); ctx.restore();
+    }
     if (G.newBest) {
       const nb = 1 + 0.05 * Math.sin(now * 8);
       ctx.save(); ctx.translate(px + pw - 26, fy - 5); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12; txt('★ NEW BEST', 0, 5, 15, '#ffd166', 800, 'right'); ctx.restore();
