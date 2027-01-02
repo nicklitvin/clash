@@ -1173,11 +1173,6 @@ function hud(dt) {
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(px + 20, py + ph - 46, pw - 40, 1);
     const fy = py + ph - 19;
     crystal(ctx, px + 30, fy - 5, 7, 0); txt(`+${G.crystals + G.bonus}`, px + 44, fy, 15, '#e6ecf8', 800, 'left');
-    ctx.font = '800 15px "Londrina Solid", sans-serif'; let ex = px + 44 + ctx.measureText(`+${G.crystals + G.bonus}`).width + 8;
-    const extra = [];
-    if (G.bonus) extra.push([`${G.bonus} scoop`, '#8ff0ff']);
-    if (G.achNew) extra.push([`${G.achNew} to claim`, '#ffd166']);
-    for (const [t, c] of extra) { txt(t, ex, fy - 1, 10.5, hexA(c, 0.85), 800, 'left'); ctx.font = '800 10.5px "Londrina Solid", sans-serif'; ex += ctx.measureText(t).width + 8; }
     if (G.newBest) {
       const nb = 1 + 0.05 * Math.sin(now * 8);
       ctx.save(); ctx.translate(px + pw - 26, fy - 5); ctx.scale(nb, nb); ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 12; txt('★ NEW BEST', 0, 5, 15, '#ffd166', 800, 'right'); ctx.restore();
