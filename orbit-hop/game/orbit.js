@@ -1101,13 +1101,12 @@ function hud(dt) {
   scorePop = Math.max(0, scorePop - dt * 4);
   if (state === 'play') {
     ctx.save(); ctx.translate(W / 2, top + 30); ctx.scale(1 + scorePop * 0.25, 1 + scorePop * 0.25); txt(G.score, 0, 12, 42, '#fff'); ctx.restore();
-    // combo badge: grows hotter with the multiplier; the ring around it drains while a quick hop still counts, then once for each combo lost to cooling
-    const m = G.me, left = m.mode === 'orbit' && m.p && m.p.kind !== 'home' ? 1 - (G.t - G.landT) / QUICK : 0;
+    // combo badge: grows hotter with the multiplier; once it starts cooling, the ring around it drains for each combo about to go
     const bx = W / 2, by = top + 92, tier = tierOf(G.mult), col = G.mult >= 15 ? `hsl(${(now * 160) % 360},100%,70%)` : tier[2];
     // its sparks go behind it, so the number stays readable
     for (const f of G.hudFx) { f.t += dt; f.y += f.vy * dt; const k = f.t / f.life; ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (1 - k * 0.5), 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.t < f.life);
-    if (G.mult > 1 || left > 0) {
+    if (G.mult > 1) {
       const R = 22 + Math.min(10, G.mult * 0.6), pop = 1 + G.comboPop * 0.45, wob = G.mult >= 6 ? Math.sin(now * 13) * 0.06 : 0;
       ctx.save(); ctx.translate(bx, by); ctx.scale(pop, pop); ctx.rotate(wob);
       if (G.mult >= 3) {
@@ -1115,13 +1114,12 @@ function hud(dt) {
         if (Math.random() < 0.5 + Math.min(0.5, G.mult / 20)) G.hudFx.push({ x: bx + rand(-R, R) * 0.8, y: by + rand(-R, R) * 0.5, vy: -rand(30, 70), t: 0, life: rand(0.4, 0.8), col, s: rand(2, 4.5) });
         ctx.shadowColor = col; ctx.shadowBlur = 12 + Math.min(18, G.mult);
       }
-      ctx.fillStyle = G.mult > 1 ? T.ink : 'rgba(10,12,22,.6)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+      ctx.fillStyle = T.ink; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.lineWidth = 3; ctx.strokeStyle = G.mult > 1 ? col : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
-      const ring = left > 0 ? left : cooling() ? 1 - G.coolT / COOL(G.mult) : 0;
-      if (ring > 0) { ctx.strokeStyle = left > 0 ? T.tint('#8fe8ff') : '#ff7a3d'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ring); ctx.stroke(); ctx.lineCap = 'butt'; }
-      if (G.mult > 1) { txt('x' + G.mult, 0, R * 0.32, Math.round(R * 0.95), '#fff'); }
-      else { ctx.globalAlpha = 0.7; txt('QUICK', 0, 4, 10, '#8fe8ff'); ctx.globalAlpha = 1; }
+      ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+      const ring = cooling() ? 1 - G.coolT / COOL(G.mult) : 0;
+      if (ring > 0) { ctx.strokeStyle = '#ff7a3d'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ring); ctx.stroke(); ctx.lineCap = 'butt'; }
+      txt('x' + G.mult, 0, R * 0.32, Math.round(R * 0.95), '#fff');
       ctx.restore();
       if (tier[1]) txt(tier[1], bx, by + R * pop + 20, 12, col, 800);
     }
@@ -1453,9 +1451,9 @@ const GUIDE = {
     ['worlds', 'Normal worlds', 'Ocean, rock, gas giant, ice, sulfur and crystal worlds all play the same. Land on all of them for an achievement.'],
   ],
   scoring: [
-    ['quick', 'Quick hop', 'Leave a planet before the blue ring around your combo runs out and your combo goes up by 1.'],
+    ['quick', 'Quick hop', 'Leave a planet within a second of landing and your combo goes up by 1.'],
     ['skip', 'Skip planets', 'Fly past a planet to the one after it. Each planet skipped adds +2 to your combo and pays big points.'],
-    ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. Circle a planet too long and it cools down 1 at a time. It never cools in flight.'],
+    ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. Circle a planet too long and it cools down 1 at a time, each time the orange ring runs out. It never cools in flight.'],
   ],
 };
 let guideTab = 'basics', guideSel = 'tap';
@@ -1535,10 +1533,10 @@ function drawArt(c, id, t) {
   } else if (id === 'worlds') {
     NORMAL.forEach((ty, i) => { const p = fakePlanet('w' + ty, ty, 9, { ring: ty === 'gas' ? { tilt: -0.35, w: 1.6 } : null, well: 0 }); p.x = -27 + (i % 3) * 27; p.y = i < 3 ? -12 : 13; P(p); });
   } else if (id === 'quick' || id === 'combo') {
-    const m = id === 'combo' ? [1, 3, 6, 10, 15][Math.floor(t / 0.9) % 5] : 2, col = tierOf(m)[2];
+    const m = id === 'combo' ? [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2][Math.floor(t / 0.9) % 14] : 2 + Math.floor(t / 0.9) % 4, col = tierOf(m)[2];
     g.fillStyle = '#0a0c16'; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill();
     g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.stroke();
-    if (id === 'quick') { const left = 1 - (t % 1.6) / 1.6; g.strokeStyle = '#8fe8ff'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + 6.28 * left); g.stroke(); g.lineCap = 'butt'; }
+    if (id === 'combo') { const left = 1 - (t % 0.9) / 0.9; g.strokeStyle = '#ff7a3d'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + 6.28 * left); g.stroke(); g.lineCap = 'butt'; }
     g.fillStyle = '#fff'; g.font = '800 17px "Londrina Solid", sans-serif'; g.textAlign = 'center'; g.fillText('x' + m, 0, 6);
     if (id === 'combo' && tierOf(m)[1]) { g.fillStyle = col; g.font = '800 8px "Londrina Solid", sans-serif'; g.fillText(tierOf(m)[1], 0, 34); }
   } else if (id === 'skip') {

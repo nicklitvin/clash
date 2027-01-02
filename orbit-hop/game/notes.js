@@ -1,6 +1,9 @@
 // Patch notes, newest first. The first one must match the app version (scripts/bump.sh checks), and comes up as
 // "What's new" the first time that version opens.
 const PATCH_NOTES = [
+  { v: '1.3.1', date: 'January 2, 2027', notes: [
+    'Just one ring around your combo now: the orange one that shows it cooling',
+  ] },
   { v: '1.3.0', date: 'January 2, 2027', notes: [
     'Your combo no longer drops to x1 after one slow hop. It cools down 1 at a time while you circle a planet, and never in flight',
     'The ring around your combo turns orange when it is cooling',
