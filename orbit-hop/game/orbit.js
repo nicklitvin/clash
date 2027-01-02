@@ -80,7 +80,7 @@ const SKILLS = {
     svg: '<circle cx="4.5" cy="18" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor" fill-opacity=".35"/><circle cx="19.5" cy="18" r="2.4" fill="currentColor"/><path d="M4.5 13C6.5 4.5 16 4 18.6 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 10.6l3.4 1.6 1-3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' },
   luck: { name: 'Treasure hunter', col: LOOT, desc: 'More crystals float between planets.', what: (l) => (l > 1 ? 'a crystal by every planet, often two' : 'crystals by almost every planet'),
     svg: '<path d="M10 3l1.9 5.6L17.5 10l-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.4z" fill="currentColor"/><path d="M18 14l.9 2.6 2.6.9-2.6.9L18 21l-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor"/>' },
-  hot: { name: 'Hot start', col: '#ff6ad5', desc: 'Begin every flight already heating up.', what: (l) => `every run starts at a x${l + 1} combo`,
+  hot: { name: 'Hot start', col: '#ff6ad5', desc: 'Begin every flight already heating up.', what: (l) => `every run starts at a x${hotStart(l)} combo`,
     svg: '<path d="M12 2.5c1.2 4 6.5 6.2 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.2 2-4.6 3.2-6.6.2 2.1 1.2 3.2 2.3 3.4-.3-3.3-.6-5.6 1-8.3z" fill="currentColor"/>' },
 };
 const SKILL_IDS = Object.keys(SKILLS);
@@ -346,10 +346,10 @@ const stars = Array.from({ length: 140 }, () => ({ x: Math.random() * 1, y: Math
 
 const HOME_R = 34;
 function newGame() {
-  G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, broke: null, bestSkip: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
+  G = { planets: [], rocks: [], gems: [], fx: [], hudFx: [], banner: null, comboPop: 0, coolT: 0, bestSkip: 0, confetti: false, score: 0, mult: 1, bestMult: 1, maxId: 0, hops: 0, camY: 0, t: 0, n: 0, landT: 0, shake: 0, crystals: 0, slowT: 0,
     zoom: 2, introT: 0, flash: 0, used: {}, achNew: 0, bonus: 0 };
   fillInv();
-  G.mult = G.bestMult = 1 + upg.hot;   // Hot start
+  G.mult = G.bestMult = hotStart(upg.hot);   // Hot start
   const p0 = { x: WW / 2, y: 0, r: HOME_R, well: HOME_R + 62, type: 'terra', col: PTYPES.terra.col, kind: 'home', visited: true, id: 0, seed: 7,
     rot: 0, spin: 0.05, ring: null };
   G.planets.push(p0);
@@ -405,7 +405,7 @@ function tap() {
 }
 function startIntro() {
   // load the skills you have now (you may have learned some since this world was made)
-  fillInv(); G.mult = G.bestMult = 1 + upg.hot; G.me.shield = upg.hull > 0; G.me.o2 = o2Max();
+  fillInv(); G.mult = G.bestMult = hotStart(upg.hot); G.me.shield = upg.hull > 0; G.me.o2 = o2Max();
   state = 'intro'; G.introT = 0; showButtons();
   Sfx.cue('ignite');
   Arcade.track('orbit_run_start', { run: stats.runs + 1, best, paint: paint.id, skills: owned.size, wallet });
@@ -428,6 +428,15 @@ function launch(quiet) {   // quiet: something louder is playing already
 const speed = () => Math.min(330, 200 + G.hops * 2.2);
 const QUICK = 1.1;   // leave a planet within this many seconds of landing for a quick hop
 const MULT_MAX = 25;
+const hotStart = (l) => [1, 5, 8][l];   // Hot start: the combo a run begins with
+const COOL = (mult) => 0.9 / (1 + mult * 0.08);   // seconds of circling that cost 1 combo: 0.8 at x2, 0.5 at x10, 0.35 at x20
+// Once the quick hop is missed, the combo cools down 1 at a time until you leave. Never in flight, and never on the launch pad.
+const cooling = () => G.me.mode === 'orbit' && G.me.p && G.me.p.kind !== 'home' && G.mult > 1 && G.t - G.landT >= QUICK;
+function coolDown(dt) {
+  if (!cooling()) { G.coolT = 0; return; }
+  G.coolT += dt;
+  if (G.coolT >= COOL(G.mult)) { G.coolT = 0; G.mult--; }
+}
 // the combo heats up as it climbs
 const TIERS = [[15, 'COSMIC', '#7dfcff'], [10, 'INFERNO', '#ff4af0'], [6, 'BLAZING', '#ff6a3d'], [3, 'HOT', '#ffb13d'], [1, '', '#ffd166']];
 const tierOf = (m) => TIERS.find((t) => m >= t[0]);
@@ -526,7 +535,6 @@ function update(rdt) {
   const dt = rdt * (G.slowT > 0 ? 0.45 : 1);
   G.comboPop = Math.max(0, G.comboPop - rdt * 3);
   if (G.banner && (G.banner.t += rdt) > 1.5) G.banner = null;
-  if (G.broke && (G.broke.t += rdt) > 0.9) G.broke = null;
   G.slowT = Math.max(0, G.slowT - rdt);
   G.t += dt;
   const m = G.me;
@@ -585,6 +593,7 @@ function update(rdt) {
     }
   }
   if (state === 'play') {
+    coolDown(dt);
     for (const g of G.gems) if (!g.got && Math.hypot(g.x - m.x, g.y - m.y) < pickR()) {
       g.got = true; G.score += 1; G.crystals++; scorePop = 1; stats.crystalsTotal++; hi('bestScore', G.score); checkAch();
       G.fx.push({ text: '+1', x: g.x, y: g.y - 16, t: 0, life: 0.8, col: '#8ff0ff' });
@@ -631,7 +640,7 @@ function land(p, dx, dy, d) {
   G.landT = G.t;
   if (!p.visited) {
     p.visited = true;
-    // Combo: quick hops and skipped planets build a multiplier; a slow, plain hop resets it.
+    // Combo: quick hops and skipped planets build a multiplier; circling too long cools it down (coolDown).
     const skipped = Math.max(0, p.id - G.maxId - 1); G.maxIdPrev = G.maxId;
     for (const q of G.planets) if (q.id < p.id) q.visited = true;   // the ones you jumped over pay nothing later
     G.maxId = Math.max(G.maxId, p.id); G.hops += 1 + skipped;
@@ -639,7 +648,6 @@ function land(p, dx, dy, d) {
     const was = G.mult, wasTier = tierOf(was);
     // skips pay big: +2 combo per planet jumped, and 3 / 7 / 13 / 21 points before the multiplier
     if (quick || skipped) G.mult = Math.min(MULT_MAX, G.mult + (quick ? 1 : 0) + skipped * 2);
-    else G.mult = 1;
     G.bestMult = Math.max(G.bestMult, G.mult); G.bestSkip = Math.max(G.bestSkip, skipped);
     const base = 1 + skipped * (skipped + 1), gain = base * G.mult, tier = tierOf(G.mult);
     G.score += gain; scorePop = 1 + Math.min(1.5, gain / 12);
@@ -676,7 +684,6 @@ function land(p, dx, dy, d) {
       burst(p.x, p.y, ['#7dffb2', '#d8fff0', '#ffd166', hot], 26 + skipped * 10, 200, 2.6);
       for (const q of G.planets) if (q.id < p.id && q.id > G.maxIdPrev) { G.fx.push({ star: true, x: q.x, y: q.y, t: 0, life: 0.9, col: '#ffd166' }); burst(q.x, q.y, ['#ffd166', '#fff'], 8, 90, 1.8); }
     }
-    if (was >= 3 && G.mult === 1) { G.broke = { mult: was, col: wasTier[2], t: 0 }; }
     if (skipped) Sfx.cue('skip', skipped); else Sfx.cue('land', G.mult);
     if (p.zone) G.fx.push({ text: p.zone === 'fast' ? 'SPEED UP' : 'SLOW DOWN', x: p.x, y: p.y + p.r + 30, t: 0, life: 1.1, col: p.zone === 'fast' ? '#ffb13d' : '#7fb6ff' });
     while (G.planets.length < 8 || G.planets[G.planets.length - 1].y > G.camY - VH) addPlanet();
@@ -1094,9 +1101,12 @@ function hud(dt) {
   scorePop = Math.max(0, scorePop - dt * 4);
   if (state === 'play') {
     ctx.save(); ctx.translate(W / 2, top + 30); ctx.scale(1 + scorePop * 0.25, 1 + scorePop * 0.25); txt(G.score, 0, 12, 42, '#fff'); ctx.restore();
-    // combo badge: grows hotter with the multiplier; the ring around it drains while a quick hop still counts
+    // combo badge: grows hotter with the multiplier; the ring around it drains while a quick hop still counts, then once for each combo lost to cooling
     const m = G.me, left = m.mode === 'orbit' && m.p && m.p.kind !== 'home' ? 1 - (G.t - G.landT) / QUICK : 0;
     const bx = W / 2, by = top + 92, tier = tierOf(G.mult), col = G.mult >= 15 ? `hsl(${(now * 160) % 360},100%,70%)` : tier[2];
+    // its sparks go behind it, so the number stays readable
+    for (const f of G.hudFx) { f.t += dt; f.y += f.vy * dt; const k = f.t / f.life; ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (1 - k * 0.5), 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.t < f.life);
     if (G.mult > 1 || left > 0) {
       const R = 22 + Math.min(10, G.mult * 0.6), pop = 1 + G.comboPop * 0.45, wob = G.mult >= 6 ? Math.sin(now * 13) * 0.06 : 0;
       ctx.save(); ctx.translate(bx, by); ctx.scale(pop, pop); ctx.rotate(wob);
@@ -1108,19 +1118,12 @@ function hud(dt) {
       ctx.fillStyle = G.mult > 1 ? T.ink : 'rgba(10,12,22,.6)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 3; ctx.strokeStyle = G.mult > 1 ? col : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
-      if (left > 0) { ctx.strokeStyle = T.tint('#8fe8ff'); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke(); ctx.lineCap = 'butt'; }
+      const ring = left > 0 ? left : cooling() ? 1 - G.coolT / COOL(G.mult) : 0;
+      if (ring > 0) { ctx.strokeStyle = left > 0 ? T.tint('#8fe8ff') : '#ff7a3d'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ring); ctx.stroke(); ctx.lineCap = 'butt'; }
       if (G.mult > 1) { txt('x' + G.mult, 0, R * 0.32, Math.round(R * 0.95), '#fff'); }
       else { ctx.globalAlpha = 0.7; txt('QUICK', 0, 4, 10, '#8fe8ff'); ctx.globalAlpha = 1; }
       ctx.restore();
       if (tier[1]) txt(tier[1], bx, by + R * pop + 20, 12, col, 800);
-    }
-    for (const f of G.hudFx) { f.t += dt; f.y += f.vy * dt; const k = f.t / f.life; ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * (1 - k * 0.5), 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1; G.hudFx = G.hudFx.filter((f) => f.t < f.life);
-    // a broken combo shatters and falls away
-    if (G.broke) {
-      const k = G.broke.t / 0.9; ctx.globalAlpha = 1 - k;
-      txt('x' + G.broke.mult, bx - 14 - k * 30, by + k * k * 120, 24, G.broke.col); txt('COMBO LOST', bx + 10 + k * 20, by + 30 + k * k * 90, 13, '#ff8a6a');
-      ctx.globalAlpha = 1;
     }
     // the big banner: skips and new heat levels
     if (G.banner) {
@@ -1452,7 +1455,7 @@ const GUIDE = {
   scoring: [
     ['quick', 'Quick hop', 'Leave a planet before the blue ring around your combo runs out and your combo goes up by 1.'],
     ['skip', 'Skip planets', 'Fly past a planet to the one after it. Each planet skipped adds +2 to your combo and pays big points.'],
-    ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. A slow, plain hop resets it to x1.'],
+    ['combo', 'Combo heat', 'Your points are multiplied by your combo, up to x25. Circle a planet too long and it cools down 1 at a time. It never cools in flight.'],
   ],
 };
 let guideTab = 'basics', guideSel = 'tap';

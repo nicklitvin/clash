@@ -1,6 +1,11 @@
 // Patch notes, newest first. The first one must match the app version (scripts/bump.sh checks), and comes up as
 // "What's new" the first time that version opens.
 const PATCH_NOTES = [
+  { v: '1.3.0', date: 'January 2, 2027', notes: [
+    'Your combo no longer drops to x1 after one slow hop. It cools down 1 at a time while you circle a planet, and never in flight',
+    'The ring around your combo turns orange when it is cooling',
+    'Hot start now begins every run at a x5 combo, and x8 at level 2',
+  ] },
   { v: '1.2.4', date: 'January 2, 2027', notes: [
     'Game over shows the crystals you picked up, then the extra ones from your Crystal scoop skill',
   ] },
