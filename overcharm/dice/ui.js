@@ -63,6 +63,7 @@
   }
   const num = (n) => n.toLocaleString('en-US');
   const NOTES = [
+    { v: '1.18.2', date: 'Jan 2, 2027', notes: ['Challenges are harder: nine of the ten ask for higher scores.'] },
     { v: '1.18.1', date: 'Dec 29, 2026', notes: ['How to play now explains the die upgrades too.'] },
     { v: '1.18.0', date: 'Dec 29, 2026', notes: ['Twelve new charms that give points: Domino, Shirt Button, Campfire, Telescope, Caterpillar, Spell Book, Toolbox, Suitcase, Rocket, Elephant, Whale and Volcano.'] },
     { v: '1.17.0', date: 'Dec 29, 2026', notes: ['A die can hold any two upgrades, like Charged and Prism together. A third one replaces the oldest, and you see which before you pick.'] },

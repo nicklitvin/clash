@@ -169,16 +169,16 @@
 
   // challenges: runs with one big change from start to end. target scales every round's target to keep each one fair
   const MODES = {
-    avalanche: { name: 'Avalanche', text: 'Throw 8 dice, but no rerolls and higher targets', dice: 3, norolls: true, target: 1.6 },
-    party: { name: 'House Party', text: 'A house rule every single round', everyRule: true },
-    trust: { name: 'Trust Fund', text: 'Start with 60 coins, but rounds pay nothing', coins: 60, nopay: true },
-    light: { name: 'Travel Light', text: 'Only 2 charm slots, and lower targets', slots: 2, target: 0.45 },
+    avalanche: { name: 'Avalanche', text: 'Throw 8 dice, but no rerolls and higher targets', dice: 3, norolls: true, target: 2.6 },
+    party: { name: 'House Party', text: 'A house rule every single round', everyRule: true, target: 1.45 },
+    trust: { name: 'Trust Fund', text: 'Start with 60 coins, but rounds pay nothing', coins: 60, nopay: true, target: 1.4 },
+    light: { name: 'Travel Light', text: 'Only 2 charm slots, and lower targets', slots: 2, target: 0.6 },
     straight: { name: 'Straight Edge', text: 'Only runs count as hands. They give double mult', runs: 2, target: 0.7 },
-    low: { name: 'Low Ball', text: 'Dice only roll 1 to 4, and targets are higher', max: 4, target: 1.4 },
-    duel: { name: 'Two Shots', text: 'Only 2 throws a round, but 6 rerolls and lower targets', throws: 2, rolls: 4, target: 0.6 },
-    loyal: { name: 'One Track', text: 'Only the first hand you score each round counts, at triple mult', lock: true, boost: 3, target: 1.3, bar: true, now: (run) => run.done[0] && `Only ${HANDS[run.done[0]].name} counts for the rest of this round` },
-    once: { name: 'Collector', text: 'Each hand only counts once a round, at double mult', once: true, boost: 2, target: 1.2, bar: true },
-    steep: { name: 'Steep Climb', text: 'Start with a Dragon Egg, but targets are doubled', charm: 'egg', target: 2 },
+    low: { name: 'Low Ball', text: 'Dice only roll 1 to 4, and targets are higher', max: 4, target: 1.6 },
+    duel: { name: 'Two Shots', text: 'Only 2 throws a round, but 6 rerolls and lower targets', throws: 2, rolls: 4, target: 0.7 },
+    loyal: { name: 'One Track', text: 'Only the first hand you score each round counts, at triple mult', lock: true, boost: 3, target: 1.5, bar: true, now: (run) => run.done[0] && `Only ${HANDS[run.done[0]].name} counts for the rest of this round` },
+    once: { name: 'Collector', text: 'Each hand only counts once a round, at double mult', once: true, boost: 2, target: 1.6, bar: true },
+    steep: { name: 'Steep Climb', text: 'Start with a Dragon Egg, but targets are 2.5 times higher', charm: 'egg', target: 2.5 },
   };
 
   class Clatter extends Run {
